@@ -11,12 +11,14 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Relics effects. 1.7.10 stores effect ids as signed bytes, so ids must stay below 128 and must be
- * stable across restarts: they are read from {@code config/relics/potion_ids.cfg} (defaults 100+).
+ * Relics effects. Ids must be stable across restarts (they are saved in entity NBT): they live in
+ * {@code config/relics/potion_ids.cfg}. Vanilla 1.7.10 stores effect ids as signed bytes (max 127); when a mod
+ * such as EndlessIDs has widened the potion array, Relics uses ids above the vanilla range. An id already taken
+ * by another mod is moved to the next free one and the new value is written back, so it stays stable.
  */
 public class RelicsMobEffects {
     private static final List<Pending> PENDING = new ArrayList<>();
-    private static int nextDefaultId = 100;
+    private static int nextDefaultIndex = 0;
 
     public static final EffectHolder IMMORTALITY = register("immortality", false, 0X6836AA);
     public static final EffectHolder CONFUSION = register("confusion", true, 0X6836AA);
@@ -32,7 +34,7 @@ public class RelicsMobEffects {
     private static EffectHolder register(String name, boolean harmful, int color) {
         var holder = new EffectHolder(name);
 
-        PENDING.add(new Pending(holder, harmful, color, nextDefaultId++));
+        PENDING.add(new Pending(holder, harmful, color, nextDefaultIndex++));
 
         return holder;
     }
@@ -49,21 +51,28 @@ public class RelicsMobEffects {
             Potion.potionTypes = expanded;
         }
 
+        // Without an id extender, ids are bytes on disk and in packets: stay in 24..127.
+        boolean extended = Potion.potionTypes.length > 256;
+        int maxId = extended ? Math.min(Potion.potionTypes.length - 1, Short.MAX_VALUE) : 127;
+        int defaultBase = extended ? 1100 : 100;
+
         var config = new Configuration(new File(configDir, Relics.MODID + "/potion_ids.cfg"));
 
         config.load();
 
         for (var pending : PENDING) {
-            int id = config.get("potion_ids", pending.holder.name, pending.defaultId,
-                    "Potion id of effect." + Relics.MODID + "." + pending.holder.name + " (24-127, must be unique)", 24, 127).getInt();
+            var property = config.get("potion_ids", pending.holder.name, defaultBase + pending.defaultIndex,
+                    "Potion id of effect." + Relics.MODID + "." + pending.holder.name + " (24-" + maxId + ", must be unique)", 24, maxId);
+            int id = property.getInt();
 
-            if (Potion.potionTypes[id] != null) {
-                int free = findFreeId();
+            if (id > maxId || Potion.potionTypes[id] != null) {
+                int free = findFreeId(Math.min(id, maxId), maxId);
 
-                Relics.LOGGER.warn("Potion id {} for {} is taken by {}, using {} instead (update potion_ids.cfg)",
-                        id, pending.holder.name, Potion.potionTypes[id].getName(), free);
+                Relics.LOGGER.warn("Potion id {} for {} is not available ({}), using {} and saving it to potion_ids.cfg",
+                        id, pending.holder.name, id > maxId ? "out of range" : "taken by " + Potion.potionTypes[id].getName(), free);
 
                 id = free;
+                property.set(id);
             }
 
             pending.holder.potion = new RelicsPotion(id, pending.holder.name, pending.harmful, pending.color);
@@ -73,15 +82,19 @@ public class RelicsMobEffects {
             config.save();
     }
 
-    private static int findFreeId() {
-        for (int i = 127; i >= 24; i--)
+    private static int findFreeId(int from, int maxId) {
+        for (int i = Math.max(24, from); i <= maxId; i++)
             if (Potion.potionTypes[i] == null)
                 return i;
 
-        throw new IllegalStateException("No free potion ids left (24-127)");
+        for (int i = Math.min(from, maxId); i >= 24; i--)
+            if (Potion.potionTypes[i] == null)
+                return i;
+
+        throw new IllegalStateException("No free potion ids left (24-" + maxId + ")");
     }
 
-    private record Pending(EffectHolder holder, boolean harmful, int color, int defaultId) {
+    private record Pending(EffectHolder holder, boolean harmful, int color, int defaultIndex) {
     }
 
     /**
