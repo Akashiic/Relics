@@ -18,5 +18,9 @@ dependencies {
     // JOML (MIT) for the vector/matrix math used by renderers and packets; shaded + relocated.
     shadowImplementation("org.joml:joml:1.10.8")
 
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+
     devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.18-GTNH:dev")
 }
