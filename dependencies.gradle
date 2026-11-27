@@ -1,0 +1,17 @@
+/*
+ * Relics 1.7.10 dependencies.
+ * Versions are pinned against the GTNH maven (https://nexus.gtnewhorizons.com/repository/public/).
+ */
+dependencies {
+    // Bauble slots (rings, belts, necklaces, feet...) - required at runtime.
+    api("com.github.GTNewHorizons:Baubles-Expanded:2.3.2-GTNH:dev")
+
+    // GTNHLib: config framework, JVM Downgrader stubs, misc utilities.
+    api("com.github.GTNewHorizons:GTNHLib:0.12.11:dev")
+
+    // Lombok keeps the data/template classes 1:1 with upstream (@Data, @Builder...).
+    compileOnly("org.projectlombok:lombok:1.18.48")
+    annotationProcessor("org.projectlombok:lombok:1.18.48")
+
+    devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.18-GTNH:dev")
+}
