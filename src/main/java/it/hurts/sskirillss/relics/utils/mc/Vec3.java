@@ -73,6 +73,13 @@ public final class Vec3 {
     /**
      * Unit look vector from pitch/yaw in degrees (modern {@code Entity#calculateViewVector}).
      */
+    /**
+     * Modern {@code Entity#addDeltaMovement}.
+     */
+    public static void addDeltaMovement(Entity entity, Vec3 motion) {
+        setDeltaMovement(entity, deltaMovement(entity).add(motion));
+    }
+
     public static Vec3 directionFromRotation(float xRot, float yRot) {
         float f = xRot * Mth.DEG_TO_RAD;
         float f1 = -yRot * Mth.DEG_TO_RAD;

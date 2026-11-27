@@ -6,6 +6,7 @@ import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import it.hurts.sskirillss.relics.client.compat.MouseHandler;
 import it.hurts.sskirillss.relics.client.gui.layers.ActiveAbilitiesLayer;
+import it.hurts.sskirillss.relics.client.handlers.CameraEffectsHandler;
 import it.hurts.sskirillss.relics.client.handlers.ClientRenderRegistry;
 import it.hurts.sskirillss.relics.client.layer.WornRelicsLayer;
 import it.hurts.sskirillss.relics.handlers.CacheHandler;
@@ -46,6 +47,11 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new WornRelicsLayer());
         MinecraftForge.EVENT_BUS.register(new ActiveAbilitiesLayer());
         FMLCommonHandler.instance().bus().register(new MouseHandler.Events());
+
+        var cameraEffects = new CameraEffectsHandler.Events();
+
+        FMLCommonHandler.instance().bus().register(cameraEffects);
+        MinecraftForge.EVENT_BUS.register(cameraEffects);
     }
 
     @Override

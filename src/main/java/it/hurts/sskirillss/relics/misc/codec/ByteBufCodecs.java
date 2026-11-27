@@ -116,4 +116,18 @@ public final class ByteBufCodecs {
 
         return idMapper(id -> values[Math.floorMod(id, values.length)], Enum::ordinal);
     }
+
+    /**
+     * Modern {@code FriendlyByteBuf#readVector3f}.
+     */
+    public static Vector3f readVector3f(ByteBuf buf) {
+        return VECTOR3F.decode(buf);
+    }
+
+    /**
+     * Modern {@code FriendlyByteBuf#writeVector3f}.
+     */
+    public static void writeVector3f(ByteBuf buf, Vector3f value) {
+        VECTOR3F.encode(buf, value);
+    }
 }

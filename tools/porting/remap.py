@@ -210,6 +210,47 @@ CODE = [
     (r'"textures/item/', '"textures/items/'),
 ]
 
+# entity API on variables named like entities (player, entity, target...); 'this' is left alone on purpose
+ENTITY_VARS = r'(\b(?:player|entity|target|owner|living|livingEntity|mob|attacker|victim|shooter|projectile|passenger|vehicle|other|wearer|caster|source[A-Z]?\w*Entity|\w+Entity|\w+Player))'
+ENTITY_CODE = [
+    (ENTITY_VARS + r'\.getId\(\)', r'\1.getEntityId()'),
+    (ENTITY_VARS + r'\.getUUID\(\)', r'\1.getUniqueID()'),
+    (ENTITY_VARS + r'\.position\(\)', r'Vec3.position(\1)'),
+    (ENTITY_VARS + r'\.getEyePosition\(\)', r'Vec3.eyePosition(\1)'),
+    (ENTITY_VARS + r'\.getLookAngle\(\)', r'Vec3.viewVector(\1)'),
+    (ENTITY_VARS + r'\.getDeltaMovement\(\)', r'Vec3.deltaMovement(\1)'),
+    (ENTITY_VARS + r'\.getX\(\)', r'\1.posX'),
+    (ENTITY_VARS + r'\.getY\(\)', r'\1.posY'),
+    (ENTITY_VARS + r'\.getZ\(\)', r'\1.posZ'),
+    (ENTITY_VARS + r'\.getEyeY\(\)', r'(\1.boundingBox.minY + \1.getEyeHeight())'),
+    (ENTITY_VARS + r'\.getBbHeight\(\)', r'\1.height'),
+    (ENTITY_VARS + r'\.getBbWidth\(\)', r'\1.width'),
+    (ENTITY_VARS + r'\.isAlive\(\)', r'\1.isEntityAlive()'),
+    (ENTITY_VARS + r'\.discard\(\)', r'\1.setDead()'),
+    (ENTITY_VARS + r'\.isRemoved\(\)', r'\1.isDead'),
+    (ENTITY_VARS + r'\.isShiftKeyDown\(\)', r'\1.isSneaking()'),
+    (ENTITY_VARS + r'\.onGround\(\)', r'\1.onGround'),
+    (ENTITY_VARS + r'\.getYRot\(\)', r'\1.rotationYaw'),
+    (ENTITY_VARS + r'\.getXRot\(\)', r'\1.rotationPitch'),
+    (ENTITY_VARS + r'\.yBodyRot\b', r'\1.renderYawOffset'),
+    (ENTITY_VARS + r'\.yHeadRot\b', r'\1.rotationYawHead'),
+    (ENTITY_VARS + r'\.hurt\(', r'\1.attackEntityFrom('),
+    (ENTITY_VARS + r'\.getMainHandItem\(\)', r'\1.getHeldItem()'),
+    (ENTITY_VARS + r'\.getInventory\(\)', r'\1.inventory'),
+    (ENTITY_VARS + r'\.getAbilities\(\)', r'\1.capabilities'),
+    (ENTITY_VARS + r'\.getFoodData\(\)', r'\1.getFoodStats()'),
+    (ENTITY_VARS + r'\.isCreative\(\)', r'\1.capabilities.isCreativeMode'),
+    (ENTITY_VARS + r'\.isSpectator\(\)', r'false'),
+    (ENTITY_VARS + r'\.getCommandSenderWorld\(\)', r'\1.worldObj'),
+    (ENTITY_VARS + r'\.setDeltaMovement\(', r"Vec3.setDeltaMovement(\1, "),
+    (ENTITY_VARS + r'\.addDeltaMovement\(', r'Vec3.addDeltaMovement(\1, '),
+    (r'\.player\(\)\.getCommandSenderWorld\(\)', '.player().worldObj'),
+    (r'\.getEntity\(([^()]*\([^()]*\)[^()]*)\)', r'.getEntityByID(\1)'),
+    (r'\bnew ByteBuf\((\w+)\)', r'\1'),
+    (r'\bByteBuf\.readVector3f\(', 'ByteBufCodecs.readVector3f('),
+    (r'\bByteBuf\.writeVector3f\(', 'ByteBufCodecs.writeVector3f('),
+]
+
 
 def remap(src: str) -> str:
     for old, new in IMPORTS:
@@ -230,6 +271,8 @@ def remap(src: str) -> str:
     head, body = src[:body_start], src[body_start:]
     for pat, rep in CODE:
         body = re.sub(pat, rep, body, flags=re.M)
+    for pat, rep in ENTITY_CODE:
+        body = re.sub(pat, rep, body, flags=re.M)
     src = head + body
 
     if 'LinkUtils.open(' in src and 'import it.hurts.sskirillss.relics.utils.mc.LinkUtils;' not in src:
@@ -239,8 +282,12 @@ def remap(src: str) -> str:
     for cls, imp in (('Window.get()', 'it.hurts.sskirillss.relics.client.compat.Window'), ('Font.get()', 'it.hurts.sskirillss.relics.client.compat.Font'), ('SoundManager.get()', 'it.hurts.sskirillss.relics.client.compat.SoundManager')):
         if cls in src and f'import {imp};' not in src and 'package it.hurts.sskirillss.relics.client.compat;' not in src:
             src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport ' + imp + ';', src, count=1, flags=re.M)
-    if 'EntityUtils.giveExperiencePoints(' in src and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
+    if ('EntityUtils.giveExperiencePoints(' in src or 'EntityUtils.setDeltaMovement(' in src or 'EntityUtils.addDeltaMovement(' in src) and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.EntityUtils;', src, count=1, flags=re.M)
+    if re.search(r'\bVec3\.(position|eyePosition|viewVector|deltaMovement|setDeltaMovement|addDeltaMovement)\(', body) and 'import it.hurts.sskirillss.relics.utils.mc.Vec3;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.Vec3;', src, count=1, flags=re.M)
+    if 'ByteBufCodecs.' in body and 'import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;', src, count=1, flags=re.M)
     if 'ModelLayers.bake(' in src and 'import it.hurts.sskirillss.relics.client.compat.model.ModelLayers;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.client.compat.model.ModelLayers;', src, count=1, flags=re.M)
     if 'ItemUtils.getId(' in src and 'import it.hurts.sskirillss.relics.utils.ItemUtils;' not in src:

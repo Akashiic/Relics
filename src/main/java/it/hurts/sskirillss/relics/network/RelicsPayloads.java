@@ -1,5 +1,11 @@
 package it.hurts.sskirillss.relics.network;
 
+import it.hurts.sskirillss.relics.dev.chromatic_aberration.misc.ChromaticAberrationPacket;
+import it.hurts.sskirillss.relics.dev.shake.misc.ShakePacket;
+import it.hurts.sskirillss.relics.network.packets.S2CSetEntityMotion;
+import it.hurts.sskirillss.relics.network.packets.S2CSpawnParticle;
+import it.hurts.sskirillss.relics.network.packets.sync.S2CSyncEntityTargetPacket;
+
 import it.hurts.sskirillss.relics.network.packets.S2CSpawnParticles;
 import it.hurts.sskirillss.relics.network.packets.abilities.C2SActivateAbility;
 import it.hurts.sskirillss.relics.network.packets.abilities.C2SSwitchSynergyMode;
@@ -21,5 +27,10 @@ public final class RelicsPayloads {
         NetworkHandler.playToClient(S2CSpawnParticles.TYPE, S2CSpawnParticles.STREAM_CODEC, S2CSpawnParticles::handle);
         NetworkHandler.playToClient(S2CSyncPlayerResearch.TYPE, S2CSyncPlayerResearch.STREAM_CODEC, S2CSyncPlayerResearch::handle);
         NetworkHandler.playToClient(S2CSyncPlayerAbilityTargeting.TYPE, S2CSyncPlayerAbilityTargeting.STREAM_CODEC, S2CSyncPlayerAbilityTargeting::handle);
+        NetworkHandler.playToClient(S2CSpawnParticle.TYPE, S2CSpawnParticle.STREAM_CODEC, S2CSpawnParticle::handle);
+        NetworkHandler.playToClient(S2CSetEntityMotion.TYPE, S2CSetEntityMotion.STREAM_CODEC, S2CSetEntityMotion::handle);
+        NetworkHandler.playToClient(S2CSyncEntityTargetPacket.TYPE, S2CSyncEntityTargetPacket.STREAM_CODEC, S2CSyncEntityTargetPacket::handle);
+        NetworkHandler.playToClient(ShakePacket.TYPE, ShakePacket.STREAM_CODEC, ShakePacket::handle);
+        NetworkHandler.playToClient(ChromaticAberrationPacket.TYPE, ChromaticAberrationPacket.STREAM_CODEC, ChromaticAberrationPacket::handle);
     }
 }
