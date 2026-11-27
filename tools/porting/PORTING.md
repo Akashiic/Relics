@@ -36,7 +36,7 @@ Conventions:
 | Data attachments | `utils/attachment/AttachmentType` (`X.get(player)`, `X.set(player, v)`) |
 | `Codec` / `StreamCodec` | `misc/codec` (same API, NBT/ByteBuf) |
 | Payloads (`CustomPacketPayload`, `IPayloadContext`) | `network/` (same shape; register in `RelicsPayloads`) |
-| `MobEffect` / holders | `RelicsPotion` + `RelicsMobEffects.X.get()`; helpers in `utils/mc/Effects`; ids < 128, configurable |
+| `MobEffect` / holders | `RelicsPotion` + `RelicsMobEffects.X.get()`; helpers in `utils/mc/Effects`; ids in `config/relics/potion_ids.cfg`, inside the range `PotionEffect` really keeps (24-255 in TEOF), synced to clients on login |
 | Particles (`ParticleOptions`, `sendParticles`) | `particles/` + `utils/mc/Particles` (`add` client, `send` server) |
 | `SoundEvent` holders | `RelicsSounds.X` (`utils/mc/SoundEvent`) |
 | `Component`, `Style`, `ChatFormatting` | `utils/mc/Component`, `Style` (RGB + fonts), `EnumChatFormatting` |
@@ -64,4 +64,15 @@ Pending (in this order):
    screens (relic, ability, synergy, research), OctoLib tweens/UI particles.
 3. Remaining relics (22) with their entities, packets and data components; worn-relic renderers (models/layers);
    post effects (shaders); loot (chest loot by dimension/biome/table), commands, dispenser behaviours.
-4. In-game verification (needs a dev run directory with the Minecraft EULA accepted by the owner).
+4. In-game verification of everything above as it lands.
+
+## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
+
+* Joins the server; Chef Hat and meatballs exist with their pt_BR names and the Relics tooltip.
+* Baubles: the new feet slot ("Pés") shows with its icon; the Chef Hat equips by right click and by hand into the
+  head slot, and stays there after reopening and after a restart.
+* Effects: ids moved from the old 1100+ to 225-234 by themselves (TEOF masks effect ids above 255); a client with
+  other ids is synced on login; anti-regeneration and bleeding show on the client with icon and translated name.
+
+Still to be checked in game: the Chef Hat's ability (meatball drops, eating, healing), the worn hat model
+(renderer not ported yet), everything in the pending list.
