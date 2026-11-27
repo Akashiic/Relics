@@ -1,11 +1,11 @@
 package it.hurts.sskirillss.relics.utils.data;
 
 import it.hurts.sskirillss.relics.client.compat.RenderSystem;
-import net.minecraft.client.Minecraft;
+import it.hurts.sskirillss.relics.client.compat.Window;
 
 public class GUIScissors {
     public static void begin(int x, int y, int width, int height) {
-        var window = Minecraft.getMinecraft().getWindow();
+        var window = Window.get();
 
         float scaledWidth = window.getGuiScaledWidth();
         float scaledHeight = window.getGuiScaledHeight();

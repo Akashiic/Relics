@@ -47,7 +47,7 @@ public abstract class AbstractAbilityActionWidget extends AbstractDescriptionWid
     @Override
     public void onPress() {
         if (!this.isLocked())
-            NetworkHandler.sendToServer(new PacketAbilityTweak(this.getScreen().getContainer(), getScreen().getSlot(), getAbility(), this.getOperation(), Screen.Screen.Screen.hasShiftDown()));
+            NetworkHandler.sendToServer(new PacketAbilityTweak(this.getScreen().getContainer(), getScreen().getSlot(), getAbility(), this.getOperation(), Screen.Screen.Screen.Screen.Screen.hasShiftDown()));
     }
 
     @Override

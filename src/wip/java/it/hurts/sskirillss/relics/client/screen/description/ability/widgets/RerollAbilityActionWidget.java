@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Window;
 import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.client.compat.InputConstants;
 import it.hurts.sskirillss.relics.client.compat.RenderSystem;
@@ -52,7 +53,7 @@ public class RerollAbilityActionWidget extends AbstractAbilityActionWidget {
 
         var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(getAbility());
 
-        if (abilityData.calculateQuality() == abilityData.getMaxQuality() && !Screen.Screen.Screen.hasShiftDown())
+        if (abilityData.calculateQuality() == abilityData.getMaxQuality() && !Screen.Screen.Screen.Screen.Screen.hasShiftDown())
             return;
 
         handler.play(SimpleSoundInstance.forUI(RelicsSounds.TABLE_REROLL.get(), 1F));
@@ -68,7 +69,7 @@ public class RerollAbilityActionWidget extends AbstractAbilityActionWidget {
 
         var key = RelicsHotkeys.RESEARCH_RELIC.getKey().getValue();
 
-        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && InputConstants.isKeyDown(minecraft.getWindow().getWindow(), key);
+        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && InputConstants.isKeyDown(Window.get().getWindow(), key);
 
         var newLine = Component.literal(" ");
 
@@ -130,10 +131,10 @@ public class RerollAbilityActionWidget extends AbstractAbilityActionWidget {
         var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(getAbility());
         boolean hasWarning = abilityData.calculateQuality() == abilityData.getMaxQuality();
 
-        if (hasWarning && !Screen.Screen.Screen.hasShiftDown())
+        if (hasWarning && !Screen.Screen.Screen.Screen.Screen.hasShiftDown())
             return;
 
-        NetworkHandler.sendToServer(new PacketAbilityTweak(getScreen().getContainer(), getScreen().getSlot(), getAbility(), PacketAbilityTweak.Operation.REROLL, !hasWarning && Screen.Screen.Screen.hasShiftDown()));
+        NetworkHandler.sendToServer(new PacketAbilityTweak(getScreen().getContainer(), getScreen().getSlot(), getAbility(), PacketAbilityTweak.Operation.REROLL, !hasWarning && Screen.Screen.Screen.Screen.Screen.hasShiftDown()));
     }
 
     @Override
@@ -148,9 +149,9 @@ public class RerollAbilityActionWidget extends AbstractAbilityActionWidget {
 
         var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(getAbility());
         var isWarning = abilityData.calculateQuality() == abilityData.getMaxQuality();
-        var isQuick = Screen.Screen.Screen.hasShiftDown() && abilityData.mayPlayerReroll();
+        var isQuick = Screen.Screen.Screen.Screen.Screen.hasShiftDown() && abilityData.mayPlayerReroll();
 
-        var color = (isWarning && Screen.Screen.Screen.hasShiftDown()) || isQuick ? (float) (1.05F + (Math.sin((player.ticksExisted + (getAbility().length() * 10)) * 0.5F) * 0.1F)) : 1F;
+        var color = (isWarning && Screen.Screen.Screen.Screen.Screen.hasShiftDown()) || isQuick ? (float) (1.05F + (Math.sin((player.ticksExisted + (getAbility().length() * 10)) * 0.5F) * 0.1F)) : 1F;
 
         RenderSystem.setShaderColor(color, color, color, 1F);
 

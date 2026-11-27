@@ -109,6 +109,8 @@ PREFIX_IMPORTS = [
 
 DROP_IMPORTS = [
     'net.minecraft.core.registries.BuiltInRegistries',
+    'net.minecraft.client.renderer.GameRenderer',
+    'com.mojang.blaze3d.platform.GlStateManager',
 ]
 
 CODE = [
@@ -170,6 +172,12 @@ CODE = [
     (r'\bhasControlDown\(\)', 'Screen.hasControlDown()'),
     (r'\bhasAltDown\(\)', 'Screen.hasAltDown()'),
     (r'\bUtil\.getMillis\(\)', 'System.currentTimeMillis()'),
+    (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.getWindow\(\)', 'Window.get()'),
+    (r'JsonParser\.parseReader\(', 'new JsonParser().parse('),
+    (r'JsonParser\.parseString\(', 'new JsonParser().parse('),
+    (r'GlStateManager\._getTexLevelParameter\(', 'GL11.glGetTexLevelParameteri('),
+    (r'GlStateManager\._', 'GL11.gl'),
+    (r'\.getTextureManager\(\)\.getTexture\(([^()]+)\)\.bind\(\)', r'.getTextureManager().bindTexture(\1)'),
     (r'\bUtil\.getPlatform\(\)\.openUri\(', 'LinkUtils.open('),
     (r'^\s*RenderSystem\.setShader\(GameRenderer::\w+\);\n', ''),
     (r'\bLocalPlayer\b', 'EntityClientPlayerMP'),
@@ -184,6 +192,7 @@ CODE = [
 def remap(src: str) -> str:
     for old, new in IMPORTS:
         src = re.sub(r'^import\s+' + re.escape(old) + r'\s*;', 'import ' + new + ';', src, flags=re.M)
+    src = re.sub(r'^import com\.mojang\.blaze3d\.vertex\.\*;', 'import it.hurts.sskirillss.relics.client.compat.*;', src, flags=re.M)
     for old, new in PREFIX_IMPORTS:
         src = re.sub(r'^import\s+' + re.escape(old), 'import ' + new, src, flags=re.M)
     for old in DROP_IMPORTS:
@@ -204,7 +213,7 @@ def remap(src: str) -> str:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.LinkUtils;', src, count=1, flags=re.M)
     if 'ChatUtils.send(' in src and 'import it.hurts.sskirillss.relics.utils.mc.ChatUtils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.ChatUtils;', src, count=1, flags=re.M)
-    for cls, imp in (('Font.get()', 'it.hurts.sskirillss.relics.client.compat.Font'), ('SoundManager.get()', 'it.hurts.sskirillss.relics.client.compat.SoundManager')):
+    for cls, imp in (('Window.get()', 'it.hurts.sskirillss.relics.client.compat.Window'), ('Font.get()', 'it.hurts.sskirillss.relics.client.compat.Font'), ('SoundManager.get()', 'it.hurts.sskirillss.relics.client.compat.SoundManager')):
         if cls in src and f'import {imp};' not in src and 'package it.hurts.sskirillss.relics.client.compat;' not in src:
             src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport ' + imp + ';', src, count=1, flags=re.M)
     if 'EntityUtils.giveExperiencePoints(' in src and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:

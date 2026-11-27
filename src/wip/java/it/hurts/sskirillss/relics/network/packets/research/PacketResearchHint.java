@@ -79,7 +79,7 @@ public class PacketResearchHint implements CustomPacketPayload {
             if (EntityUtils.getPlayerTotalExperience(player) < cost)
                 return;
 
-            EntityUtils.giveExperiencePoints(EntityUtils, EntityUtils, player, -cost);
+            EntityUtils.giveExperiencePoints(EntityUtils, EntityUtils, EntityUtils, EntityUtils, player, -cost);
 
             research(player, stack, amount);
 

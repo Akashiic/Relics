@@ -72,12 +72,8 @@ public class AnimationData {
 
     public static AnimationData fromMcmeta(final ResourceLocation location) {
         var manager = Minecraft.getMinecraft().getResourceManager();
-        var opt = manager.getResource(location);
-        if (opt.isEmpty()) {
-            return new AnimationData();
-        }
 
-        try (var in = opt.get().open()) {
+        try (var in = manager.getResource(location).getInputStream()) {
             return fromMcmeta(in);
         } catch (final IOException e) {
             return new AnimationData();
@@ -86,7 +82,7 @@ public class AnimationData {
 
     private static AnimationData fromMcmeta(final InputStream input) {
         var reader = new InputStreamReader(input, StandardCharsets.UTF_8);
-        var rootElem = JsonParser.parseReader(reader);
+        var rootElem = new JsonParser().parse(reader);
         if (!rootElem.isJsonObject()) {
             return new AnimationData();
         }

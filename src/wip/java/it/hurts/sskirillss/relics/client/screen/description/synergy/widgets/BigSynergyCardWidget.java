@@ -185,7 +185,7 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
 //                Component.literal(" ")
 //        );
 //
-//        if (Screen.Screen.Screen.hasShiftDown())
+//        if (Screen.Screen.Screen.Screen.Screen.hasShiftDown())
 //            entries.add(Component.translatable("relics.description.researching.ability.info.extra_info").withStyle(EnumChatFormatting.ITALIC));
 //        else
 //            entries.add(Component.translatable("relics.description.researching.general.extra_info"));

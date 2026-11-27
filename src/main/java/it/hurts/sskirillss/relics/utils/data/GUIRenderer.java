@@ -1,15 +1,13 @@
 package it.hurts.sskirillss.relics.utils.data;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import it.hurts.sskirillss.relics.client.compat.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import it.hurts.sskirillss.relics.client.compat.*;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.util.ResourceLocation;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -168,7 +166,7 @@ public final class GUIRenderer {
     public void end() {
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 
-        Minecraft.getMinecraft().getTextureManager().getTexture(texture).bind();
+        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 
         var color = Arrays.copyOf(RenderSystem.getShaderColor(), RenderSystem.getShaderColor().length);
         RenderSystem.setShaderTexture(0, texture);
@@ -176,10 +174,10 @@ public final class GUIRenderer {
         RenderSystem.disableCull();
 
         if (texHeight == -1)
-            texHeight = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+            texHeight = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
 
         if (texWidth == -1)
-            texWidth = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            texWidth = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
 
         if (patternHeight == -1)
             patternHeight = texHeight;

@@ -53,11 +53,11 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
 
         int links = template.getResearchTemplate().getLinks().size();
 
-        int requiredExperience = abilityData.getResearchData().getHintPlayerExperienceCost() * (Screen.Screen.Screen.hasShiftDown() ? links : 1);
+        int requiredExperience = abilityData.getResearchData().getHintPlayerExperienceCost() * (Screen.Screen.Screen.Screen.Screen.hasShiftDown() ? links : 1);
         long experience = EntityUtils.getPlayerTotalExperience(minecraft.thePlayer);
 
         if (experience >= requiredExperience)
-            NetworkHandler.sendToServer(new PacketResearchHint(screen.container, screen.slot, screen.ability, Screen.Screen.Screen.hasShiftDown() ? links : 1));
+            NetworkHandler.sendToServer(new PacketResearchHint(screen.container, screen.slot, screen.ability, Screen.Screen.Screen.Screen.Screen.hasShiftDown() ? links : 1));
     }
 
     @Override
@@ -85,7 +85,7 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
             if (isHovered()) {
                 float color = (float) (1.025F + (Math.sin(player.ticksExisted + pPartialTick) * 0.05F));
 
-                if (Screen.Screen.Screen.hasShiftDown())
+                if (Screen.Screen.Screen.Screen.Screen.hasShiftDown())
                     GUIRenderer.begin(DescriptionTextures.BULB_BURNING, poseStack)
                             .anchor(SpriteAnchor.TOP_LEFT)
                             .pos(getX() + 33, getY() - 16)
@@ -146,7 +146,7 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
         if (template == null)
             return;
 
-        int requiredExperience = abilityData.getResearchData().getHintPlayerExperienceCost() * (Screen.Screen.Screen.hasShiftDown() ? template.getResearchTemplate().getLinks().size() : 1);
+        int requiredExperience = abilityData.getResearchData().getHintPlayerExperienceCost() * (Screen.Screen.Screen.Screen.Screen.hasShiftDown() ? template.getResearchTemplate().getLinks().size() : 1);
         long experience = EntityUtils.getPlayerTotalExperience(minecraft.thePlayer);
 
         MutableComponent negativeStatus = Component.translatable("relics.description.relic.status.negative");

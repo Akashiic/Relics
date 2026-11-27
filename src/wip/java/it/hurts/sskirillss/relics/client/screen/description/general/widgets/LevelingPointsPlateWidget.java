@@ -133,7 +133,7 @@ public class LevelingPointsPlateWidget extends AbstractPlateWidget {
 
         entries.add(Component.literal(" "));
 
-        if (Screen.Screen.Screen.hasShiftDown())
+        if (Screen.Screen.Screen.Screen.Screen.hasShiftDown())
             entries.add(Component.translatable("relics.description.researching.general.leveling_point.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));

@@ -2,7 +2,6 @@ package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
 import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.platform.GlStateManager;
 import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
 import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
@@ -211,7 +210,7 @@ public abstract class BookmarkWidget extends AbstractDescriptionWidget implement
     private int getAnimationSegments() {
         Minecraft.getMinecraft().getTextureManager().getTexture(new ResourceLocation(Relics.MODID, "textures/gui/description/general/bookmarks/" + this.getTextureId() + ".png")).bind();
 
-        var texHeight = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+        var texHeight = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
         var patternHeight = 21;
 
         return (texHeight / patternHeight) - 1;

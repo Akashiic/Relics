@@ -44,7 +44,7 @@ public abstract class AbstractRelicActionWidget extends AbstractDescriptionWidge
     @Override
     public void onPress() {
         if (!isLocked())
-            NetworkHandler.sendToServer(new PacketRelicTweak(this.getScreen().getContainer(), getScreen().getSlot(), this.getOperation(), Screen.Screen.Screen.hasShiftDown()));
+            NetworkHandler.sendToServer(new PacketRelicTweak(this.getScreen().getContainer(), getScreen().getSlot(), this.getOperation(), Screen.Screen.Screen.Screen.Screen.hasShiftDown()));
     }
 
     @Override

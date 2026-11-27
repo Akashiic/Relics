@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Window;
 import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.client.compat.InputConstants;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
@@ -53,7 +54,7 @@ public class ResetAbilityActionWidget extends AbstractAbilityActionWidget {
 
         var key = RelicsHotkeys.RESEARCH_RELIC.getKey().getValue();
 
-        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && InputConstants.isKeyDown(minecraft.getWindow().getWindow(), key);
+        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && InputConstants.isKeyDown(Window.get().getWindow(), key);
 
         var newLine = Component.literal(" ");
 

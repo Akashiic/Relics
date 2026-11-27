@@ -323,7 +323,7 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
                 Component.literal(" ")
         );
 
-        if (Screen.Screen.Screen.hasShiftDown())
+        if (Screen.Screen.Screen.Screen.Screen.hasShiftDown())
             entries.add(Component.translatable("relics.description.researching.relic.info.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));

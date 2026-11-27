@@ -45,7 +45,6 @@ import it.hurts.sskirillss.relics.client.compat.AbstractButton;
 import it.hurts.sskirillss.relics.client.compat.GuiEventListener;
 import it.hurts.sskirillss.relics.client.compat.Screen;
 import net.minecraft.client.entity.EntityClientPlayerMP;
-import net.minecraft.client.renderer.GameRenderer;
 import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
 import it.hurts.sskirillss.relics.utils.mc.Component;
 import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;

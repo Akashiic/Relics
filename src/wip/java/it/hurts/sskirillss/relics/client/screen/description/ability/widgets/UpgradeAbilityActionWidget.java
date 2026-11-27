@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Window;
 import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.client.compat.InputConstants;
 import it.hurts.sskirillss.relics.client.compat.RenderSystem;
@@ -65,7 +66,7 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
             int level = abilityData.getLevel();
             int maxLevel = template.getInitialMaxLevel();
 
-            handler.play(SimpleSoundInstance.forUI(RelicsSounds.TABLE_UPGRADE.get(), Screen.Screen.Screen.hasShiftDown() && abilityData.mayPlayerUpgrade() ? 2F : 1F + ((float) level / maxLevel)));
+            handler.play(SimpleSoundInstance.forUI(RelicsSounds.TABLE_UPGRADE.get(), Screen.Screen.Screen.Screen.Screen.hasShiftDown() && abilityData.mayPlayerUpgrade() ? 2F : 1F + ((float) level / maxLevel)));
         }
     }
 
@@ -80,7 +81,7 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
 
         clickAnimation.apply(poseStack, getX() + width / 2F, getY() + height / 2F);
 
-        var isQuick = Screen.Screen.Screen.hasShiftDown() && relic.getRelicData(minecraft.thePlayer, getScreen().getStack()).getAbilitiesData().getAbilityData(getAbility()).mayPlayerUpgrade();
+        var isQuick = Screen.Screen.Screen.Screen.Screen.hasShiftDown() && relic.getRelicData(minecraft.thePlayer, getScreen().getStack()).getAbilitiesData().getAbilityData(getAbility()).mayPlayerUpgrade();
 
         var color = isQuick ? (float) (1.05F + (Math.sin((minecraft.thePlayer.ticksExisted + (getAbility().length() * 10)) * 0.5F) * 0.1F)) : 1F;
 
@@ -115,7 +116,7 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
 
         var key = RelicsHotkeys.RESEARCH_RELIC.getKey().getValue();
 
-        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && InputConstants.isKeyDown(minecraft.getWindow().getWindow(), key);
+        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && InputConstants.isKeyDown(Window.get().getWindow(), key);
 
         var newLine = Component.literal(" ");
 

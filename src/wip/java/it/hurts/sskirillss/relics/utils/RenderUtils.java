@@ -1,7 +1,7 @@
 package it.hurts.sskirillss.relics.utils;
 
 import it.hurts.sskirillss.relics.client.compat.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import it.hurts.sskirillss.relics.client.compat.*;
 import it.hurts.sskirillss.relics.client.screen.utils.ScreenUtils;
 import it.hurts.sskirillss.relics.utils.data.AnimationData;
 import net.minecraft.client.DeltaTracker;
@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
 import net.minecraft.client.multiplayer.WorldClient;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderType;
 import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
 import it.hurts.sskirillss.relics.utils.mc.Mth;

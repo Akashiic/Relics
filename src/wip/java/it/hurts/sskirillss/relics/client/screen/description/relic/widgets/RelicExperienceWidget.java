@@ -145,7 +145,7 @@ public class RelicExperienceWidget extends AbstractDescriptionWidget implements 
                 Component.literal(" ")
         );
 
-        if (Screen.Screen.Screen.hasShiftDown())
+        if (Screen.Screen.Screen.Screen.Screen.hasShiftDown())
             entries.add(Component.translatable("relics.description.researching.relic.experience.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));
