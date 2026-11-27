@@ -1,21 +1,79 @@
 package it.hurts.sskirillss.relics;
 
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.SidedProxy;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStoppedEvent;
+import it.hurts.sskirillss.relics.compat.gtnhlib.GTNHLibTeamsTargetingProvider;
+import it.hurts.sskirillss.relics.compat.minecraft.MinecraftTargetingProvider;
+import it.hurts.sskirillss.relics.handlers.CacheHandler;
+import it.hurts.sskirillss.relics.init.RelicsAttachments;
+import it.hurts.sskirillss.relics.init.RelicsConfigs;
+import it.hurts.sskirillss.relics.init.RelicsItems;
+import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
+import it.hurts.sskirillss.relics.init.RelicsScalingModels;
+import it.hurts.sskirillss.relics.items.relics.base.RelicSlots;
+import it.hurts.sskirillss.relics.network.MainThreadExecutor;
+import it.hurts.sskirillss.relics.network.NetworkHandler;
+import it.hurts.sskirillss.relics.octolib.config.ConfigManager;
+import it.hurts.sskirillss.relics.proxy.CommonProxy;
+import it.hurts.sskirillss.relics.utils.attachment.RelicsEntityData;
+import net.minecraftforge.common.MinecraftForge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.List;
-
-@Mod(modid = Relics.MODID, name = "Relics", version = Tags.VERSION, dependencies = "required-after:Baubles|Expanded;required-after:gtnhlib")
+@Mod(modid = Relics.MODID, name = "Relics", version = Tags.VERSION,
+        dependencies = "required-after:Baubles|Expanded;required-after:gtnhlib@[0.12,)")
 public class Relics {
     public static final String MODID = "relics";
     public static final Logger LOGGER = LogManager.getLogger(MODID);
 
+    @SidedProxy(clientSide = "it.hurts.sskirillss.relics.proxy.ClientProxy", serverSide = "it.hurts.sskirillss.relics.proxy.CommonProxy")
+    public static CommonProxy proxy;
+
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-        // Sanity check for JVM Downgrader: modern stdlib API on a Java 8 runtime.
-        var probe = List.of("a", "b").stream().map(String::toUpperCase).toList();
-        LOGGER.info("Relics bootstrap ({}), probe={}", Tags.VERSION, probe.getFirst());
+        ConfigManager.setConfigDirectory(event.getModConfigurationDirectory());
+
+        RelicSlots.register();
+
+        RelicsScalingModels.register();
+        RelicsRelicContainers.register();
+        RelicsAttachments.register();
+        RelicsItems.register();
+
+        MinecraftForge.EVENT_BUS.register(new RelicsEntityData.Events());
+        FMLCommonHandler.instance().bus().register(new MainThreadExecutor.Events());
+
+        NetworkHandler.init();
+
+        proxy.preInit(event);
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        proxy.init(event);
+    }
+
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        // Configs are registered once every item (and so every relic template) exists.
+        RelicsConfigs.register();
+
+        MinecraftTargetingProvider.register();
+
+        if (Loader.isModLoaded("gtnhlib"))
+            GTNHLibTeamsTargetingProvider.register();
+
+        proxy.postInit(event);
+    }
+
+    @Mod.EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        CacheHandler.clearTemplateCache();
     }
 }
