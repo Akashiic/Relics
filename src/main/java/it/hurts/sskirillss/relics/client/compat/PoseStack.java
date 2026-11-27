@@ -84,7 +84,15 @@ public final class PoseStack {
     }
 
     public void mulPose(Matrix4f matrix) {
-        stack.getLast().pose.mul(matrix);
+        var last = stack.getLast();
+
+        last.pose.mul(matrix);
+
+        // Like vanilla: normals take the inverse transpose of the linear part (unless it is a pure translation).
+        var linear = new Matrix3f(matrix);
+
+        if (!linear.equals(new Matrix3f(), 1.0E-6F))
+            last.normal.mul(linear.invert().transpose());
     }
 
     public void setIdentity() {

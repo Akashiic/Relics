@@ -10,4 +10,10 @@ import net.minecraft.entity.EntityLivingBase;
  * @param index      Baubles inventory slot index
  */
 public record SlotContext(String identifier, EntityLivingBase entity, int index) {
+    /**
+     * Baubles has no per-slot "hide cosmetic" toggle, so every worn relic is visible.
+     */
+    public boolean visible() {
+        return true;
+    }
 }

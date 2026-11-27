@@ -2,8 +2,15 @@ package it.hurts.sskirillss.relics.proxy;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import it.hurts.sskirillss.relics.client.compat.MouseHandler;
+import it.hurts.sskirillss.relics.client.gui.layers.ActiveAbilitiesLayer;
+import it.hurts.sskirillss.relics.client.handlers.ClientRenderRegistry;
+import it.hurts.sskirillss.relics.client.layer.WornRelicsLayer;
 import it.hurts.sskirillss.relics.handlers.CacheHandler;
+import it.hurts.sskirillss.relics.init.RelicsRelicRenderers;
+import net.minecraftforge.common.MinecraftForge;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.client.particles.BasicColoredParticle;
 import it.hurts.sskirillss.relics.client.particles.GhostlyFogParticle;
@@ -32,5 +39,19 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance().bus().register(new CacheHandler.ClientEvents());
 
         RelicsHotkeys.register();
+
+        ClientRenderRegistry.registerLayers();
+        ClientRenderRegistry.registerRelicRenderers();
+
+        MinecraftForge.EVENT_BUS.register(new WornRelicsLayer());
+        MinecraftForge.EVENT_BUS.register(new ActiveAbilitiesLayer());
+        FMLCommonHandler.instance().bus().register(new MouseHandler.Events());
+    }
+
+    @Override
+    public void postInit(FMLPostInitializationEvent event) {
+        super.postInit(event);
+
+        RelicsRelicRenderers.init();
     }
 }

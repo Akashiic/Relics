@@ -31,6 +31,13 @@ public final class VertexConsumer {
         this.tessellator = tessellator;
     }
 
+    /**
+     * A consumer writing into the given Tessellator, which the caller starts and draws.
+     */
+    public static VertexConsumer of(Tessellator tessellator) {
+        return new VertexConsumer(tessellator);
+    }
+
     public VertexConsumer addVertex(float x, float y, float z) {
         flush();
 

@@ -87,6 +87,23 @@ IMPORTS = [
     ('net.minecraft.util.FastColor', 'it.hurts.sskirillss.relics.utils.mc.FastColor'),
     ('org.lwjgl.glfw.GLFW', 'it.hurts.sskirillss.relics.client.compat.GLFW'),
     ('net.minecraft.client.KeyMapping', 'it.hurts.sskirillss.relics.client.compat.KeyMapping'),
+    ('net.minecraft.client.model.geom.ModelPart', 'it.hurts.sskirillss.relics.client.compat.model.ModelPart'),
+    ('net.minecraft.client.model.geom.ModelLayerLocation', 'it.hurts.sskirillss.relics.client.compat.model.ModelLayerLocation'),
+    ('net.minecraft.client.model.geom.PartPose', 'it.hurts.sskirillss.relics.client.compat.model.PartPose'),
+    ('net.minecraft.client.model.geom.builders.CubeDeformation', 'it.hurts.sskirillss.relics.client.compat.model.CubeDeformation'),
+    ('net.minecraft.client.model.geom.builders.CubeListBuilder', 'it.hurts.sskirillss.relics.client.compat.model.CubeListBuilder'),
+    ('net.minecraft.client.model.geom.builders.LayerDefinition', 'it.hurts.sskirillss.relics.client.compat.model.LayerDefinition'),
+    ('net.minecraft.client.model.geom.builders.MeshDefinition', 'it.hurts.sskirillss.relics.client.compat.model.MeshDefinition'),
+    ('net.minecraft.client.model.geom.builders.PartDefinition', 'it.hurts.sskirillss.relics.client.compat.model.PartDefinition'),
+    ('net.minecraft.client.model.HumanoidModel', 'it.hurts.sskirillss.relics.client.compat.model.HumanoidModel'),
+    ('net.minecraft.client.model.EntityModel', 'it.hurts.sskirillss.relics.client.compat.model.EntityModel'),
+    ('net.minecraft.client.renderer.RenderType', 'it.hurts.sskirillss.relics.client.compat.model.RenderType'),
+    ('net.minecraft.client.renderer.MultiBufferSource', 'it.hurts.sskirillss.relics.client.compat.model.MultiBufferSource'),
+    ('net.minecraft.client.renderer.LightTexture', 'it.hurts.sskirillss.relics.client.compat.model.LightTexture'),
+    ('net.minecraft.client.renderer.texture.OverlayTexture', 'it.hurts.sskirillss.relics.client.compat.model.OverlayTexture'),
+    ('net.minecraft.client.renderer.entity.RenderLayerParent', 'it.hurts.sskirillss.relics.client.compat.model.RenderLayerParent'),
+    ('top.theillusivec4.curios.api.client.ICurioRenderer', 'it.hurts.sskirillss.relics.client.compat.model.ICurioRenderer'),
+    ('top.theillusivec4.curios.api.SlotContext', 'it.hurts.sskirillss.relics.utils.SlotContext'),
     ('net.minecraft.util.FormattedCharSequence', 'it.hurts.sskirillss.relics.utils.mc.Component'),
     ('net.minecraft.client.player.LocalPlayer', 'net.minecraft.client.entity.EntityClientPlayerMP'),
     ('net.minecraft.client.multiplayer.ClientLevel', 'net.minecraft.client.multiplayer.WorldClient'),
@@ -186,6 +203,11 @@ CODE = [
     (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.options\b', r'\1.gameSettings'),
     (r'\.getEntity\((\w+)\)', r'.getEntityByID(\1)'),
     (r'@OnlyIn\(Dist\.DEDICATED_SERVER\)', '@SideOnly(Side.SERVER)'),
+    # worn/entity models (client/compat/model)
+    (r'Minecraft\.getMinecraft\(\)\.getEntityModels\(\)\.bakeLayer\(', 'ModelLayers.bake('),
+    (r'\b\w+\.bakeLayer\(', 'ModelLayers.bake('),
+    (r'RenderLayerParent<[^<>]*(?:<[^<>]*>[^<>]*)*>', 'RenderLayerParent'),
+    (r'"textures/item/', '"textures/items/'),
 ]
 
 
@@ -193,6 +215,7 @@ def remap(src: str) -> str:
     for old, new in IMPORTS:
         src = re.sub(r'^import\s+' + re.escape(old) + r'\s*;', 'import ' + new + ';', src, flags=re.M)
     src = re.sub(r'^import com\.mojang\.blaze3d\.vertex\.\*;', 'import it.hurts.sskirillss.relics.client.compat.*;', src, flags=re.M)
+    src = re.sub(r'^import net\.minecraft\.client\.model\.geom\.(?:builders\.)?\*;', 'import it.hurts.sskirillss.relics.client.compat.model.*;', src, flags=re.M)
     for old, new in PREFIX_IMPORTS:
         src = re.sub(r'^import\s+' + re.escape(old), 'import ' + new, src, flags=re.M)
     for old in DROP_IMPORTS:
@@ -218,6 +241,8 @@ def remap(src: str) -> str:
             src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport ' + imp + ';', src, count=1, flags=re.M)
     if 'EntityUtils.giveExperiencePoints(' in src and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.EntityUtils;', src, count=1, flags=re.M)
+    if 'ModelLayers.bake(' in src and 'import it.hurts.sskirillss.relics.client.compat.model.ModelLayers;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.client.compat.model.ModelLayers;', src, count=1, flags=re.M)
     if 'ItemUtils.getId(' in src and 'import it.hurts.sskirillss.relics.utils.ItemUtils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.ItemUtils;', src, count=1, flags=re.M)
     if re.search(r'\bnew Random\(\)|\bRandom\b', body) and 'import java.util.Random;' not in src and 'import java.util.*;' not in src:

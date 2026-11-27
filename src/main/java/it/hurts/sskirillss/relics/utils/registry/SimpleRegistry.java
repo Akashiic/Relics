@@ -14,7 +14,7 @@ import java.util.Set;
  * Minimal id &lt;-&gt; value registry for Relics' own registries (scaling models, relic containers, styles...).
  * Replaces NeoForge custom registries; insertion order is preserved.
  */
-public final class SimpleRegistry<T> {
+public final class SimpleRegistry<T> implements Iterable<T> {
     private final ResourceLocation id;
     private final Map<ResourceLocation, T> byId = new LinkedHashMap<>();
     private final Map<T, ResourceLocation> byValue = new IdentityHashMap<>();
@@ -58,6 +58,11 @@ public final class SimpleRegistry<T> {
 
     public Set<ResourceLocation> keySet() {
         return Collections.unmodifiableSet(byId.keySet());
+    }
+
+    @Override
+    public java.util.Iterator<T> iterator() {
+        return values().iterator();
     }
 
     public Collection<T> values() {

@@ -97,7 +97,7 @@ public class DescriptionTextures {
 
         var texture = new ResourceLocation(Relics.MODID, "textures/abilities/" + ItemUtils.getId(item).getResourcePath() + "/" + relic.getRelicData(minecraft.thePlayer, stack).getAbilitiesData().getAbilityData(ability).getTemplate().getIcon().apply(minecraft.thePlayer, stack, ability) + ".png");
 
-        return minecraft.getResourceManager().getResource(texture).orElse(null) == null ? SMALL_CARD_MISSING : texture;
+        return exists(texture) ? texture : SMALL_CARD_MISSING;
     }
 
     @SideOnly(Side.CLIENT)
@@ -111,6 +111,24 @@ public class DescriptionTextures {
 
         var texture = new ResourceLocation(Relics.MODID, "textures/synergies/" + ItemUtils.getId(item).getResourcePath() + "/" + relic.getRelicData(minecraft.thePlayer, stack).getAbilitiesData().getSynergyData(ability).getTemplate().getIcon().apply(minecraft.thePlayer, stack, ability) + ".png");
 
-        return minecraft.getResourceManager().getResource(texture).orElse(null) == null ? SMALL_CARD_MISSING : texture;
+        return exists(texture) ? texture : SMALL_CARD_MISSING;
+    }
+
+    private static final java.util.Map<ResourceLocation, Boolean> EXISTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * 1.7.10 resource lookups throw when a file is missing; ask once per texture and remember the answer.
+     */
+    @SideOnly(Side.CLIENT)
+    private static boolean exists(ResourceLocation texture) {
+        return EXISTS.computeIfAbsent(texture, key -> {
+            try {
+                Minecraft.getMinecraft().getResourceManager().getResource(key);
+
+                return true;
+            } catch (java.io.IOException e) {
+                return false;
+            }
+        });
     }
 }
