@@ -13,5 +13,8 @@ dependencies {
     compileOnly("org.projectlombok:lombok:1.18.48")
     annotationProcessor("org.projectlombok:lombok:1.18.48")
 
+    // JOML (MIT) for the vector/matrix math used by renderers and packets; shaded + relocated.
+    shadowImplementation("org.joml:joml:1.10.8")
+
     devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.9.18-GTNH:dev")
 }
