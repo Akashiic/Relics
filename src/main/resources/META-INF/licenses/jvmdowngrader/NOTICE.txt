@@ -1,0 +1,2 @@
+Relics shades a minimized subset of the JvmDowngrader Java API stubs (unmodified) so the mod runs on Java 8.
+Upstream: https://github.com/unimined/JvmDowngrader - used under the LGPL v2.1 (see LGPLv2.1.md).

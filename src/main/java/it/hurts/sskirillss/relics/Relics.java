@@ -31,7 +31,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 @Mod(modid = Relics.MODID, name = "Relics", version = Tags.VERSION,
-        dependencies = "required-after:Baubles|Expanded;required-after:gtnhlib@[0.12,)")
+        dependencies = "required-after:Baubles|Expanded;required-after:gtnhlib@[0.11.54,)")
 public class Relics {
     public static final String MODID = "relics";
     public static final Logger LOGGER = LogManager.getLogger(MODID);
