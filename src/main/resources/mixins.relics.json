@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8.5-GTNH",
+  "package": "it.hurts.sskirillss.relics.mixin",
+  "refmap": "mixins.relics.refmap.json",
+  "target": "@env(DEFAULT)",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [],
+  "client": [
+    "client.MovementInputFromOptionsMixin"
+  ],
+  "server": []
+}

@@ -27,7 +27,6 @@ runs
 forge*changelog.txt
 
 # GTNH buildscript generated
-src/main/resources/mixins.*([!.]).json
 /config/
 /saves/
 /crash-reports/

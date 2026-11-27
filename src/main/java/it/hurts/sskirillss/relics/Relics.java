@@ -14,6 +14,7 @@ import it.hurts.sskirillss.relics.handlers.CacheHandler;
 import it.hurts.sskirillss.relics.init.RelicsAttachments;
 import it.hurts.sskirillss.relics.init.RelicsConfigs;
 import it.hurts.sskirillss.relics.init.RelicsItems;
+import it.hurts.sskirillss.relics.init.RelicsMobEffects;
 import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
 import it.hurts.sskirillss.relics.init.RelicsScalingModels;
 import it.hurts.sskirillss.relics.items.relics.base.RelicSlots;
@@ -45,6 +46,7 @@ public class Relics {
         RelicsScalingModels.register();
         RelicsRelicContainers.register();
         RelicsAttachments.register();
+        RelicsMobEffects.register(event.getModConfigurationDirectory());
         RelicsItems.register();
 
         MinecraftForge.EVENT_BUS.register(new RelicsEntityData.Events());
