@@ -3,7 +3,9 @@ package it.hurts.sskirillss.relics.init;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.effects.RelicsPotion;
 import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraftforge.common.config.Configuration;
+import net.minecraftforge.common.config.Property;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -14,13 +16,24 @@ import java.util.function.Supplier;
 
 /**
  * Relics effects. Ids must be stable across restarts (they are saved in entity NBT): they live in
- * {@code config/relics/potion_ids.cfg}. Vanilla 1.7.10 stores effect ids as signed bytes (max 127); when a mod
- * such as EndlessIDs has widened the potion array, Relics uses ids above the vanilla range. An id already taken
- * by another mod is moved to the next free one and the new value is written back, so it stays stable.
+ * {@code config/relics/potion_ids.cfg}.
+ * <p>
+ * The usable id range is measured, not assumed: an id is only used if {@code new PotionEffect(id, ..)} keeps it.
+ * Vanilla 1.7.10 stores effect ids as signed bytes (24..127); EndlessIDs widens the potion array, but some packs
+ * still mask effect ids to an unsigned byte (TEOF does: {@code new PotionEffect(1104, ..)} becomes effect 80,
+ * a Witchery potion), so there only 24..255 work.
+ * <p>
+ * An id already taken when Relics registers is moved to a free one and written back. Mods that register later and
+ * overwrite a slot without checking (Witchery, Ars Magica 2) are caught when loading completes: the Relics effect
+ * moves to an id free at that point, which stays free on the next start.
  */
 public class RelicsMobEffects {
     private static final List<Pending> PENDING = new ArrayList<>();
     private static int nextDefaultIndex = 0;
+
+    private static Configuration config;
+    private static int maxId = 127;
+    private static int defaultBase = 100;
 
     public static final EffectHolder IMMORTALITY = register("immortality", false, 0X6836AA);
     public static final EffectHolder CONFUSION = register("confusion", true, 0X6836AA);
@@ -53,25 +66,22 @@ public class RelicsMobEffects {
             Potion.potionTypes = expanded;
         }
 
-        // Without an id extender, ids are bytes on disk and in packets: stay in 24..127.
-        boolean extended = Potion.potionTypes.length > 256;
-        int maxId = extended ? Math.min(Potion.potionTypes.length - 1, Short.MAX_VALUE) : 127;
-        int defaultBase = extended ? 1100 : 100;
+        maxId = measureMaxId();
+        defaultBase = maxId <= 127 ? 100 : maxId <= 255 ? 225 : 1100;
 
-        var config = new Configuration(new File(configDir, Relics.MODID + "/potion_ids.cfg"));
+        config = new Configuration(new File(configDir, Relics.MODID + "/potion_ids.cfg"));
 
         config.load();
 
         for (var pending : PENDING) {
-            var property = config.get("potion_ids", pending.holder.name, defaultBase + pending.defaultIndex,
-                    "Potion id of effect." + Relics.MODID + "." + pending.holder.name + " (24-" + maxId + ", must be unique)", 24, maxId);
+            var property = property(pending);
             int id = property.getInt();
 
-            if (id > maxId || Potion.potionTypes[id] != null) {
-                int free = findFreeId(Math.min(id, maxId), maxId);
+            if (!isFree(id)) {
+                int free = findFreeId(id >= 24 && id <= maxId ? id : defaultBase + pending.defaultIndex);
 
                 Relics.LOGGER.warn("Potion id {} for {} is not available ({}), using {} and saving it to potion_ids.cfg",
-                        id, pending.holder.name, id > maxId ? "out of range" : "taken by " + Potion.potionTypes[id].getName(), free);
+                        id, pending.holder.name, describe(id), free);
 
                 id = free;
                 property.set(id);
@@ -82,6 +92,74 @@ public class RelicsMobEffects {
 
         if (config.hasChanged())
             config.save();
+    }
+
+    /**
+     * Once every mod has registered: moves any Relics effect whose slot a later mod overwrote.
+     */
+    public static void verifyAfterLoad() {
+        for (var pending : PENDING) {
+            var potion = pending.holder.get();
+
+            if (Potion.potionTypes[potion.id] == potion)
+                continue;
+
+            int free = findFreeId(defaultBase + pending.defaultIndex);
+
+            Relics.LOGGER.warn("Potion id {} of {} was overwritten by {}; moving it to {} and saving it to potion_ids.cfg",
+                    potion.id, pending.holder.name, describe(potion.id), free);
+
+            potion.id = free;
+            Potion.potionTypes[free] = potion;
+            property(pending).set(free);
+        }
+
+        if (config != null && config.hasChanged())
+            config.save();
+    }
+
+    private static Property property(Pending pending) {
+        return config.get("potion_ids", pending.holder.name, defaultBase + pending.defaultIndex,
+                "Potion id of effect." + Relics.MODID + "." + pending.holder.name + " (24-" + maxId + ", must be unique)", 24, maxId);
+    }
+
+    /**
+     * Highest id this game can really use: the potion array must hold it and {@link PotionEffect} must keep it.
+     */
+    private static int measureMaxId() {
+        int length = Potion.potionTypes.length;
+
+        // Without an id extender, ids are signed bytes on disk and in packets.
+        if (length <= 256)
+            return 127;
+
+        int top = Math.min(length - 1, Short.MAX_VALUE);
+
+        if (keepsId(256) && keepsId(top))
+            return top;
+
+        return keepsId(255) ? 255 : 127;
+    }
+
+    private static boolean keepsId(int id) {
+        try {
+            return new PotionEffect(id, 0).getPotionID() == id;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static boolean isFree(int id) {
+        return id >= 24 && id <= maxId && Potion.potionTypes[id] == null;
+    }
+
+    private static String describe(int id) {
+        if (id < 24 || id > maxId)
+            return "outside 24-" + maxId;
+
+        var occupant = Potion.potionTypes[id];
+
+        return occupant == null ? "free" : "taken by " + occupant.getName();
     }
 
     /**
@@ -127,6 +205,9 @@ public class RelicsMobEffects {
             int target = ids.get(pending.holder.name);
             var occupant = Potion.potionTypes[target];
 
+            if (target > maxId)
+                Relics.LOGGER.warn("Server potion id {} for {} is above what this client keeps ({}); the effect may show as another one", target, pending.holder.name, maxId);
+
             if (occupant != null && !(occupant instanceof RelicsPotion))
                 Relics.LOGGER.warn("Server potion id {} for {} is {} on this client; using the server's id anyway", target, pending.holder.name, occupant.getName());
 
@@ -140,12 +221,14 @@ public class RelicsMobEffects {
             Relics.LOGGER.info("Synced {} Relics potion id(s) with the server", moving.size());
     }
 
-    private static int findFreeId(int from, int maxId) {
-        for (int i = Math.max(24, from); i <= maxId; i++)
+    private static int findFreeId(int from) {
+        from = Math.max(24, Math.min(from, maxId));
+
+        for (int i = from; i <= maxId; i++)
             if (Potion.potionTypes[i] == null)
                 return i;
 
-        for (int i = Math.min(from, maxId); i >= 24; i--)
+        for (int i = from - 1; i >= 24; i--)
             if (Potion.potionTypes[i] == null)
                 return i;
 
