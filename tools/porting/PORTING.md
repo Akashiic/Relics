@@ -1,0 +1,67 @@
+# Relics 1.7.10 backport: porting guide and status
+
+Upstream: NeoForge 1.21.1 (`1.21.1` branch of this repository). Target: Forge 1.7.10 with the GTNH buildscript,
+Baubles Expanded (slots), GTNHLib (event bus, teams, JVM Downgrader stubs) and UniMixins.
+
+## Build
+
+* `./gradlew build` (tests: `./gradlew test`). Code is modern Java (records, `var`, `Stream#toList`...) compiled by
+  JVM Downgrader to Java 8 bytecode; the API stubs come from GTNHLib at runtime. Lombok works as upstream.
+* JOML is shaded (relocated to `it.hurts.sskirillss.relics.shadow.org.joml`).
+* Mixins are listed explicitly in `src/main/resources/mixins.relics.json`.
+
+## How a file is ported
+
+1. Copy it from the `1.21.1` branch to the same path.
+2. Run `python3 tools/porting/remap.py <file>`: imports, type names (`Player` -> `EntityPlayer`, ...), event bus,
+   registries, data components/attachments call shapes, `Minecraft` fields, ResourceLocation helpers.
+3. Compile and port the rest by hand, keeping upstream structure and names.
+
+Conventions:
+
+* Mark anything not ported yet with `// PORT-TODO:` (grep for it).
+* Every event class with subscribers needs a public no-arg constructor (the 1.7.10 Forge bus instantiates it).
+* Event handlers: GTNHLib `@EventBusSubscriber` (static methods, bus chosen automatically); `side = Side.CLIENT`
+  for client-only classes. Tick events must check `event.phase`.
+* Empty stacks are `null` in 1.7.10: guard every `stack.getItem()`.
+* 1.7.10 experience uses a different curve: use `EntityUtils` (never vanilla `addExperience` with negatives).
+
+## 1.21 -> 1.7.10 mapping (beyond remap.py)
+
+| Upstream | Here |
+|---|---|
+| Curios slots / `ICurioItem` | Baubles Expanded via `WearableRelicItem` (`getCurioSlot()`, `curioTick`, `onEquip`...); slot map in `RelicSlots` (back=cape, necklace=amulet, hands=gauntlet, feet=new `feet` type) |
+| `RelicsRelicContainers.CURIOS` | `RelicsRelicContainers.BAUBLES` |
+| Data components | `utils/component/DataComponentType` (NBT under `relics.<id>`, cached) |
+| Data attachments | `utils/attachment/AttachmentType` (`X.get(player)`, `X.set(player, v)`) |
+| `Codec` / `StreamCodec` | `misc/codec` (same API, NBT/ByteBuf) |
+| Payloads (`CustomPacketPayload`, `IPayloadContext`) | `network/` (same shape; register in `RelicsPayloads`) |
+| `MobEffect` / holders | `RelicsPotion` + `RelicsMobEffects.X.get()`; helpers in `utils/mc/Effects`; ids < 128, configurable |
+| Particles (`ParticleOptions`, `sendParticles`) | `particles/` + `utils/mc/Particles` (`add` client, `send` server) |
+| `SoundEvent` holders | `RelicsSounds.X` (`utils/mc/SoundEvent`) |
+| `Component`, `Style`, `ChatFormatting` | `utils/mc/Component`, `Style` (RGB + fonts), `EnumChatFormatting` |
+| `Mth`, `Vec3`, `BlockPos` | `utils/mc/*` (modern API) |
+| Attributes (`Holder<Attribute>`) | `IAttribute`; modifier UUIDs derived from modern ids (`EntityUtils`) |
+| FTB Teams | GTNHLib teams (`compat/gtnhlib`) + vanilla scoreboard teams |
+| OctoLib config (YAML) | `octolib/config` (JSON with `//` comment keys, same POJOs) |
+
+## Kunftig
+
+The generic pieces (codecs, item data components, entity attachments, `Mth`/`Vec3`/`BlockPos`) were proposed to
+Kunftig in Akashiic/Kunftig#26 (`com.akashic.kunftig.modern`). Once it is merged, Relics should depend on Kunftig and
+drop its own copies (import rewrite; the APIs match except Kunftig's Java 8 `BlockPos` is a class, not a record).
+
+## Status
+
+Done: build, core API (templates/data/leveling/abilities/research/synergies/targeting), config, network framework,
+attachments, data components, Baubles bridge, effects (logic + client hooks), particles, sounds, assets (lang in
+all 7 languages, textures, sounds.json), Chef Hat + meatballs (pilot), unit tests.
+
+Pending (in this order):
+
+1. Ability activation: hotkeys, active-abilities HUD, ability packets, cooldown ticking, rank handler.
+2. Client compat layer (`GuiGraphics`/`PoseStack`/`RenderSystem`/`Font`/`Screen`/widgets) and the description
+   screens (relic, ability, synergy, research), OctoLib tweens/UI particles.
+3. Remaining relics (22) with their entities, packets and data components; worn-relic renderers (models/layers);
+   post effects (shaders); loot (chest loot by dimension/biome/table), commands, dispenser behaviours.
+4. In-game verification (needs a dev run directory with the Minecraft EULA accepted by the owner).
