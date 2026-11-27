@@ -1,0 +1,40 @@
+package it.hurts.sskirillss.relics.description_subcategories;
+
+import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.api.relics.description.DescriptionSubcategory;
+import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
+import it.hurts.sskirillss.relics.client.screen.description.ability.widgets.AbilityStatisticContainerWidget;
+import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
+import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.DescriptionContainerWidget;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
+
+public class AbilityStatisticDescriptionSubcategory extends DescriptionSubcategory {
+    public AbilityStatisticDescriptionSubcategory() {
+        super("ability_statistic");
+    }
+
+    @Override
+    public int getOrder(EntityLivingBase entity, ItemStack stack) {
+        return 3;
+    }
+
+    @Override
+    public DescriptionContainerWidget getContainerWidget(DescriptionScreen source) {
+        return new AbilityStatisticContainerWidget(source);
+    }
+
+    @Override
+    public boolean shouldAppear(DescriptionScreen source, EntityLivingBase entity, ItemStack stack) {
+        if (!(source instanceof AbilityDescriptionScreen screen) || screen.getSelectedAbility() == null)
+            return false;
+
+        var relic = (IRelicItem) stack.getItem();
+        var ability = screen.getSelectedAbility();
+
+        var abilityData = relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData(ability);
+        var template = abilityData.getTemplate();
+
+        return template != null && abilityData.isUnlocked() && !template.getStatistic().getMetrics().isEmpty();
+    }
+}

@@ -12,4 +12,10 @@ public class TweenTicker {
         if (event.phase == TickEvent.Phase.START)
             Tween.updateAll();
     }
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END)
+            it.hurts.sskirillss.relics.octolib.client.particle.UIParticle.tickAll();
+    }
 }

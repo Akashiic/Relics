@@ -91,6 +91,13 @@ public abstract class Component {
     }
 
     /**
+     * Modern {@code getVisualOrderText()}: components are rendered directly, so this is the component itself.
+     */
+    public Component getVisualOrderText() {
+        return this;
+    }
+
+    /**
      * Plain text of the whole tree, without formatting codes.
      */
     public String getString() {

@@ -7,6 +7,7 @@ import it.hurts.sskirillss.relics.handlers.CacheHandler;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.client.particles.BasicColoredParticle;
 import it.hurts.sskirillss.relics.client.particles.GhostlyFogParticle;
+import it.hurts.sskirillss.relics.init.RelicsHotkeys;
 import it.hurts.sskirillss.relics.init.RelicsParticles;
 import it.hurts.sskirillss.relics.utils.mc.Particles;
 import net.minecraft.client.Minecraft;
@@ -29,5 +30,7 @@ public class ClientProxy extends CommonProxy {
         super.init(event);
 
         FMLCommonHandler.instance().bus().register(new CacheHandler.ClientEvents());
+
+        RelicsHotkeys.register();
     }
 }

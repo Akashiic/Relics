@@ -19,7 +19,7 @@ public abstract class Screen extends GuiScreen {
     public Minecraft minecraft;
     protected Font font;
 
-    private final List<Renderable> renderables = new ArrayList<>();
+    protected final List<Renderable> renderables = new ArrayList<>();
     private final List<GuiEventListener> children = new ArrayList<>();
     private GuiEventListener focused;
     private GuiEventListener dragging;
@@ -30,6 +30,18 @@ public abstract class Screen extends GuiScreen {
         this.title = title;
         this.minecraft = Minecraft.getMinecraft();
         this.font = Font.get();
+    }
+
+    public static boolean hasShiftDown() {
+        return GuiScreen.isShiftKeyDown();
+    }
+
+    public static boolean hasControlDown() {
+        return GuiScreen.isCtrlKeyDown();
+    }
+
+    public static boolean hasAltDown() {
+        return Keyboard.isKeyDown(Keyboard.KEY_LMENU) || Keyboard.isKeyDown(Keyboard.KEY_RMENU);
     }
 
     public Component getTitle() {
@@ -59,7 +71,7 @@ public abstract class Screen extends GuiScreen {
         return true;
     }
 
-    protected void rebuildWidgets() {
+    public void rebuildWidgets() {
         clearWidgets();
         init();
     }
@@ -174,7 +186,11 @@ public abstract class Screen extends GuiScreen {
             mouseMoved(mouseX, mouseY);
         }
 
-        render(new GuiGraphics(minecraft), mouseX, mouseY, partialTick);
+        var guiGraphics = new GuiGraphics(minecraft);
+
+        render(guiGraphics, mouseX, mouseY, partialTick);
+
+        it.hurts.sskirillss.relics.octolib.client.particle.UIParticle.renderFor(this, guiGraphics, partialTick);
     }
 
     // ------------------------------------------------------------------------------------------ input

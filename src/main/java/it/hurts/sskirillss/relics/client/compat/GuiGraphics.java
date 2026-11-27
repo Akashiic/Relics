@@ -165,6 +165,17 @@ public final class GuiGraphics {
         return result;
     }
 
+    public int drawString(Font font, Component text, float x, float y, int color, boolean shadow) {
+        pose.pushPose();
+        pose.translate(x - (int) x, y - (int) y, 0F);
+
+        int result = drawString(font, text, (int) x, (int) y, color, shadow);
+
+        pose.popPose();
+
+        return result;
+    }
+
     public int drawString(Font font, Component text, int x, int y, int color) {
         return drawString(font, text, x, y, color, true);
     }

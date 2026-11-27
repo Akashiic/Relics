@@ -59,6 +59,37 @@ IMPORTS = [
     ('net.minecraft.network.FriendlyByteBuf', 'io.netty.buffer.ByteBuf'),
     ('net.minecraft.network.codec.StreamCodec', 'it.hurts.sskirillss.relics.misc.codec.StreamCodec'),
     ('net.minecraft.network.codec.ByteBufCodecs', 'it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs'),
+    # client UI/rendering compat layer (client/compat)
+    ('net.minecraft.client.gui.GuiGraphics', 'it.hurts.sskirillss.relics.client.compat.GuiGraphics'),
+    ('com.mojang.blaze3d.vertex.PoseStack', 'it.hurts.sskirillss.relics.client.compat.PoseStack'),
+    ('com.mojang.blaze3d.systems.RenderSystem', 'it.hurts.sskirillss.relics.client.compat.RenderSystem'),
+    ('com.mojang.math.Axis', 'it.hurts.sskirillss.relics.client.compat.Axis'),
+    ('net.minecraft.client.gui.Font', 'it.hurts.sskirillss.relics.client.compat.Font'),
+    ('net.minecraft.client.gui.screens.Screen', 'it.hurts.sskirillss.relics.client.compat.Screen'),
+    ('net.minecraft.client.gui.components.AbstractButton', 'it.hurts.sskirillss.relics.client.compat.AbstractButton'),
+    ('net.minecraft.client.gui.components.AbstractWidget', 'it.hurts.sskirillss.relics.client.compat.AbstractWidget'),
+    ('net.minecraft.client.gui.components.Renderable', 'it.hurts.sskirillss.relics.client.compat.Renderable'),
+    ('net.minecraft.client.gui.components.events.GuiEventListener', 'it.hurts.sskirillss.relics.client.compat.GuiEventListener'),
+    ('net.minecraft.client.gui.narration.NarrationElementOutput', 'it.hurts.sskirillss.relics.client.compat.NarrationElementOutput'),
+    ('net.minecraft.client.sounds.SoundManager', 'it.hurts.sskirillss.relics.client.compat.SoundManager'),
+    ('net.minecraft.client.resources.sounds.SimpleSoundInstance', 'it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance'),
+    ('net.minecraft.sounds.SoundEvents', 'it.hurts.sskirillss.relics.client.compat.SoundEvents'),
+    ('com.mojang.blaze3d.vertex.Tesselator', 'it.hurts.sskirillss.relics.client.compat.Tesselator'),
+    ('com.mojang.blaze3d.vertex.BufferBuilder', 'it.hurts.sskirillss.relics.client.compat.BufferBuilder'),
+    ('com.mojang.blaze3d.vertex.BufferUploader', 'it.hurts.sskirillss.relics.client.compat.BufferUploader'),
+    ('com.mojang.blaze3d.vertex.VertexFormat', 'it.hurts.sskirillss.relics.client.compat.VertexFormat'),
+    ('com.mojang.blaze3d.vertex.DefaultVertexFormat', 'it.hurts.sskirillss.relics.client.compat.DefaultVertexFormat'),
+    ('com.mojang.blaze3d.vertex.VertexConsumer', 'it.hurts.sskirillss.relics.client.compat.VertexConsumer'),
+    ('com.mojang.blaze3d.platform.InputConstants', 'it.hurts.sskirillss.relics.client.compat.InputConstants'),
+    ('net.minecraft.world.phys.Vec2', 'it.hurts.sskirillss.relics.utils.mc.Vec2'),
+    ('net.minecraft.world.phys.Vec3', 'it.hurts.sskirillss.relics.utils.mc.Vec3'),
+    ('net.minecraft.core.BlockPos', 'it.hurts.sskirillss.relics.utils.mc.BlockPos'),
+    ('net.minecraft.util.FastColor', 'it.hurts.sskirillss.relics.utils.mc.FastColor'),
+    ('org.lwjgl.glfw.GLFW', 'it.hurts.sskirillss.relics.client.compat.GLFW'),
+    ('net.minecraft.client.KeyMapping', 'it.hurts.sskirillss.relics.client.compat.KeyMapping'),
+    ('net.minecraft.util.FormattedCharSequence', 'it.hurts.sskirillss.relics.utils.mc.Component'),
+    ('net.minecraft.client.player.LocalPlayer', 'net.minecraft.client.entity.EntityClientPlayerMP'),
+    ('net.minecraft.client.multiplayer.ClientLevel', 'net.minecraft.client.multiplayer.WorldClient'),
     ('com.mojang.serialization.Codec', 'it.hurts.sskirillss.relics.misc.codec.Codec'),
     ('com.mojang.serialization.MapCodec', 'it.hurts.sskirillss.relics.misc.codec.MapCodec'),
     ('com.mojang.serialization.codecs.RecordCodecBuilder', 'it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder'),
@@ -126,7 +157,24 @@ CODE = [
     (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.player\b', r'\1.thePlayer'),
     (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.level\b', r'\1.theWorld'),
     (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.screen\b', r'\1.currentScreen'),
-    (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.font\b', r'\1.fontRenderer'),
+    (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.font\b', 'Font.get()'),
+    (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.getSoundManager\(\)', 'SoundManager.get()'),
+    (r'\bFormattedCharSequence\b', 'Component'),
+    (r'\.tickCount\b', '.ticksExisted'),
+    (r'\.containerMenu\.containerId\b', '.openContainer.windowId'),
+    (r'\.containerMenu\b', '.openContainer'),
+    (r'\.closeContainer\(\)', '.closeScreen()'),
+    (r'(\w+)\.displayClientMessage\(', r'ChatUtils.send(\1, '),
+    (r'\.setScreen\(', '.displayGuiScreen('),
+    (r'\bhasShiftDown\(\)', 'Screen.hasShiftDown()'),
+    (r'\bhasControlDown\(\)', 'Screen.hasControlDown()'),
+    (r'\bhasAltDown\(\)', 'Screen.hasAltDown()'),
+    (r'\bUtil\.getMillis\(\)', 'System.currentTimeMillis()'),
+    (r'\bUtil\.getPlatform\(\)\.openUri\(', 'LinkUtils.open('),
+    (r'^\s*RenderSystem\.setShader\(GameRenderer::\w+\);\n', ''),
+    (r'\bLocalPlayer\b', 'EntityClientPlayerMP'),
+    (r'\bClientLevel\b', 'WorldClient'),
+    (r'\.getGameTime\(\)', '.getTotalWorldTime()'),
     (r'(Minecraft\.getMinecraft\(\)|\bminecraft|\bmc|\bMC)\.options\b', r'\1.gameSettings'),
     (r'\.getEntity\((\w+)\)', r'.getEntityByID(\1)'),
     (r'@OnlyIn\(Dist\.DEDICATED_SERVER\)', '@SideOnly(Side.SERVER)'),
@@ -149,9 +197,16 @@ def remap(src: str) -> str:
         body_start = m.end()
     head, body = src[:body_start], src[body_start:]
     for pat, rep in CODE:
-        body = re.sub(pat, rep, body)
+        body = re.sub(pat, rep, body, flags=re.M)
     src = head + body
 
+    if 'LinkUtils.open(' in src and 'import it.hurts.sskirillss.relics.utils.mc.LinkUtils;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.LinkUtils;', src, count=1, flags=re.M)
+    if 'ChatUtils.send(' in src and 'import it.hurts.sskirillss.relics.utils.mc.ChatUtils;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.ChatUtils;', src, count=1, flags=re.M)
+    for cls, imp in (('Font.get()', 'it.hurts.sskirillss.relics.client.compat.Font'), ('SoundManager.get()', 'it.hurts.sskirillss.relics.client.compat.SoundManager')):
+        if cls in src and f'import {imp};' not in src and 'package it.hurts.sskirillss.relics.client.compat;' not in src:
+            src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport ' + imp + ';', src, count=1, flags=re.M)
     if 'EntityUtils.giveExperiencePoints(' in src and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.EntityUtils;', src, count=1, flags=re.M)
     if 'ItemUtils.getId(' in src and 'import it.hurts.sskirillss.relics.utils.ItemUtils;' not in src:

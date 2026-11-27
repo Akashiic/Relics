@@ -1,0 +1,305 @@
+package it.hurts.sskirillss.relics.client.screen.description.ability;
+
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.InputConstants;
+import it.hurts.sskirillss.relics.Relics;
+import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.api.relics.description.DescriptionCategories;
+import it.hurts.sskirillss.relics.api.relics.description.DescriptionCategory;
+import it.hurts.sskirillss.relics.api.relics.description.DescriptionSubcategories;
+import it.hurts.sskirillss.relics.api.relics.description.DescriptionSubcategory;
+import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
+import it.hurts.sskirillss.relics.client.screen.base.IPagedDescriptionScreen;
+import it.hurts.sskirillss.relics.client.screen.base.ITabbedDescriptionScreen;
+import it.hurts.sskirillss.relics.client.screen.description.ability.widgets.*;
+import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
+import it.hurts.sskirillss.relics.client.screen.description.general.widgets.RankModifierToggleWidget;
+import it.hurts.sskirillss.relics.client.screen.description.general.widgets.ScrollbarWidget;
+import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
+import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.AbilityDescriptionContainerWidget;
+import it.hurts.sskirillss.relics.client.screen.utils.ScreenUtils;
+import it.hurts.sskirillss.relics.client.screen.utils.SelectionSlide;
+import it.hurts.sskirillss.relics.utils.MathUtils;
+import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
+import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
+import lombok.Getter;
+import lombok.Setter;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.client.Minecraft;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.AbstractButton;
+import it.hurts.sskirillss.relics.client.compat.GuiEventListener;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Style;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.EntityPlayer;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+
+import java.util.ArrayList;
+
+@SideOnly(Side.CLIENT)
+public class AbilityDescriptionScreen extends DescriptionScreen implements ITabbedDescriptionScreen, IPagedDescriptionScreen {
+    @Getter
+    @Setter
+    private int page;
+
+    @Getter
+    @Setter
+    private String selectedAbility;
+
+    @Getter
+    @Setter
+    private DescriptionSubcategory subcategory = DescriptionSubcategories.getSubcategory("ability_description");
+
+    @Getter
+    private final SelectionSlide modeSlide = new SelectionSlide();
+
+    @Getter
+    private UpgradeAbilityActionWidget upgradeButton;
+    @Getter
+    private RerollAbilityActionWidget rerollButton;
+    @Getter
+    private ResetAbilityActionWidget resetButton;
+
+    public AbilityDescriptionScreen(EntityPlayer player, int container, int slot, Screen screen) {
+        super(player, container, slot, screen);
+
+        if (stack.getItem() instanceof IRelicItem relic) {
+            var relicData = relic.getRelicData(player, stack);
+            var abilities = relicData.getTemplate().getAbilities().getAbilities().keySet().stream().toList();
+
+            if (this.selectedAbility == null)
+                this.setSelectedAbility(abilities.getFirst());
+
+            this.setPage(abilities.indexOf(getSelectedAbility()) / 4);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+
+        modeSlide.tick();
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+
+        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
+            return;
+
+        var player = minecraft.thePlayer;
+
+        var ability = this.getSelectedAbility();
+
+        var relicData = relic.getRelicData(player, stack);
+        var abilityData = relicData.getAbilitiesData().getAbilityData(ability);
+
+        if (abilityData.getTemplate() == null)
+            return;
+
+        var abilities = relicData.getTemplate().getAbilities().getAbilities().keySet().stream().toList();
+
+        var maxEntries = 4;
+
+        var totalPages = (int) Math.ceil(abilities.size() / (double) maxEntries);
+
+        if (totalPages > 0 && page >= totalPages)
+            this.setPage(Math.max(totalPages - 1, 0));
+
+        if (abilities.size() > maxEntries)
+            this.addRenderableWidget(new AbilityPageScrollbarWidget(x + 279, y + 173, this));
+
+        int startIndex = page * maxEntries;
+        int endIndex = Math.min(startIndex + maxEntries, abilities.size());
+
+        var paginatedAbilities = (startIndex < abilities.size() && startIndex >= 0) ? abilities.subList(startIndex, endIndex) : new ArrayList<String>();
+
+        int xOff = 0;
+
+        this.addRenderableWidget(new BigAbilityCardWidget(x + 59, y + 43, this));
+
+        if (!paginatedAbilities.isEmpty()) {
+            int objectWidth = 38;
+            int containerWidth = 209;
+
+            int count = paginatedAbilities.size();
+
+            int spacing = objectWidth + 8 + (3 * (maxEntries - count));
+
+            xOff = (containerWidth / 2) - (((objectWidth * count) + ((spacing - objectWidth) * Math.max(count - 1, 0))) / 2);
+
+            this.addRenderableWidget(new AbilityCardsContainerWidget(this));
+
+            for (String entry : paginatedAbilities) {
+                this.addRenderableWidget(new AbilityCardWidget(x + 77 + xOff, y + 160, this, entry));
+
+                xOff += spacing;
+            }
+        }
+
+        this.initActionButtons();
+
+        var researchTemplate = abilityData.getTemplate().getResearchTemplate();
+        var researchData = abilityData.getResearchData();
+
+        if (!researchTemplate.getStars().isEmpty() && researchData.isResearched())
+            this.addRenderableWidget(new AbilityResearchWidget(x + 68, y + 64, this));
+
+        var container = subcategory.getContainerWidget(this);
+
+        this.addRenderableWidget(container);
+        this.addRenderableWidget(new ScrollbarWidget(x + 279, y + 74, container));
+
+        if (container instanceof AbilityDescriptionContainerWidget abilityContainer)
+            for (var entry : abilityContainer.getRankModifierToggleEntries())
+                this.addRenderableWidget(new RankModifierToggleWidget(abilityContainer, entry.rankModifier(), entry.lineIndex(), false));
+
+        if (abilityData.isUnlocked())
+            this.addRenderableWidget(new AbilityToggleWidget(x + AbilityToggleWidget.TOGGLE_X, y + AbilityToggleWidget.TOGGLE_Y, this));
+
+        this.initModeButtons();
+    }
+
+    public void initActionButtons() {
+        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
+            return;
+
+        var ability = this.getSelectedAbility();
+        var player = minecraft.thePlayer;
+
+        if (relic.getRelicData(player, this.stack).getAbilitiesData().getAbilityData(ability).isUpgradeEnabled())
+            this.upgradeButton = this.addRenderableWidget(new UpgradeAbilityActionWidget(x + 289, y + 63, this));
+        if (relic.getRelicData(player, this.stack).getAbilitiesData().getAbilityData(ability).isRerollEnabled())
+            this.rerollButton = this.addRenderableWidget(new RerollAbilityActionWidget(x + 289, y + 84, this));
+        if (relic.getRelicData(player, this.stack).getAbilitiesData().getAbilityData(ability).isResetEnabled())
+            this.resetButton = this.addRenderableWidget(new ResetAbilityActionWidget(x + 289, y + 105, this));
+    }
+
+    public void initModeButtons() {
+        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
+            return;
+
+        var ability = this.getSelectedAbility();
+        var player = minecraft.thePlayer;
+        var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability);
+        var template = abilityData.getTemplate();
+
+        if (abilityData.isUnlocked() && template != null && !template.getModes().isEmpty()) {
+            this.addRenderableWidget(new AbilityModeWidget(x + 100, y + 53, this, 1));
+            this.addRenderableWidget(new AbilityModeWidget(x + 56, y + 53, this, -1));
+        }
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
+        super.renderBackground(guiGraphics, pMouseX, pMouseY, pPartialTick);
+
+        var player = Minecraft.getMinecraft().thePlayer;
+
+        if (this.stack == null || !(this.stack.getItem() instanceof IRelicItem relic) || player == null)
+            return;
+
+        var ability = this.getSelectedAbility();
+
+        var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability);
+        var template = abilityData.getTemplate();
+
+        if (template == null)
+            return;
+
+        var poseStack = guiGraphics.pose();
+
+        poseStack.pushPose();
+
+        poseStack.scale(0.75F, 0.75F, 1F);
+
+        var title = Component.translatableWithFallback("relics.description." + ItemUtils.getId(stack.getItem()).getResourcePath() + ".ability." + ability, ability);
+
+        var modes = template.getModes();
+
+        if (!modes.isEmpty())
+            title.append(Component.literal(" [").append(Component.translatable("relics.description." + ItemUtils.getId(stack.getItem()).getResourcePath() + ".ability." + ability + ".mode." + abilityData.getMode())).append(Component.literal("]")));
+
+        if (!abilityData.isUnlocked()) {
+            title = ScreenUtils.stylizeWithReplacement(title, 1F, Style.EMPTY.withFont(ScreenUtils.ILLAGER_ALT_FONT).withColor(0x9E00B0), ability.length());
+
+            var random = player.getRNG();
+
+            var shakeX = MathUtils.randomFloat(random) * 0.5F;
+            var shakeY = MathUtils.randomFloat(random) * 0.5F;
+
+            poseStack.translate(shakeX, shakeY, 0F);
+        } else
+            title.withStyle(EnumChatFormatting.BOLD);
+
+        guiGraphics.drawString(Font.get(), title.withStyle(EnumChatFormatting.BOLD), (int) ((x + AbilityToggleWidget.TITLE_X + (abilityData.isUnlocked() ? AbilityToggleWidget.TITLE_OFFSET : 0)) * 1.33F), (int) ((y + 62) * 1.33F), DescriptionUtils.TEXT_COLOR, false);
+
+        poseStack.popPose();
+
+        poseStack.pushPose();
+
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/top_background_delimiter.png"), poseStack)
+                .anchor(SpriteAnchor.TOP_LEFT)
+                .pos(x + 107, y + 70)
+                .end();
+
+        poseStack.popPose();
+    }
+
+    @Override
+    public void render(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
+        super.render(guiGraphics, pMouseX, pMouseY, pPartialTick);
+
+        for (GuiEventListener listener : this.children()) {
+            if (listener instanceof AbstractButton button && button.isHovered()
+                    && button instanceof IHoverableWidget widget) {
+                guiGraphics.pose().translate(0, 0, 100);
+
+                widget.onHovered(guiGraphics, pMouseX, pMouseY);
+            }
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers) {
+        if (Minecraft.getMinecraft().gameSettings.keyInventory.isActiveAndMatches(InputConstants.getKey(pKeyCode, pScanCode))) {
+            this.onClose();
+
+            return true;
+        }
+
+        return super.keyPressed(pKeyCode, pScanCode, pModifiers);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        for (GuiEventListener listener : this.children()) {
+            if (listener instanceof AbilityPageScrollbarWidget scrollbar && scrollbar.mouseScrolled(mouseX, mouseY, scrollX, scrollY))
+                return true;
+        }
+
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public void onClose() {
+        screen.rebuildWidgets();
+
+        Minecraft.getMinecraft().displayGuiScreen(screen);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public DescriptionCategory getCategory() {
+        return DescriptionCategories.getCategory("ability");
+    }
+}
