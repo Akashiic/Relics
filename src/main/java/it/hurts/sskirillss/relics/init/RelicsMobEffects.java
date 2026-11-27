@@ -7,6 +7,8 @@ import net.minecraftforge.common.config.Configuration;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -80,6 +82,62 @@ public class RelicsMobEffects {
 
         if (config.hasChanged())
             config.save();
+    }
+
+    /**
+     * Current effect ids by name, as sent to joining clients.
+     */
+    public static Map<String, Integer> getIds() {
+        var ids = new LinkedHashMap<String, Integer>();
+
+        for (var pending : PENDING)
+            ids.put(pending.holder.name, pending.holder.get().id);
+
+        return ids;
+    }
+
+    /**
+     * Client: moves Relics potions to the ids the server uses (each side reads its own potion_ids.cfg, so they can
+     * differ). Without this, effects would be shown as, or applied to, the wrong potion.
+     */
+    public static void applyServerIds(Map<String, Integer> ids) {
+        var moving = new ArrayList<Pending>();
+
+        for (var pending : PENDING) {
+            var target = ids.get(pending.holder.name);
+
+            if (target == null || target == pending.holder.get().id)
+                continue;
+
+            if (target < 0 || target >= Potion.potionTypes.length) {
+                Relics.LOGGER.error("Server potion id {} for {} does not fit this client's potion array", target, pending.holder.name);
+
+                continue;
+            }
+
+            moving.add(pending);
+        }
+
+        // Clear every old slot first, so two Relics effects can swap ids.
+        for (var pending : moving)
+            if (Potion.potionTypes[pending.holder.get().id] == pending.holder.get())
+                Potion.potionTypes[pending.holder.get().id] = null;
+
+        for (var pending : moving) {
+            int target = ids.get(pending.holder.name);
+            var occupant = Potion.potionTypes[target];
+
+            if (occupant != null && !(occupant instanceof RelicsPotion))
+                Relics.LOGGER.warn("Server potion id {} for {} is {} on this client; using the server's id anyway", target, pending.holder.name, occupant.getName());
+
+            var potion = pending.holder.get();
+
+            potion.id = target;
+            Potion.potionTypes[target] = potion;
+        }
+
+        if (!moving.isEmpty())
+            Relics.LOGGER.info("Synced {} Relics potion id(s) with the server", moving.size());
     }
 
     private static int findFreeId(int from, int maxId) {
