@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.utils;
 
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+
 import baubles.api.BaublesApi;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
@@ -172,7 +174,7 @@ public class EntityUtils {
     }
 
     public static boolean hasAttribute(EntityLivingBase entity, IAttribute attribute, ResourceLocation id) {
-        var instance = entity.getEntityAttribute(attribute);
+        var instance = RelicsAttributes.instance(entity, attribute);
 
         return instance != null && instance.getModifier(getAttributeUUID(id)) != null;
     }
@@ -182,7 +184,7 @@ public class EntityUtils {
     }
 
     public static void applyAttribute(EntityLivingBase entity, IAttribute attribute, float value, RelicAttributeModifier.Operation operation, ResourceLocation id) {
-        var instance = entity.getEntityAttribute(attribute);
+        var instance = RelicsAttributes.instance(entity, attribute);
 
         if (instance == null || hasAttribute(entity, attribute, id))
             return;
@@ -195,7 +197,7 @@ public class EntityUtils {
     }
 
     public static void removeAttribute(EntityLivingBase entity, IAttribute attribute, RelicAttributeModifier.Operation operation, ResourceLocation id) {
-        var instance = entity.getEntityAttribute(attribute);
+        var instance = RelicsAttributes.instance(entity, attribute);
 
         if (instance == null)
             return;
@@ -211,7 +213,7 @@ public class EntityUtils {
     }
 
     public static void resetAttribute(EntityLivingBase entity, IAttribute attribute, float value, RelicAttributeModifier.Operation operation, ResourceLocation id) {
-        var instance = entity.getEntityAttribute(attribute);
+        var instance = RelicsAttributes.instance(entity, attribute);
 
         if (instance == null)
             return;
@@ -395,5 +397,28 @@ public class EntityUtils {
                         && !(entity instanceof EntityPlayer player && player.capabilities.isCreativeMode))
                 .sorted(Comparator.comparingInt((T entity) -> (entity instanceof EntityPlayer || entity instanceof IMob) ? 0 : 2)
                         .thenComparing(entity -> seekerPos.distanceTo(Vec3.position(entity))));
+    }
+
+    // ------------------------------------------------------------------------------------------ modern entity bits
+
+    /**
+     * Modern {@code Entity#isInLiquid}: in water or lava.
+     */
+    public static boolean isInLiquid(net.minecraft.entity.Entity entity) {
+        return entity.isInWater() || entity.handleLavaMovement();
+    }
+
+    /**
+     * Modern {@code getRemainingFireTicks}.
+     */
+    public static int getFireTicks(net.minecraft.entity.Entity entity) {
+        return entity.fire;
+    }
+
+    /**
+     * Modern {@code setRemainingFireTicks}.
+     */
+    public static void setFireTicks(net.minecraft.entity.Entity entity, int ticks) {
+        entity.fire = ticks;
     }
 }

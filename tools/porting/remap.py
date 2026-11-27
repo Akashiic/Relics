@@ -18,7 +18,19 @@ IMPORTS = [
     ('net.minecraft.world.entity.LivingEntity', 'net.minecraft.entity.EntityLivingBase'),
     ('net.minecraft.world.entity.player.Player', 'net.minecraft.entity.player.EntityPlayer'),
     ('net.minecraft.server.level.ServerPlayer', 'net.minecraft.entity.player.EntityPlayerMP'),
+    ('net.minecraft.world.entity.EntityType', 'it.hurts.sskirillss.relics.entities.compat.EntityType'),
+    ('net.minecraft.world.entity.MobCategory', 'it.hurts.sskirillss.relics.entities.compat.MobCategory'),
+    ('net.minecraft.world.entity.MoverType', 'it.hurts.sskirillss.relics.entities.compat.MoverType'),
+    ('net.minecraft.network.syncher.SynchedEntityData', 'it.hurts.sskirillss.relics.entities.compat.SynchedEntityData'),
+    ('net.minecraft.network.syncher.EntityDataAccessor', 'it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor'),
+    ('net.minecraft.network.syncher.EntityDataSerializers', 'it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers'),
+    ('net.minecraft.world.entity.projectile.ThrowableProjectile', 'it.hurts.sskirillss.relics.entities.compat.ModernThrowableProjectile'),
+    ('net.minecraft.world.phys.EntityHitResult', 'it.hurts.sskirillss.relics.entities.compat.EntityHitResult'),
+    ('net.minecraft.world.phys.BlockHitResult', 'it.hurts.sskirillss.relics.entities.compat.BlockHitResult'),
+    ('net.minecraft.world.phys.HitResult', 'it.hurts.sskirillss.relics.entities.compat.HitResult'),
     ('net.minecraft.world.entity.Entity', 'net.minecraft.entity.Entity'),
+    ('net.minecraft.core.Direction', 'it.hurts.sskirillss.relics.utils.mc.Direction'),
+    ('net.minecraft.world.level.block.state.BlockState', 'it.hurts.sskirillss.relics.utils.mc.BlockState'),
     ('net.minecraft.world.level.Level', 'net.minecraft.world.World'),
     ('net.minecraft.server.level.ServerLevel', 'net.minecraft.world.WorldServer'),
     ('net.minecraft.nbt.CompoundTag', 'net.minecraft.nbt.NBTTagCompound'),
@@ -46,8 +58,10 @@ IMPORTS = [
     ('net.neoforged.neoforge.event.tick.PlayerTickEvent', 'cpw.mods.fml.common.gameevent.TickEvent'),
     ('net.neoforged.neoforge.event.tick.ServerTickEvent', 'cpw.mods.fml.common.gameevent.TickEvent'),
     ('net.neoforged.neoforge.client.event.ClientTickEvent', 'cpw.mods.fml.common.gameevent.TickEvent'),
-    ('net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent', 'net.minecraftforge.event.entity.living.LivingAttackEvent'),
-    ('net.neoforged.neoforge.event.entity.living.LivingDamageEvent', 'net.minecraftforge.event.entity.living.LivingHurtEvent'),
+    ('net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent', 'it.hurts.sskirillss.relics.api.events.living.LivingIncomingDamageEvent'),
+    ('net.neoforged.neoforge.event.entity.living.LivingDamageEvent', 'it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent'),
+    ('net.minecraft.world.entity.ai.attributes.Attributes', 'it.hurts.sskirillss.relics.init.RelicsAttributes'),
+    ('net.minecraft.world.entity.ai.attributes.AttributeModifier', 'it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier'),
     ('net.neoforged.neoforge.event.entity.living.LivingDeathEvent', 'net.minecraftforge.event.entity.living.LivingDeathEvent'),
     ('net.neoforged.neoforge.event.entity.living.LivingHealEvent', 'net.minecraftforge.event.entity.living.LivingHealEvent'),
     ('net.neoforged.neoforge.event.entity.living.LivingEvent', 'net.minecraftforge.event.entity.living.LivingEvent'),
@@ -87,6 +101,8 @@ IMPORTS = [
     ('net.minecraft.util.FastColor', 'it.hurts.sskirillss.relics.utils.mc.FastColor'),
     ('org.lwjgl.glfw.GLFW', 'it.hurts.sskirillss.relics.client.compat.GLFW'),
     ('net.minecraft.client.KeyMapping', 'it.hurts.sskirillss.relics.client.compat.KeyMapping'),
+    ('net.minecraft.client.renderer.entity.EntityRendererProvider', 'it.hurts.sskirillss.relics.client.compat.entity.EntityRendererProvider'),
+    ('net.minecraft.client.renderer.entity.EntityRenderer', 'it.hurts.sskirillss.relics.client.compat.entity.EntityRenderer'),
     ('net.minecraft.client.model.geom.ModelPart', 'it.hurts.sskirillss.relics.client.compat.model.ModelPart'),
     ('net.minecraft.client.model.geom.ModelLayerLocation', 'it.hurts.sskirillss.relics.client.compat.model.ModelLayerLocation'),
     ('net.minecraft.client.model.geom.PartPose', 'it.hurts.sskirillss.relics.client.compat.model.PartPose'),
@@ -120,6 +136,7 @@ IMPORTS = [
 # package prefixes (OctoLib pieces are re-implemented under it.hurts.sskirillss.relics.octolib)
 PREFIX_IMPORTS = [
     ('it.hurts.octostudios.octolib.module.config.', 'it.hurts.sskirillss.relics.octolib.config.'),
+    ('it.hurts.octostudios.octolib.module.particle.trail.', 'it.hurts.sskirillss.relics.octolib.particle.trail.'),
     ('it.hurts.octostudios.octolib.module.', 'it.hurts.sskirillss.relics.octolib.'),
     ('it.hurts.octostudios.octolib.', 'it.hurts.sskirillss.relics.octolib.'),
 ]
@@ -247,9 +264,123 @@ ENTITY_CODE = [
     (r'\.player\(\)\.getCommandSenderWorld\(\)', '.player().worldObj'),
     (r'\.getEntity\(([^()]*\([^()]*\)[^()]*)\)', r'.getEntityByID(\1)'),
     (r'\bnew ByteBuf\((\w+)\)', r'\1'),
+    (r'\.addFreshEntity\(', '.spawnEntityInWorld('),
+    # world randomness is a field in 1.7.10 (before the generic getRandom -> getRNG rule's result is used)
+    (r'\b(level|world|serverLevel|clientLevel)\.getRNG\(\)', r'\1.rand'),
+    (r'\b(level|world|serverLevel|clientLevel)\.random\b', r'\1.rand'),
+    (r'(?:\w+(?:\(\))?\.)+damageSources\(\)\.', 'DamageSources.'),
+    (r'(\w+)\.getBlockState\(', r'BlockState.of(\1, '),
+    (r'\.getStringUUID\(\)', '.getUniqueID().toString()'),
+    (r'\.noPhysics\b', '.noClip'),
+    # ItemStack.EMPTY is null in 1.7.10: guard type checks on a stack variable
+    (r'(?<![\w.!=] )(?<![\w.])(\w+)\.getItem\(\) instanceof', r'\1 != null && \1.getItem() instanceof'),
+    (r'\.invulnerableTime\b', '.hurtResistantTime'),
+    (r'\.xxa\b', '.moveStrafing'),
+    (r'\.zza\b', '.moveForward'),
+    (ENTITY_VARS + r'\.isInLiquid\(\)', r'EntityUtils.isInLiquid(\1)'),
+    (r'\bthis\.isInLiquid\(\)', 'EntityUtils.isInLiquid(this)'),
+    (ENTITY_VARS + r'\.isFallFlying\(\)', 'false'),
+    (ENTITY_VARS + r'\.getRemainingFireTicks\(\)', r'EntityUtils.getFireTicks(\1)'),
+    (ENTITY_VARS + r'\.setRemainingFireTicks\(', r'EntityUtils.setFireTicks(\1, '),
+    (ENTITY_VARS + r'\.igniteForSeconds\(', r'\1.setFire((int) '),
+    (ENTITY_VARS + r'\.getKnownMovement\(\)', r'Vec3.deltaMovement(\1)'),
+    # NBT
+    (r'\.putFloat\(', '.setFloat('),
+    (r'\.putDouble\(', '.setDouble('),
+    (r'\.putInt\(', '.setInteger('),
+    (r'\.putLong\(', '.setLong('),
+    (r'\.putBoolean\(', '.setBoolean('),
+    (r'\.putString\(', '.setString('),
+    (r'\.putByte\(', '.setByte('),
+    (r'\.putShort\(', '.setShort('),
+    (r'\.putIntArray\(', '.setIntArray('),
+    (r'(\b(?:tag|nbt|compound|data|root)\w*)\.put\(', r'\1.setTag('),
+    (r'\.getInt\((?=")', '.getInteger('),
+    (r'\.contains\((?=")', '.hasKey('),
+    (r'\.getCompound\((?=")', '.getCompoundTag('),
+    (r'\.getList\((?=")', '.getTagList('),
+    (r'(\w+)\.putUUID\(("[^"]*"),\s*', r'\1.setString(\2, String.valueOf('),
+    (r'(\w+)\.getUUID\(("[^"]*")\)', r'UUID.fromString(\1.getString(\2))'),
+    (r'(\w+)\.hasUUID\(("[^"]*")\)', r'\1.hasKey(\2)'),
+    (r'(\w+)\.getEntityByID\(UUID\.fromString\(', r'WorldUtils.getEntityByUUID(\1, UUID.fromString('),
+    (r'\bAttributes\.(\w+)\.value\(\)', r'RelicsAttributes.\1'),
+    (r'\bAttributes\.(\w+)\b', r'RelicsAttributes.\1'),
+    (r'(?<![\w.])AttributeModifier\.Operation\b', 'RelicAttributeModifier.Operation'),
+    # synced entity data: Forge 1.7.10 already uses getEntityData() for the NBT of an entity
+    (r'\bgetEntityData\(\)', 'entityData()'),
+    (r'(?<![\w.])tickCount\b', 'ticksExisted'),
+    (r'\.hurtMarked\b', '.velocityChanged'),
+    (r'\bextends ThrowableProjectile\b', 'extends ModernThrowableProjectile'),
+    (r'\bextends Entity\b', 'extends ModernEntity'),
+    (r'import net\.minecraft\.client\.renderer\.entity\.EntityRendererProvider\.Context;', 'import it.hurts.sskirillss.relics.client.compat.entity.EntityRendererProvider;'),
+    (r'(?<![\w.])Context(?=\s+\w+\s*[,)])', 'EntityRendererProvider.Context'),
     (r'\bByteBuf\.readVector3f\(', 'ByteBufCodecs.readVector3f('),
     (r'\bByteBuf\.writeVector3f\(', 'ByteBufCodecs.writeVector3f('),
 ]
+
+
+# Forge 1.7.10 events keep the entity in a public field; upstream calls getEntity()
+LIVING_EVENTS = {'LivingDeathEvent', 'LivingFallEvent', 'LivingHealEvent', 'LivingHurtEvent', 'LivingAttackEvent',
+                 'LivingEvent.LivingJumpEvent', 'LivingJumpEvent', 'LivingEvent.LivingUpdateEvent', 'LivingUpdateEvent',
+                 'LivingDropsEvent', 'LivingSetAttackTargetEvent', 'LivingEntityUseItemEvent.Finish', 'LivingExperienceDropEvent',
+                 'EntityTickEvent.Post', 'EntityTickEvent.Pre', 'PlayerUseItemEvent.Finish', 'PlayerUseItemEvent.Start'}
+PLAYER_EVENTS = {'AttackEntityEvent', 'PlayerEvent.BreakSpeed', 'PlayerInteractEvent.RightClickItem', 'PlayerInteractEvent.RightClickBlock',
+                 'PlayerInteractEvent', 'PlayerXpEvent.PickupXp', 'ItemEntityPickupEvent.Post', 'EntityItemPickupEvent', 'ItemTossEvent',
+                 'PlayerEvent.Clone', 'PlayerEvent.HarvestCheck', 'PlayerDropsEvent', 'ArrowLooseEvent', 'ArrowNockEvent', 'BonemealEvent',
+                 'EntityInteractEvent', 'FillBucketEvent', 'PlayerFlyableFallEvent', 'PlayerSleepInBedEvent', 'UseHoeEvent'}
+ENTITY_EVENTS = {'EntityJoinWorldEvent', 'EntityJoinLevelEvent', 'EntityEvent.EntityConstructing', 'EntityStruckByLightningEvent'}
+
+
+def remap_event_entities(body: str) -> str:
+    out = []
+    pos = 0
+    for m in re.finditer(r'@SubscribeEvent[^\n]*\n\s*(?:public\s+)?(?:static\s+)?void\s+\w+\(\s*([\w.]+)\s+(\w+)\s*\)\s*\{', body):
+        etype, name = m.group(1), m.group(2)
+        start = m.end()
+        depth, i = 1, start
+        while i < len(body) and depth:
+            if body[i] == '{':
+                depth += 1
+            elif body[i] == '}':
+                depth -= 1
+            i += 1
+        method = body[start:i]
+        if etype in LIVING_EVENTS:
+            field = 'entityLiving'
+        elif etype in PLAYER_EVENTS:
+            field = 'entityPlayer'
+        elif etype in ENTITY_EVENTS:
+            field = 'entity'
+        else:
+            field = None
+        if field:
+            method = re.sub(r'\b' + re.escape(name) + r'\.get(?:Entity|Player)\(\)', name + '.' + field, method)
+        out.append(body[pos:start])
+        out.append(method)
+        pos = i
+    out.append(body[pos:])
+    return ''.join(out)
+
+
+def add_world_constructor(src: str) -> str:
+    """1.7.10 creates entities through a public (World) constructor; add one calling the modern (EntityType, World) one."""
+    m = re.search(r'public class (\w+)\s+extends\s+(?:ModernEntity|ModernThrowableProjectile)\b', src)
+    if not m:
+        return src
+    cls = m.group(1)
+    if re.search(r'public ' + cls + r'\(\s*World \w+\s*\)', src):
+        return src
+    ctor = re.search(r'(\n(\s*)public ' + cls + r'\(\s*EntityType<[^>]*>\s+\w+\s*,\s*World\s+\w+\s*\)\s*\{)', src)
+    if not ctor:
+        return src
+    holder = re.sub(r'Entity$', '', cls)
+    holder = re.sub(r'(?<!^)(?=[A-Z])', '_', holder).upper()
+    indent = ctor.group(2)
+    addition = (f'\n{indent}public {cls}(World world) {{\n{indent}    this(RelicsEntities.{holder}.get(), world);\n{indent}}}\n')
+    src = src[:ctor.start(1)] + addition + src[ctor.start(1):]
+    if 'import it.hurts.sskirillss.relics.init.RelicsEntities;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.init.RelicsEntities;', src, count=1, flags=re.M)
+    return src
 
 
 def remap(src: str) -> str:
@@ -273,6 +404,7 @@ def remap(src: str) -> str:
         body = re.sub(pat, rep, body, flags=re.M)
     for pat, rep in ENTITY_CODE:
         body = re.sub(pat, rep, body, flags=re.M)
+    body = remap_event_entities(body)
     src = head + body
 
     if 'LinkUtils.open(' in src and 'import it.hurts.sskirillss.relics.utils.mc.LinkUtils;' not in src:
@@ -282,14 +414,22 @@ def remap(src: str) -> str:
     for cls, imp in (('Window.get()', 'it.hurts.sskirillss.relics.client.compat.Window'), ('Font.get()', 'it.hurts.sskirillss.relics.client.compat.Font'), ('SoundManager.get()', 'it.hurts.sskirillss.relics.client.compat.SoundManager')):
         if cls in src and f'import {imp};' not in src and 'package it.hurts.sskirillss.relics.client.compat;' not in src:
             src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport ' + imp + ';', src, count=1, flags=re.M)
-    if ('EntityUtils.giveExperiencePoints(' in src or 'EntityUtils.setDeltaMovement(' in src or 'EntityUtils.addDeltaMovement(' in src) and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
+    if ('EntityUtils.giveExperiencePoints(' in src or 'EntityUtils.isInLiquid(' in src or 'EntityUtils.getFireTicks(' in src or 'EntityUtils.setFireTicks(' in src) and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.EntityUtils;', src, count=1, flags=re.M)
     if re.search(r'\bVec3\.(position|eyePosition|viewVector|deltaMovement|setDeltaMovement|addDeltaMovement)\(', body) and 'import it.hurts.sskirillss.relics.utils.mc.Vec3;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.Vec3;', src, count=1, flags=re.M)
     if 'ByteBufCodecs.' in body and 'import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;', src, count=1, flags=re.M)
+    if 'extends ModernEntity' in body and 'import it.hurts.sskirillss.relics.entities.compat.ModernEntity;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.entities.compat.ModernEntity;', src, count=1, flags=re.M)
     if 'ModelLayers.bake(' in src and 'import it.hurts.sskirillss.relics.client.compat.model.ModelLayers;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.client.compat.model.ModelLayers;', src, count=1, flags=re.M)
+    if 'DamageSources.' in body and 'import it.hurts.sskirillss.relics.utils.mc.DamageSources;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.DamageSources;', src, count=1, flags=re.M)
+    if 'BlockState.of(' in body and 'import it.hurts.sskirillss.relics.utils.mc.BlockState;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.BlockState;', src, count=1, flags=re.M)
+    if 'WorldUtils.getEntityByUUID(' in src and 'import it.hurts.sskirillss.relics.utils.WorldUtils;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.WorldUtils;', src, count=1, flags=re.M)
     if 'ItemUtils.getId(' in src and 'import it.hurts.sskirillss.relics.utils.ItemUtils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.ItemUtils;', src, count=1, flags=re.M)
     if re.search(r'\bnew Random\(\)|\bRandom\b', body) and 'import java.util.Random;' not in src and 'import java.util.*;' not in src:
@@ -302,6 +442,7 @@ def remap(src: str) -> str:
         src = re.sub(r'^import it\.hurts\.sskirillss\.relics\.utils\.mc\.ICancellableEvent;\n', '', src, flags=re.M)
         src = re.sub(r'^((?:@\w+(?:\([^)]*\))?\s*\n)*)(public\s+(?:abstract\s+)?class\s)', r'@Cancelable\n\1\2', src, count=1, flags=re.M)
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport cpw.mods.fml.common.eventhandler.Cancelable;', src, count=1, flags=re.M)
+    src = add_world_constructor(src)
     # de-duplicate identical imports created by the rewrite
     seen, out = set(), []
     for line in src.split('\n'):

@@ -114,12 +114,25 @@ public class HumanoidModel<T extends EntityLivingBase> extends EntityModel<T> {
         body.setAnchor(bodyFrame);
         rightArm.setAnchor(FuturaBones.bone(player, "RightArm"));
         leftArm.setAnchor(FuturaBones.bone(player, "LeftArm"));
-        rightLeg.setAnchor(FuturaBones.bone(player, "RightLeg"));
-        leftLeg.setAnchor(FuturaBones.bone(player, "LeftLeg"));
+        rightLeg.setAnchor(legFrame(player, "RightFoot", "RightLeg"));
+        leftLeg.setAnchor(legFrame(player, "LeftFoot", "LeftLeg"));
 
         crouching = player.isSneaking();
 
         return true;
+    }
+
+    /**
+     * Custom models bend the knee, so worn feet follow the foot bone: the vanilla leg is placed so that its ankle (about
+     * 9.5 pixels below the hip, 2.5 above the ground) sits on the foot's pivot. Without a foot bone, the leg bone.
+     */
+    private static org.joml.Matrix4f legFrame(net.minecraft.entity.player.EntityPlayer player, String foot, String leg) {
+        var footFrame = FuturaBones.bone(player, foot);
+
+        if (footFrame != null)
+            return footFrame.translate(0F, 9.5F / 16F, 0F);
+
+        return FuturaBones.bone(player, leg);
     }
 
     public void copyPropertiesTo(HumanoidModel<T> other) {

@@ -5,7 +5,11 @@
   "refmap": "mixins.relics.refmap.json",
   "target": "@env(DEFAULT)",
   "compatibilityLevel": "JAVA_8",
-  "mixins": [],
+  "mixins": [
+    "common.EntityLivingBaseHooksMixin",
+    "common.EntityPlayerDamageMixin",
+    "common.BlockSoulSandMixin"
+  ],
   "client": [
     "client.MovementInputFromOptionsMixin",
     "client.EntityRendererShakeMixin"

@@ -95,6 +95,14 @@ public final class Vec3 {
         return directionFromRotation(entity.rotationPitch, entity.rotationYaw);
     }
 
+    public static Vec3 atLowerCornerOf(BlockPos pos) {
+        return new Vec3(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    public static Vec3 atCenterOf(BlockPos pos) {
+        return new Vec3(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
+    }
+
     public static Vec3 atCenterOf(int x, int y, int z) {
         return new Vec3(x + 0.5D, y + 0.5D, z + 0.5D);
     }

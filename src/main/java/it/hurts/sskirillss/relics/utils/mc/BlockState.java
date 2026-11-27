@@ -1,0 +1,111 @@
+package it.hurts.sskirillss.relics.utils.mc;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.init.Blocks;
+import net.minecraft.world.World;
+
+/**
+ * Modern {@code BlockState} as a 1.7.10 block, metadata and position, with the queries upstream code makes most.
+ */
+public final class BlockState {
+    private final World world;
+    private final int x;
+    private final int y;
+    private final int z;
+    private final Block block;
+    private final int meta;
+
+    private BlockState(World world, int x, int y, int z) {
+        this.world = world;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.block = world.getBlock(x, y, z);
+        this.meta = world.getBlockMetadata(x, y, z);
+    }
+
+    /**
+     * Modern {@code level.getBlockState(pos)}.
+     */
+    public static BlockState of(World world, BlockPos pos) {
+        return new BlockState(world, pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    public static BlockState of(World world, int x, int y, int z) {
+        return new BlockState(world, x, y, z);
+    }
+
+    public Block getBlock() {
+        return block;
+    }
+
+    public int getMeta() {
+        return meta;
+    }
+
+    public boolean is(Block other) {
+        return block == other;
+    }
+
+    public boolean isAir() {
+        return block.isAir(world, x, y, z);
+    }
+
+    public Material getMaterial() {
+        return block.getMaterial();
+    }
+
+    public boolean blocksMotion() {
+        return block.getMaterial().blocksMovement();
+    }
+
+    public boolean isSolid() {
+        return block.getMaterial().isSolid();
+    }
+
+    public boolean isSolidRender() {
+        return block.isOpaqueCube();
+    }
+
+    public boolean canBeReplaced() {
+        return block.isReplaceable(world, x, y, z);
+    }
+
+    public boolean isLiquid() {
+        return block.getMaterial().isLiquid();
+    }
+
+    public boolean isWater() {
+        return block.getMaterial() == Material.water;
+    }
+
+    public boolean isLava() {
+        return block.getMaterial() == Material.lava;
+    }
+
+    public float getDestroySpeed() {
+        return block.getBlockHardness(world, x, y, z);
+    }
+
+    public boolean isCollisionShapeFullBlock() {
+        return block.renderAsNormalBlock() && block.getCollisionBoundingBoxFromPool(world, x, y, z) != null;
+    }
+
+    public boolean hasCollision() {
+        return block.getCollisionBoundingBoxFromPool(world, x, y, z) != null;
+    }
+
+    public boolean isFire() {
+        return block == Blocks.fire;
+    }
+
+    public int getLightEmission() {
+        return block.getLightValue(world, x, y, z);
+    }
+
+    @Override
+    public String toString() {
+        return Block.blockRegistry.getNameForObject(block) + ":" + meta;
+    }
+}

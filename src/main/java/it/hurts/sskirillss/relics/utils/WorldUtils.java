@@ -65,4 +65,21 @@ public class WorldUtils {
 
         return centerY;
     }
+
+    /**
+     * Modern {@code ServerLevel#getEntity(UUID)}: a loaded entity with that UUID, or {@code null}.
+     */
+    public static net.minecraft.entity.Entity getEntityByUUID(World world, java.util.UUID uuid) {
+        if (world == null || uuid == null)
+            return null;
+
+        for (Object object : world.loadedEntityList) {
+            var entity = (net.minecraft.entity.Entity) object;
+
+            if (uuid.equals(entity.getUniqueID()))
+                return entity;
+        }
+
+        return null;
+    }
 }

@@ -5,6 +5,7 @@ import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.items.CookedMeatballItem;
 import it.hurts.sskirillss.relics.items.RawMeatballItem;
 import it.hurts.sskirillss.relics.items.relics.head.ChefHatItem;
+import it.hurts.sskirillss.relics.items.relics.feet.RollerSkateItem;
 import net.minecraft.item.Item;
 
 import javax.annotation.Nullable;
@@ -24,6 +25,7 @@ public class RelicsItems {
     public static final ItemHolder<CookedMeatballItem> COOKED_MEATBALL = register("cooked_meatball", CookedMeatballItem::new);
 
     public static final ItemHolder<ChefHatItem> CHEF_HAT = register("chef_hat", ChefHatItem::new);
+    public static final ItemHolder<RollerSkateItem> ROLLER_SKATE = register("roller_skate", RollerSkateItem::new);
 
     // PORT-TODO: remaining upstream items, in upstream order:
     // relic_experience_bottle, golden_tooth, pet_bone,

@@ -26,4 +26,8 @@ public class LivingSlippingEvent extends LivingEvent {
         this.block = block;
         this.friction = friction;
     }
+
+    public net.minecraft.entity.EntityLivingBase getEntity() {
+        return entityLiving;
+    }
 }

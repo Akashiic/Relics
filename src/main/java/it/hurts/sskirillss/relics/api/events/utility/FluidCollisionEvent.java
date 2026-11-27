@@ -23,4 +23,8 @@ public class FluidCollisionEvent extends LivingEvent {
 
         this.fluid = fluid;
     }
+
+    public net.minecraft.entity.EntityLivingBase getEntity() {
+        return entityLiving;
+    }
 }

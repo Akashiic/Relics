@@ -16,6 +16,9 @@ import it.hurts.sskirillss.relics.init.RelicsAttachments;
 import it.hurts.sskirillss.relics.init.RelicsConfigs;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.api.events.living.DamageEventHooks;
 import it.hurts.sskirillss.relics.init.RelicsParticles;
 import it.hurts.sskirillss.relics.init.RelicsSounds;
 import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
@@ -37,6 +40,9 @@ public class Relics {
     public static final String MODID = "relics";
     public static final Logger LOGGER = LogManager.getLogger(MODID);
 
+    @Mod.Instance(MODID)
+    public static Relics instance;
+
     @SidedProxy(clientSide = "it.hurts.sskirillss.relics.proxy.ClientProxy", serverSide = "it.hurts.sskirillss.relics.proxy.CommonProxy")
     public static CommonProxy proxy;
 
@@ -53,8 +59,11 @@ public class Relics {
         RelicsItems.register();
         RelicsParticles.register();
         RelicsSounds.register();
+        RelicsEntities.register();
 
         MinecraftForge.EVENT_BUS.register(new RelicsEntityData.Events());
+        MinecraftForge.EVENT_BUS.register(new RelicsAttributes.Events());
+        MinecraftForge.EVENT_BUS.register(new DamageEventHooks.Events());
         FMLCommonHandler.instance().bus().register(new MainThreadExecutor.Events());
 
         NetworkHandler.init();

@@ -21,6 +21,34 @@ public final class RelicSlots {
     /**
      * Registers missing types and guarantees a minimum number of slots per type. Must run in pre-init.
      */
+    /**
+     * Upstream Curios slot of each wearable relic (from its data/curios/tags/item/*.json), by item name.
+     */
+    private static final java.util.Map<String, String> CURIO_SLOTS = new java.util.HashMap<>();
+
+    static {
+        for (var name : new String[]{"midnight_mantle", "leafy_mantle", "glitchy_mantle", "ghostly_mantle"})
+            CURIO_SLOTS.put(name, "back");
+        for (var name : new String[]{"kinetic_belt", "hunting_belt"})
+            CURIO_SLOTS.put(name, "belt");
+        for (var name : new String[]{"roller_skate", "springy_boot", "cut_glass_boot"})
+            CURIO_SLOTS.put(name, "feet");
+        for (var name : new String[]{"piglin_mask", "chef_hat"})
+            CURIO_SLOTS.put(name, "head");
+        for (var name : new String[]{"reflective_necklace", "jellyfish_necklace"})
+            CURIO_SLOTS.put(name, "necklace");
+
+        CURIO_SLOTS.put("experience_disperser", "charm");
+        CURIO_SLOTS.put("ring_of_the_seven_deadly_sins", "ring");
+    }
+
+    /**
+     * The upstream Curios slot of a relic by its item name, or {@code null}.
+     */
+    public static String curioSlotOf(String itemName) {
+        return CURIO_SLOTS.get(itemName);
+    }
+
     public static void register() {
         // Older Baubles Expanded builds do not know the feet slot yet.
         BaubleExpandedSlots.tryRegisterType(FEET);

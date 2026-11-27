@@ -16,7 +16,8 @@ public class RelicsDataComponents {
     // TODO (upstream): rename to "relic" instead of "data"
     public static final DataComponentType<RelicComponent> RELIC = construct("data", RelicComponent.CODEC);
 
-    // PORT-TODO: per-relic components (cut_glass_boot/*, rider_flute/*, ...) are added with their items.
+    // Per-relic components are added with their items.
+    public static final DataComponentType<Integer> ROLLER_SKATE_DURATION = construct("roller_skate/duration", Codec.INT);
 
     public static <T> DataComponentType<T> construct(String name, Codec<T> codec) {
         var type = new DataComponentType<>(name, codec);

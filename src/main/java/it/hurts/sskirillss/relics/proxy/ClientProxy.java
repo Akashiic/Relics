@@ -8,6 +8,7 @@ import it.hurts.sskirillss.relics.client.compat.MouseHandler;
 import it.hurts.sskirillss.relics.client.gui.layers.ActiveAbilitiesLayer;
 import it.hurts.sskirillss.relics.client.handlers.CameraEffectsHandler;
 import it.hurts.sskirillss.relics.client.handlers.ClientRenderRegistry;
+import it.hurts.sskirillss.relics.octolib.particle.trail.EntityTrailRenderer;
 import it.hurts.sskirillss.relics.client.layer.WornRelicsLayer;
 import it.hurts.sskirillss.relics.handlers.CacheHandler;
 import it.hurts.sskirillss.relics.init.RelicsRelicRenderers;
@@ -43,6 +44,13 @@ public class ClientProxy extends CommonProxy {
 
         ClientRenderRegistry.registerLayers();
         ClientRenderRegistry.registerRelicRenderers();
+        ClientRenderRegistry.registerEntityRenderers();
+        ClientRenderRegistry.registerTrails();
+
+        var trails = new EntityTrailRenderer();
+
+        FMLCommonHandler.instance().bus().register(trails);
+        MinecraftForge.EVENT_BUS.register(trails);
 
         MinecraftForge.EVENT_BUS.register(new WornRelicsLayer());
         MinecraftForge.EVENT_BUS.register(new ActiveAbilitiesLayer());

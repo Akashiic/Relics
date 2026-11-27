@@ -1,0 +1,62 @@
+package it.hurts.sskirillss.relics.init;
+
+import cpw.mods.fml.common.registry.EntityRegistry;
+import it.hurts.sskirillss.relics.Relics;
+import it.hurts.sskirillss.relics.entities.RollerSparkEntity;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import it.hurts.sskirillss.relics.entities.compat.MobCategory;
+import net.minecraft.entity.Entity;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Relics entities. FML network ids follow the order of this file, so keep adding at the end.
+ */
+public class RelicsEntities {
+    private static final List<EntityHolder<?>> ENTITIES = new ArrayList<>();
+
+    public static final EntityHolder<RollerSparkEntity> ROLLER_SPARK = register("roller_spark",
+            EntityType.Builder.of(RollerSparkEntity::new, RollerSparkEntity.class, MobCategory.MISC)
+                    .sized(0.15F, 0.15F));
+
+    private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
+        var holder = new EntityHolder<>(builder.build(name));
+
+        ENTITIES.add(holder);
+
+        return holder;
+    }
+
+    /**
+     * Registers every entity with FML; call in pre-init on both sides.
+     */
+    public static void register() {
+        int id = 0;
+
+        for (var holder : ENTITIES) {
+            var type = holder.get();
+
+            EntityRegistry.registerModEntity(type.getEntityClass(), type.getName(), id++, Relics.instance,
+                    type.getTrackingRange() * 16, type.getUpdateInterval(), type.sendsVelocity());
+        }
+    }
+
+    public static List<EntityHolder<?>> all() {
+        return ENTITIES;
+    }
+
+    public static final class EntityHolder<T extends Entity> implements Supplier<EntityType<T>> {
+        private final EntityType<T> type;
+
+        private EntityHolder(EntityType<T> type) {
+            this.type = type;
+        }
+
+        @Override
+        public EntityType<T> get() {
+            return type;
+        }
+    }
+}

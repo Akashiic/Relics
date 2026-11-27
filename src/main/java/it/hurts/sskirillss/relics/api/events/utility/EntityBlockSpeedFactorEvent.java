@@ -28,4 +28,8 @@ public class EntityBlockSpeedFactorEvent extends EntityEvent {
         this.meta = meta;
         this.speedFactor = speedFactor;
     }
+
+    public net.minecraft.entity.Entity getEntity() {
+        return entity;
+    }
 }
