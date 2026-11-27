@@ -1,0 +1,4 @@
+// Show every compiler error/warning during the port instead of stopping at 100.
+tasks.withType(JavaCompile).configureEach {
+    options.compilerArgs += ['-Xmaxerrs', '5000', '-Xmaxwarns', '5000']
+}
