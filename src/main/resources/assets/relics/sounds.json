@@ -1,0 +1,228 @@
+{
+  "ricochet": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "ricochet",
+        "stream": false
+      }
+    ]
+  },
+  "throw": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "throw",
+        "stream": false
+      }
+    ]
+  },
+  "arrow_rain": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "arrow_rain",
+        "stream": false
+      }
+    ]
+  },
+  "spurt": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "spurt",
+        "stream": false
+      }
+    ]
+  },
+  "leap": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "leap",
+        "stream": false
+      }
+    ]
+  },
+  "powered_arrow": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "powered_arrow",
+        "stream": false
+      }
+    ]
+  },
+  "table_upgrade": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "table_upgrade",
+        "stream": false
+      }
+    ]
+  },
+  "table_reroll": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "table_reroll",
+        "stream": false
+      }
+    ]
+  },
+  "table_reset": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "table_reset",
+        "stream": false
+      }
+    ]
+  },
+  "ability_locked": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "ability_locked",
+        "stream": false
+      }
+    ]
+  },
+  "ability_cooldown": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "ability_cooldown",
+        "stream": false
+      }
+    ]
+  },
+  "ability_cast": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "ability_cast",
+        "stream": false
+      }
+    ]
+  },
+  "disconnect_stars": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "disconnect_stars",
+        "stream": false
+      }
+    ]
+  },
+  "connect_stars": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "connect_stars",
+        "stream": false
+      }
+    ]
+  },
+  "finish_research": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "finish_research",
+        "stream": false
+      }
+    ]
+  },
+  "spring_boing": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "spring_boing",
+        "stream": false
+      }
+    ]
+  },
+  "falling_star_fall": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "falling_star_fall",
+        "stream": false
+      }
+    ]
+  },
+  "logo_inflate": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "logo_inflate",
+        "stream": false
+      }
+    ]
+  },
+  "logo_explosion": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "logo_explosion",
+        "stream": false
+      }
+    ]
+  },
+  "shield_of_retaliation_deflect": {
+    "category": "players",
+    "sounds": [
+      {
+        "name": "shield_of_retaliation/deflect1",
+        "stream": false
+      },
+      {
+        "name": "shield_of_retaliation/deflect2",
+        "stream": false
+      },
+      {
+        "name": "shield_of_retaliation/deflect3",
+        "stream": false
+      },
+      {
+        "name": "shield_of_retaliation/deflect4",
+        "stream": false
+      }
+    ]
+  },
+  "shield_of_retaliation_projectile": {
+    "category": "players",
+    "sounds": [
+      {
+        "name": "shield_of_retaliation/projectile1",
+        "stream": false
+      },
+      {
+        "name": "shield_of_retaliation/projectile2",
+        "stream": false
+      },
+      {
+        "name": "shield_of_retaliation/projectile3",
+        "stream": false
+      },
+      {
+        "name": "shield_of_retaliation/projectile4",
+        "stream": false
+      },
+      {
+        "name": "shield_of_retaliation/projectile5",
+        "stream": false
+      }
+    ]
+  },
+  "shield_of_retaliation_release": {
+    "category": "players",
+    "sounds": [
+      {
+        "name": "shield_of_retaliation/release",
+        "stream": false
+      }
+    ]
+  }
+}

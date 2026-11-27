@@ -1,7 +1,10 @@
 package it.hurts.sskirillss.relics.init;
 
 import cpw.mods.fml.common.registry.GameRegistry;
-import it.hurts.sskirillss.relics.items.ItemBase;
+import it.hurts.sskirillss.relics.Relics;
+import it.hurts.sskirillss.relics.items.CookedMeatballItem;
+import it.hurts.sskirillss.relics.items.RawMeatballItem;
+import it.hurts.sskirillss.relics.items.relics.head.ChefHatItem;
 import net.minecraft.item.Item;
 
 import javax.annotation.Nullable;
@@ -12,29 +15,37 @@ import java.util.function.Supplier;
 
 /**
  * Item registry. Names match upstream so translation keys, textures and config paths line up.
+ * Items are registered when this class initialises ({@link #register()} during pre-init).
  */
 public class RelicsItems {
     private static final Map<String, Item> ITEMS = new LinkedHashMap<>();
 
-    // PORT-TODO: register items as they are ported (upstream order is kept below).
-    // relic_experience_bottle, golden_tooth, pet_bone, raw_meatball, cooked_meatball,
+    public static final ItemHolder<RawMeatballItem> RAW_MEATBALL = register("raw_meatball", RawMeatballItem::new);
+    public static final ItemHolder<CookedMeatballItem> COOKED_MEATBALL = register("cooked_meatball", CookedMeatballItem::new);
+
+    public static final ItemHolder<ChefHatItem> CHEF_HAT = register("chef_hat", ChefHatItem::new);
+
+    // PORT-TODO: remaining upstream items, in upstream order:
+    // relic_experience_bottle, golden_tooth, pet_bone,
     // leafy_mantle, springy_boot, kinetic_belt, reflective_necklace, jellyfish_necklace, midnight_mantle,
-    // roller_skate, chorus_staff, clot_of_time, piglin_mask, chef_hat, cut_glass_boot, rider_flute,
+    // roller_skate, chorus_staff, clot_of_time, piglin_mask, cut_glass_boot, rider_flute,
     // ring_of_the_seven_deadly_sins, sphere_of_self_sacrifice, hunting_belt, experience_disperser,
     // glitchy_mantle, ghostly_mantle, shield_of_retaliation, astral_satchel
 
     public static void register() {
+        // Class initialisation performs the registrations above.
     }
 
-    private static <T extends ItemBase> T register(String name, Supplier<T> factory) {
+    private static <T extends Item> ItemHolder<T> register(String name, Supplier<T> factory) {
         var item = factory.get();
 
-        item.setRegistryName(name);
+        item.setUnlocalizedName(Relics.MODID + "." + name);
+        item.setTextureName(Relics.MODID + ":" + name);
 
         GameRegistry.registerItem(item, name);
         ITEMS.put(name, item);
 
-        return item;
+        return new ItemHolder<>(name, item);
     }
 
     @Nullable
@@ -44,5 +55,15 @@ public class RelicsItems {
 
     public static Map<String, Item> getItems() {
         return Collections.unmodifiableMap(ITEMS);
+    }
+
+    /**
+     * Upstream-shaped holder ({@code RelicsItems.X.get()}).
+     */
+    public record ItemHolder<T extends Item>(String name, T item) implements Supplier<T> {
+        @Override
+        public T get() {
+            return item;
+        }
     }
 }

@@ -1,0 +1,68 @@
+package it.hurts.sskirillss.relics.utils;
+
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class WorldUtils {
+    public static List<BlockPos> getBlockSphere(BlockPos center, double radius) {
+        List<BlockPos> sphere = new ArrayList<>((int) Math.pow(radius, 3));
+
+        for (int i = -(int) radius; i <= radius; i++) {
+            float r1 = Mth.sqrt((float) (radius * radius - i * i));
+
+            for (int j = -(int) r1; j <= r1; j++) {
+                float r2 = Mth.sqrt((float) (radius * radius - i * i - j * j));
+
+                for (int k = -(int) r2; k <= r2; k++)
+                    sphere.add(center.offset(i, j, k));
+            }
+        }
+
+        return sphere;
+    }
+
+    /**
+     * Y of the first solid block (or liquid surface) below {@code position}, within {@code iterations} blocks.
+     */
+    public static double getGroundHeight(Entity entity, Vec3 position, int iterations) {
+        World level = entity.worldObj;
+
+        MovingObjectPosition result = level.func_147447_a(position.toVanilla(), position.add(0, -iterations, 0).toVanilla(), true, false, false);
+
+        if (result != null && result.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK)
+            return result.hitVec.yCoord;
+
+        return -level.getHeight();
+    }
+
+    public static int findSurfaceY(World level, int x, int z, int centerY, int maxOffset) {
+        for (int dy = 0; dy <= maxOffset; dy++) {
+            int y = centerY - dy;
+
+            if (y < 0)
+                break;
+
+            if (!level.isAirBlock(x, y, z) && level.isAirBlock(x, y + 1, z))
+                return y;
+        }
+
+        for (int dy = 1; dy <= maxOffset; dy++) {
+            int y = centerY + dy;
+
+            if (y > level.getHeight())
+                break;
+
+            if (!level.isAirBlock(x, y, z) && level.isAirBlock(x, y + 1, z))
+                return y;
+        }
+
+        return centerY;
+    }
+}

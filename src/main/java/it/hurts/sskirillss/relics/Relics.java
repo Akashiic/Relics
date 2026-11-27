@@ -21,6 +21,7 @@ import it.hurts.sskirillss.relics.network.MainThreadExecutor;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.octolib.config.ConfigManager;
 import it.hurts.sskirillss.relics.proxy.CommonProxy;
+import it.hurts.sskirillss.relics.utils.ServerScheduler;
 import it.hurts.sskirillss.relics.utils.attachment.RelicsEntityData;
 import net.minecraftforge.common.MinecraftForge;
 import org.apache.logging.log4j.LogManager;
@@ -75,5 +76,6 @@ public class Relics {
     @Mod.EventHandler
     public void serverStopped(FMLServerStoppedEvent event) {
         CacheHandler.clearTemplateCache();
+        ServerScheduler.reset();
     }
 }
