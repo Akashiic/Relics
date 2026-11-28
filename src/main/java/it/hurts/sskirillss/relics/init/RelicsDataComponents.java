@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.items.PetBoneItem;
+import it.hurts.sskirillss.relics.items.relics.RiderFluteItem;
 import it.hurts.sskirillss.relics.items.relics.ring.RingOfTheSevenDeadlySinsItem;
 import it.hurts.sskirillss.relics.items.relics.ShieldOfRetaliationItem;
 import it.hurts.sskirillss.relics.items.relics.ClotOfTimeItem;
@@ -84,6 +85,9 @@ public class RelicsDataComponents {
     public static final DataComponentType<RingOfTheSevenDeadlySinsItem.SlothData> RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH = construct("ring_of_the_seven_deadly_sins/sloth", RingOfTheSevenDeadlySinsItem.SlothData.CODEC);
     public static final DataComponentType<RingOfTheSevenDeadlySinsItem.WrathData> RING_OF_THE_SEVEN_DEADLY_SINS_WRATH = construct("ring_of_the_seven_deadly_sins/wrath", RingOfTheSevenDeadlySinsItem.WrathData.CODEC);
     public static final DataComponentType<Integer> RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER = construct("ring_of_the_seven_deadly_sins/hurt_timer", Codec.INT);
+
+    public static final DataComponentType<List<RiderFluteItem.HorseSlotData>> RIDER_FLUTE_SLOTS = construct("rider_flute/slots", Codec.list(RiderFluteItem.HorseSlotData.CODEC));
+    public static final DataComponentType<Integer> RIDER_FLUTE_SELECTED_SLOT_INDEX = construct("rider_flute/selected_slot_index", Codec.INT);
 
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 
