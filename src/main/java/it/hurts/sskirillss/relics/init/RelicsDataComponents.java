@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.items.PetBoneItem;
+import it.hurts.sskirillss.relics.items.relics.ring.RingOfTheSevenDeadlySinsItem;
 import it.hurts.sskirillss.relics.items.relics.ShieldOfRetaliationItem;
 import it.hurts.sskirillss.relics.items.relics.ClotOfTimeItem;
 import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
@@ -79,6 +80,10 @@ public class RelicsDataComponents {
     public static final DataComponentType<List<ShieldOfRetaliationItem.CapturedProjectileData>> SHIELD_OF_RETALIATION_CAPTURED_PROJECTILES = construct("shield_of_retaliation/captured_projectiles", Codec.list(ShieldOfRetaliationItem.CapturedProjectileData.CODEC));
     // 1.7.10 has no item cooldowns: the world time until which the shield cannot be raised again.
     public static final DataComponentType<Long> SHIELD_OF_RETALIATION_COOLDOWN_UNTIL = construct("shield_of_retaliation/cooldown_until", Codec.LONG);
+
+    public static final DataComponentType<RingOfTheSevenDeadlySinsItem.SlothData> RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH = construct("ring_of_the_seven_deadly_sins/sloth", RingOfTheSevenDeadlySinsItem.SlothData.CODEC);
+    public static final DataComponentType<RingOfTheSevenDeadlySinsItem.WrathData> RING_OF_THE_SEVEN_DEADLY_SINS_WRATH = construct("ring_of_the_seven_deadly_sins/wrath", RingOfTheSevenDeadlySinsItem.WrathData.CODEC);
+    public static final DataComponentType<Integer> RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER = construct("ring_of_the_seven_deadly_sins/hurt_timer", Codec.INT);
 
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 

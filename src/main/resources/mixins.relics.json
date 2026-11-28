@@ -13,7 +13,9 @@
     "common.PigZombieAccessor",
     "common.PigZombieNeutralityMixin",
     "common.EntityLivingBaseKineticMixin",
-    "common.BlockLeavesCollisionMixin"
+    "common.BlockLeavesCollisionMixin",
+    "common.EntityAIMateLustMixin",
+    "common.EnchantmentHelperGreedMixin"
   ],
   "client": [
     "client.MovementInputFromOptionsMixin",
