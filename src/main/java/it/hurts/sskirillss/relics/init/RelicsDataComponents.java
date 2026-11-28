@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.items.PetBoneItem;
+import it.hurts.sskirillss.relics.items.relics.feet.CutGlassBootItem;
 import it.hurts.sskirillss.relics.api.relics.RelicComponent;
 import it.hurts.sskirillss.relics.misc.codec.Codec;
 import it.hurts.sskirillss.relics.utils.component.DataComponentType;
@@ -23,6 +24,10 @@ public class RelicsDataComponents {
     public static final DataComponentType<Integer> SPRINGY_BOOT_BOUNCE_COOLDOWN = construct("springy_boot/bounce_cooldown", Codec.INT);
     public static final DataComponentType<Boolean> SPRINGY_BOOT_LEAPED = construct("springy_boot/leaped", Codec.BOOL);
     public static final DataComponentType<Integer> SPRINGY_BOOT_LEAPS = construct("springy_boot/leaps", Codec.INT);
+
+    public static final DataComponentType<Map<String, CutGlassBootItem.FluidEntry>> CUT_GLASS_BOOT_FLUIDS = construct("cut_glass_boot/fluids", Codec.unboundedMap(Codec.STRING, CutGlassBootItem.FluidEntry.CODEC));
+    public static final DataComponentType<Integer> CUT_GLASS_BOOT_SELECTED_FLUID_INDEX = construct("cut_glass_boot/selected_fluid_index", Codec.INT);
+    public static final DataComponentType<Float> CUT_GLASS_BOOT_SPEED_BLEND = construct("cut_glass_boot/speed_blend", Codec.FLOAT);
 
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 

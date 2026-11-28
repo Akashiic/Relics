@@ -7,6 +7,8 @@ import it.hurts.sskirillss.relics.client.compat.model.ModelLayers;
 import it.hurts.sskirillss.relics.client.models.items.ChefHatModel;
 import it.hurts.sskirillss.relics.client.models.items.RollerSkateModel;
 import it.hurts.sskirillss.relics.client.models.items.SpringyBootModel;
+import it.hurts.sskirillss.relics.client.models.items.CutGlassBootModel;
+import it.hurts.sskirillss.relics.client.renderer.items.CutGlassBootRenderer;
 import it.hurts.sskirillss.relics.client.renderer.entities.ShockwaveBlockRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.SpringyBootRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.ChefHatRenderer;
@@ -31,12 +33,14 @@ public final class ClientRenderRegistry {
         ModelLayers.register(ChefHatModel.LAYER, ChefHatModel::constructLayerDefinition);
         ModelLayers.register(RollerSkateModel.LAYER, RollerSkateModel::constructLayerDefinition);
         ModelLayers.register(SpringyBootModel.LAYER, SpringyBootModel::constructLayerDefinition);
+        ModelLayers.register(CutGlassBootModel.LAYER, CutGlassBootModel::constructLayerDefinition);
     }
 
     public static void registerRelicRenderers() {
         RelicsRelicRenderers.register(RelicsItems.CHEF_HAT.get(), ChefHatRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.ROLLER_SKATE.get(), RollerSkateRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.SPRINGY_BOOT.get(), SpringyBootRenderer::new);
+        RelicsRelicRenderers.register(RelicsItems.CUT_GLASS_BOOT.get(), CutGlassBootRenderer::new);
     }
 
     public static void registerEntityRenderers() {
