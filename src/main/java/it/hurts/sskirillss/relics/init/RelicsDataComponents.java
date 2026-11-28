@@ -49,6 +49,10 @@ public class RelicsDataComponents {
 
     public static final DataComponentType<List<SphereOfSelfSacrifice.HealingStack>> SPHERE_OF_SELF_SACRIFICE_STACKS = construct("sphere_of_self_sacrifice/stacks", Codec.list(SphereOfSelfSacrifice.HealingStack.CODEC));
 
+    public static final DataComponentType<Integer> LEAFY_MANTLE_PROGRESS = construct("leafy_mantle/progress", Codec.INT);
+    public static final DataComponentType<Boolean> LEAFY_MANTLE_HIDING = construct("leafy_mantle/hiding", Codec.BOOL);
+    public static final DataComponentType<Integer> LEAFY_MANTLE_INVISIBILITY_COOLDOWN = construct("leafy_mantle/invisibility_cooldown", Codec.INT);
+
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 
     public static <T> DataComponentType<T> construct(String name, Codec<T> codec) {

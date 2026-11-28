@@ -14,6 +14,10 @@ import it.hurts.sskirillss.relics.client.renderer.entities.ReflectiveOrbRenderer
 import it.hurts.sskirillss.relics.entities.ReflectiveOrbEntity;
 import it.hurts.sskirillss.relics.entities.GoldenToothEntity;
 import it.hurts.sskirillss.relics.entities.SelfSacrificeProjectileEntity;
+import it.hurts.sskirillss.relics.entities.LeavesBlockEntity;
+import it.hurts.sskirillss.relics.client.renderer.entities.LeavesBlockRenderer;
+import it.hurts.sskirillss.relics.client.renderer.items.LeafyMantleRenderer;
+import it.hurts.sskirillss.relics.client.models.items.LeafyMantleModel;
 import it.hurts.sskirillss.relics.client.renderer.entities.GoldenToothRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.PiglinMaskRenderer;
 import it.hurts.sskirillss.relics.client.models.items.PiglinMaskModel;
@@ -51,6 +55,7 @@ public final class ClientRenderRegistry {
         ModelLayers.register(PiglinMaskModel.LAYER, PiglinMaskModel::constructLayerDefinition);
         ModelLayers.register(JellyfishNecklaceModel.LAYER, JellyfishNecklaceModel::constructLayerDefinition);
         ModelLayers.register(KineticBeltModel.LAYER, KineticBeltModel::constructLayerDefinition);
+        ModelLayers.register(LeafyMantleModel.LAYER, LeafyMantleModel::constructLayerDefinition);
     }
 
     public static void registerRelicRenderers() {
@@ -62,6 +67,7 @@ public final class ClientRenderRegistry {
         RelicsRelicRenderers.register(RelicsItems.PIGLIN_MASK.get(), PiglinMaskRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.JELLYFISH_NECKLACE.get(), JellyfishNecklaceRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.KINETIC_BELT.get(), KineticBeltRenderer::new);
+        RelicsRelicRenderers.register(RelicsItems.LEAFY_MANTLE.get(), LeafyMantleRenderer::new);
     }
 
     public static void registerEntityRenderers() {
@@ -72,6 +78,7 @@ public final class ClientRenderRegistry {
         entity(RelicsEntities.ELECTRIC_SPARK, NullRenderer::new);
         entity(RelicsEntities.KINETIC_ELECTRICITY, NullRenderer::new);
         entity(RelicsEntities.SELF_SACRIFICE_PROJECTILE, NullRenderer::new);
+        entity(RelicsEntities.LEAVES_BLOCK, LeavesBlockRenderer::new);
         // Same renderer as its upstream entity type (a subclass of ShockwaveBlockEntity).
         RenderingRegistry.registerEntityRenderingHandler(SpringyBootShockwaveBlockEntity.class, new ShockwaveBlockRenderer(EntityRendererProvider.Context.INSTANCE));
     }
@@ -81,6 +88,7 @@ public final class ClientRenderRegistry {
         EntityTrailRegistry.registerProvider(RelicsEntities.REFLECTIVE_ORB.get(), ReflectiveOrbEntity.TrailProvider::new);
         EntityTrailRegistry.registerProvider(RelicsEntities.GOLDEN_TOOTH.get(), GoldenToothEntity.TrailProvider::new);
         EntityTrailRegistry.registerProvider(RelicsEntities.SELF_SACRIFICE_PROJECTILE.get(), SelfSacrificeProjectileEntity.TrailProvider::new);
+        EntityTrailRegistry.registerProvider(RelicsEntities.LEAVES_BLOCK.get(), LeavesBlockEntity.TrailProvider::new);
     }
 
     private static <T extends Entity> void entity(RelicsEntities.EntityHolder<T> holder, EntityRendererProvider<T> provider) {

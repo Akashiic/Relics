@@ -7,6 +7,7 @@ import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import it.hurts.sskirillss.relics.client.compat.MouseHandler;
 import it.hurts.sskirillss.relics.client.gui.layers.ActiveAbilitiesLayer;
 import it.hurts.sskirillss.relics.client.gui.layers.PiglinMaskTeethLayer;
+import it.hurts.sskirillss.relics.client.gui.layers.LeafyMantleHideLayer;
 import it.hurts.sskirillss.relics.client.handlers.CameraEffectsHandler;
 import it.hurts.sskirillss.relics.client.handlers.ClientRenderRegistry;
 import it.hurts.sskirillss.relics.octolib.particle.trail.EntityTrailRenderer;
@@ -56,6 +57,7 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new WornRelicsLayer());
         MinecraftForge.EVENT_BUS.register(new ActiveAbilitiesLayer());
         MinecraftForge.EVENT_BUS.register(new PiglinMaskTeethLayer());
+        MinecraftForge.EVENT_BUS.register(new LeafyMantleHideLayer());
         FMLCommonHandler.instance().bus().register(new MouseHandler.Events());
 
         var cameraEffects = new CameraEffectsHandler.Events();

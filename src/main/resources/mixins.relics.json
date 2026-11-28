@@ -12,7 +12,8 @@
     "common.BlockFluidCollisionMixin",
     "common.PigZombieAccessor",
     "common.PigZombieNeutralityMixin",
-    "common.EntityLivingBaseKineticMixin"
+    "common.EntityLivingBaseKineticMixin",
+    "common.BlockLeavesCollisionMixin"
   ],
   "client": [
     "client.MovementInputFromOptionsMixin",

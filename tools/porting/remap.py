@@ -186,7 +186,7 @@ CODE = [
     (r'((?<![.\w])(?!this\b)[a-z]\w*)\.getEyePosition\(\)', r'Vec3.eyePosition(\1)'),
     (r'((?<![.\w])(?!this\b)[a-z]\w*)\.getDeltaMovement\(\)', r'Vec3.deltaMovement(\1)'),
     (r'\bthis\.random\.', 'this.rand.'),
-    (r'(\b\w+)\.isDeadOrDying\(\)', r'(\1.getHealth() <= 0F)'),
+    (r'((?:this\.)?\b\w+)\.isDeadOrDying\(\)', r'(\1.getHealth() <= 0F)'),
     (r'((?<![.\w])(?!this\b)[a-z]\w*)\.position\(\)', r'Vec3.position(\1)'),
     (r'event\.setDistance\(([^;]*)\);', r'event.distance = (float) (\1);'),
     (r'\.xOld\b', '.lastTickPosX'), (r'\.yOld\b', '.lastTickPosY'), (r'\.zOld\b', '.lastTickPosZ'),
