@@ -31,6 +31,13 @@ public final class Particles {
     }
 
     /**
+     * Modern {@code addParticle(options, force, ...)}: 1.7.10 has no distance override, so the same as {@link #add}.
+     */
+    public static <T extends ParticleOptions> void add(World world, T options, boolean force, double x, double y, double z, double vx, double vy, double vz) {
+        add(world, options, x, y, z, vx, vy, vz);
+    }
+
+    /**
      * Spawns one particle locally. Does nothing on the server (use {@link #send}).
      */
     @SuppressWarnings("unchecked")

@@ -11,6 +11,8 @@ public final class SoundEvents {
     public static final String NOTE_BLOCK_HAT = "note.hat";
     public static final String ITEM_BREAK = "random.break";
     public static final String ANVIL_USE = "random.anvil_use";
+    // No shulkers in 1.7.10: a glass crack for the orb popping.
+    public static final String SHULKER_BULLET_HURT = "random.glass";
 
     private SoundEvents() {
     }

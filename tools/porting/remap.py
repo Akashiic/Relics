@@ -16,6 +16,8 @@ IMPORTS = [
     ('net.minecraft.world.item.ItemStack', 'net.minecraft.item.ItemStack'),
     ('net.minecraft.world.item.Item', 'net.minecraft.item.Item'),
     ('net.minecraft.world.entity.LivingEntity', 'net.minecraft.entity.EntityLivingBase'),
+    ('net.minecraft.world.damagesource.DamageSource', 'net.minecraft.util.DamageSource'),
+    ('net.minecraft.client.renderer.entity.ItemRenderer', 'it.hurts.sskirillss.relics.client.compat.model.ItemRenderer'),
     ('net.minecraft.world.entity.player.Player', 'net.minecraft.entity.player.EntityPlayer'),
     ('net.minecraft.server.level.ServerPlayer', 'net.minecraft.entity.player.EntityPlayerMP'),
     ('net.minecraft.world.entity.EntityType', 'it.hurts.sskirillss.relics.entities.compat.EntityType'),
@@ -173,6 +175,14 @@ DROP_IMPORTS = [
 ]
 
 CODE = [
+    # EntityPlayer cape chase positions (MCP 1.7.10 leaves them unnamed).
+    (r'\.xCloakO\b', '.field_71091_bM'), (r'\.yCloakO\b', '.field_71096_bN'), (r'\.zCloakO\b', '.field_71097_bO'),
+    (r'\.xCloak\b', '.field_71094_bP'), (r'\.yCloak\b', '.field_71095_bQ'), (r'\.zCloak\b', '.field_71085_bR'),
+    (r'\.yBodyRotO\b', '.prevRenderYawOffset'), (r'\.yBodyRot\b', '.renderYawOffset'),
+    (r'\.getAttackAnim\(', '.getSwingProgress('),
+    (r'\.isPaused\(\)', '.isGamePaused()'),
+    (r'\.xo\b', '.prevPosX'), (r'\.yo\b', '.prevPosY'), (r'\.zo\b', '.prevPosZ'),
+    (r'\.hasFoil\(\)', '.hasEffect(0)'),
     (r'net\.minecraft\.server\.level\.ServerPlayer\b', 'net.minecraft.entity.player.EntityPlayerMP'),
     (r'net\.minecraft\.world\.entity\.player\.Player\b', 'net.minecraft.entity.player.EntityPlayer'),
     (r'net\.minecraft\.world\.entity\.LivingEntity\b', 'net.minecraft.entity.EntityLivingBase'),

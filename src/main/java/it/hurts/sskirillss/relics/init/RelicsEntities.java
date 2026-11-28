@@ -3,6 +3,7 @@ package it.hurts.sskirillss.relics.init;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.entities.RollerSparkEntity;
+import it.hurts.sskirillss.relics.entities.ReflectiveOrbEntity;
 import it.hurts.sskirillss.relics.entities.ShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.SpringyBootShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
@@ -31,6 +32,10 @@ public class RelicsEntities {
     public static final EntityHolder<SpringyBootShockwaveBlockEntity> SPRINGY_BOOT_SHOCKWAVE_BLOCK = register("springy_boot_shockwave_block",
             EntityType.Builder.of(SpringyBootShockwaveBlockEntity::new, SpringyBootShockwaveBlockEntity.class, MobCategory.MISC)
                     .sized(1F, 1F));
+
+    public static final EntityHolder<ReflectiveOrbEntity> REFLECTIVE_ORB = register("reflective_orb",
+            EntityType.Builder.of(ReflectiveOrbEntity::new, ReflectiveOrbEntity.class, MobCategory.MISC)
+                    .sized(0.4F, 0.4F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));
