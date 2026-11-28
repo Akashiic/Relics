@@ -402,6 +402,26 @@ public class EntityUtils {
     // ------------------------------------------------------------------------------------------ modern entity bits
 
     /**
+     * Modern {@code mob.getTarget() == target ? mob.setTarget(null)}: 1.7.10 mobs keep their target in two places, the
+     * AI target and, for creatures, the old {@code entityToAttack}. Whether the mob was after that target.
+     */
+    public static boolean forgetTarget(net.minecraft.entity.EntityLiving mob, net.minecraft.entity.Entity target) {
+        var targeted = false;
+
+        if (mob.getAttackTarget() == target) {
+            mob.setAttackTarget(null);
+            targeted = true;
+        }
+
+        if (mob instanceof net.minecraft.entity.EntityCreature creature && creature.getEntityToAttack() == target) {
+            creature.setTarget(null);
+            targeted = true;
+        }
+
+        return targeted;
+    }
+
+    /**
      * Modern {@code LivingEntity#getMaxAbsorption}. 1.7.10 caps absorption nowhere: the Absorption effect sets the amount
      * directly. So the cap is the relics' {@code MAX_ABSORPTION} attribute plus what an active Absorption effect gives
      * (4 per level), which keeps golden apples whole when a relic clamps absorption to it.

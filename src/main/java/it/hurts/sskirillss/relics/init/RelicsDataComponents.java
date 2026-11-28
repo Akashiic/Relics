@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.items.PetBoneItem;
+import it.hurts.sskirillss.relics.items.relics.ClotOfTimeItem;
 import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
 import it.hurts.sskirillss.relics.items.relics.back.GhostlyMantleItem;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
@@ -59,6 +60,10 @@ public class RelicsDataComponents {
     public static final DataComponentType<Map<String, GhostlyMantleItem.GazeChargeData>> GHOSTLY_MANTLE_GAZE_CHARGES = construct("ghostly_mantle/gaze_charges", Codec.unboundedMap(Codec.STRING, GhostlyMantleItem.GazeChargeData.CODEC));
     public static final DataComponentType<Integer> GHOSTLY_MANTLE_ESCAPE_COOLDOWN = construct("ghostly_mantle/escape_cooldown", Codec.INT);
     public static final DataComponentType<Map<String, Double>> GHOSTLY_MANTLE_REPRISAL_MARKS = construct("ghostly_mantle/reprisal_marks", Codec.unboundedMap(Codec.STRING, Codec.DOUBLE));
+
+    public static final DataComponentType<Double> CLOT_OF_TIME_REWIND_CURSOR = construct("clot_of_time/rewind_cursor", Codec.DOUBLE);
+    public static final DataComponentType<Integer> CLOT_OF_TIME_COOLDOWN = construct("clot_of_time/cooldown", Codec.INT);
+    public static final DataComponentType<List<ClotOfTimeItem.PathPointData>> CLOT_OF_TIME_PATH = construct("clot_of_time/path", Codec.list(ClotOfTimeItem.PathPointData.CODEC));
 
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 
