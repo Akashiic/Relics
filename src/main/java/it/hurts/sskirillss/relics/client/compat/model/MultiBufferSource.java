@@ -27,7 +27,7 @@ public interface MultiBufferSource {
 
                 current = type;
                 current.setup();
-                tessellator.startDrawing(GL11.GL_QUADS);
+                tessellator.startDrawing(current.mode());
             }
 
             return consumer;

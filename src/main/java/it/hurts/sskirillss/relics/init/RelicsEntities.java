@@ -10,6 +10,9 @@ import it.hurts.sskirillss.relics.entities.ChainedElectricityEntity;
 import it.hurts.sskirillss.relics.entities.SelfSacrificeProjectileEntity;
 import it.hurts.sskirillss.relics.entities.LeavesBlockEntity;
 import it.hurts.sskirillss.relics.entities.GhostlyFogEntity;
+import it.hurts.sskirillss.relics.entities.FallingStarShockwaveBlockEntity;
+import it.hurts.sskirillss.relics.entities.relic.midnight_mantle.FallingStarEntity;
+import it.hurts.sskirillss.relics.entities.relic.midnight_mantle.ConstellationStarEntity;
 import it.hurts.sskirillss.relics.entities.ShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.SpringyBootShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
@@ -66,6 +69,19 @@ public class RelicsEntities {
     public static final EntityHolder<GhostlyFogEntity> GHOSTLY_FOG = register("ghostly_fog",
             EntityType.Builder.of(GhostlyFogEntity::new, GhostlyFogEntity.class, MobCategory.MISC)
                     .sized(0.35F, 0.35F));
+
+    public static final EntityHolder<FallingStarEntity> FALLING_STAR = register("falling_star",
+            EntityType.Builder.of(FallingStarEntity::new, FallingStarEntity.class, MobCategory.MISC)
+                    .sized(0.5F, 0.5F));
+
+    public static final EntityHolder<ConstellationStarEntity> CONSTELLATION_STAR = register("constellation_star",
+            EntityType.Builder.of(ConstellationStarEntity::new, ConstellationStarEntity.class, MobCategory.MISC)
+                    .sized(0.5F, 0.5F));
+
+    // A subclass of SHOCKWAVE_BLOCK upstream; 1.7.10 registers entities by class.
+    public static final EntityHolder<FallingStarShockwaveBlockEntity> FALLING_STAR_SHOCKWAVE_BLOCK = register("falling_star_shockwave_block",
+            EntityType.Builder.of(FallingStarShockwaveBlockEntity::new, FallingStarShockwaveBlockEntity.class, MobCategory.MISC)
+                    .sized(1F, 1F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));

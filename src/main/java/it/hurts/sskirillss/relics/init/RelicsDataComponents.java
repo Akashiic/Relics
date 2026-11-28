@@ -65,6 +65,10 @@ public class RelicsDataComponents {
     public static final DataComponentType<Integer> CLOT_OF_TIME_COOLDOWN = construct("clot_of_time/cooldown", Codec.INT);
     public static final DataComponentType<List<ClotOfTimeItem.PathPointData>> CLOT_OF_TIME_PATH = construct("clot_of_time/path", Codec.list(ClotOfTimeItem.PathPointData.CODEC));
 
+    public static final DataComponentType<Integer> MIDNIGHT_MANTLE_PHASE_DURATION = construct("midnight_mantle/duration", Codec.INT);
+    public static final DataComponentType<Integer> MIDNIGHT_MANTLE_INVISIBILITY_COOLDOWN = construct("midnight_mantle/invisibility_cooldown", Codec.INT);
+    public static final DataComponentType<Integer> MIDNIGHT_MANTLE_STARFALL_COOLDOWN = construct("midnight_mantle/starfall_cooldown", Codec.INT);
+
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 
     public static <T> DataComponentType<T> construct(String name, Codec<T> codec) {

@@ -20,6 +20,12 @@ import it.hurts.sskirillss.relics.client.renderer.items.LeafyMantleRenderer;
 import it.hurts.sskirillss.relics.client.models.items.LeafyMantleModel;
 import it.hurts.sskirillss.relics.client.models.items.GhostlyMantleModel;
 import it.hurts.sskirillss.relics.client.renderer.items.GhostlyMantleRenderer;
+import it.hurts.sskirillss.relics.client.renderer.items.MidnightMantleRenderer;
+import it.hurts.sskirillss.relics.client.models.items.MidnightMantleModel;
+import it.hurts.sskirillss.relics.client.renderer.entities.FallingStarRenderer;
+import it.hurts.sskirillss.relics.client.renderer.entities.ConstellationStarRenderer;
+import it.hurts.sskirillss.relics.entities.FallingStarShockwaveBlockEntity;
+import it.hurts.sskirillss.relics.entities.relic.midnight_mantle.FallingStarEntity;
 import it.hurts.sskirillss.relics.client.renderer.entities.GoldenToothRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.PiglinMaskRenderer;
 import it.hurts.sskirillss.relics.client.models.items.PiglinMaskModel;
@@ -59,6 +65,7 @@ public final class ClientRenderRegistry {
         ModelLayers.register(KineticBeltModel.LAYER, KineticBeltModel::constructLayerDefinition);
         ModelLayers.register(LeafyMantleModel.LAYER, LeafyMantleModel::constructLayerDefinition);
         ModelLayers.register(GhostlyMantleModel.LAYER, GhostlyMantleModel::constructLayerDefinition);
+        ModelLayers.register(MidnightMantleModel.LAYER, MidnightMantleModel::constructLayerDefinition);
     }
 
     public static void registerRelicRenderers() {
@@ -72,6 +79,7 @@ public final class ClientRenderRegistry {
         RelicsRelicRenderers.register(RelicsItems.KINETIC_BELT.get(), KineticBeltRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.LEAFY_MANTLE.get(), LeafyMantleRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.GHOSTLY_MANTLE.get(), GhostlyMantleRenderer::new);
+        RelicsRelicRenderers.register(RelicsItems.MIDNIGHT_MANTLE.get(), MidnightMantleRenderer::new);
     }
 
     public static void registerEntityRenderers() {
@@ -84,6 +92,9 @@ public final class ClientRenderRegistry {
         entity(RelicsEntities.SELF_SACRIFICE_PROJECTILE, NullRenderer::new);
         entity(RelicsEntities.LEAVES_BLOCK, LeavesBlockRenderer::new);
         entity(RelicsEntities.GHOSTLY_FOG, NullRenderer::new);
+        entity(RelicsEntities.FALLING_STAR, FallingStarRenderer::new);
+        entity(RelicsEntities.CONSTELLATION_STAR, ConstellationStarRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(FallingStarShockwaveBlockEntity.class, new ShockwaveBlockRenderer(EntityRendererProvider.Context.INSTANCE));
         // Same renderer as its upstream entity type (a subclass of ShockwaveBlockEntity).
         RenderingRegistry.registerEntityRenderingHandler(SpringyBootShockwaveBlockEntity.class, new ShockwaveBlockRenderer(EntityRendererProvider.Context.INSTANCE));
     }
@@ -94,6 +105,7 @@ public final class ClientRenderRegistry {
         EntityTrailRegistry.registerProvider(RelicsEntities.GOLDEN_TOOTH.get(), GoldenToothEntity.TrailProvider::new);
         EntityTrailRegistry.registerProvider(RelicsEntities.SELF_SACRIFICE_PROJECTILE.get(), SelfSacrificeProjectileEntity.TrailProvider::new);
         EntityTrailRegistry.registerProvider(RelicsEntities.LEAVES_BLOCK.get(), LeavesBlockEntity.TrailProvider::new);
+        EntityTrailRegistry.registerProvider(RelicsEntities.FALLING_STAR.get(), FallingStarEntity.TrailProvider::new);
     }
 
     private static <T extends Entity> void entity(RelicsEntities.EntityHolder<T> holder, EntityRendererProvider<T> provider) {

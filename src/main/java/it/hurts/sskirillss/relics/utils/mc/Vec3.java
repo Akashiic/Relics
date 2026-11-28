@@ -54,6 +54,13 @@ public final class Vec3 {
                 Mth.lerp(partialTicks, entity.prevPosZ, entity.posZ));
     }
 
+    /**
+     * Modern {@code AABB#getCenter}.
+     */
+    public static Vec3 center(net.minecraft.util.AxisAlignedBB box) {
+        return new Vec3((box.minX + box.maxX) / 2D, (box.minY + box.maxY) / 2D, (box.minZ + box.maxZ) / 2D);
+    }
+
     public static Vec3 eyePosition(Entity entity) {
         return new Vec3(entity.posX, entity.boundingBox.minY + eyeHeight(entity), entity.posZ);
     }

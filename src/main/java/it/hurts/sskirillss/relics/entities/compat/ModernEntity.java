@@ -14,6 +14,28 @@ import net.minecraft.world.World;
  * {@code (World)} constructor, which 1.7.10 uses to load and spawn them.
  */
 public abstract class ModernEntity extends Entity implements ModernEntityApi, IEntityAdditionalSpawnData {
+    /**
+     * Modern {@code Entity.random}: the same generator as 1.7.10's {@code rand}.
+     */
+    protected final java.util.Random random = this.rand;
+
+    /**
+     * Upstream's {@code onRemovedFromLevel} with a destroying removal reason: the entity was killed or discarded, not
+     * unloaded (1.7.10 unloads without {@link #setDead}). Runs once, on both sides.
+     */
+    protected void onDestroyed() {
+    }
+
+    @Override
+    public void setDead() {
+        var wasDead = this.isDead;
+
+        super.setDead();
+
+        if (!wasDead)
+            this.onDestroyed();
+    }
+
     protected EntityType<?> type;
     private SynchedEntityData syncedData;
     private boolean noGravity;
