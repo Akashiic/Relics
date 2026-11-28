@@ -4,6 +4,7 @@ import cpw.mods.fml.common.registry.EntityRegistry;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.entities.RollerSparkEntity;
 import it.hurts.sskirillss.relics.entities.ReflectiveOrbEntity;
+import it.hurts.sskirillss.relics.entities.GoldenToothEntity;
 import it.hurts.sskirillss.relics.entities.ShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.SpringyBootShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
@@ -36,6 +37,10 @@ public class RelicsEntities {
     public static final EntityHolder<ReflectiveOrbEntity> REFLECTIVE_ORB = register("reflective_orb",
             EntityType.Builder.of(ReflectiveOrbEntity::new, ReflectiveOrbEntity.class, MobCategory.MISC)
                     .sized(0.4F, 0.4F));
+
+    public static final EntityHolder<GoldenToothEntity> GOLDEN_TOOTH = register("golden_tooth",
+            EntityType.Builder.of(GoldenToothEntity::new, GoldenToothEntity.class, MobCategory.MISC)
+                    .sized(0.35F, 0.5F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));

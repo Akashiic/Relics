@@ -9,7 +9,9 @@
     "common.EntityLivingBaseHooksMixin",
     "common.EntityPlayerDamageMixin",
     "common.BlockSoulSandMixin",
-    "common.BlockFluidCollisionMixin"
+    "common.BlockFluidCollisionMixin",
+    "common.PigZombieAccessor",
+    "common.PigZombieNeutralityMixin"
   ],
   "client": [
     "client.MovementInputFromOptionsMixin",

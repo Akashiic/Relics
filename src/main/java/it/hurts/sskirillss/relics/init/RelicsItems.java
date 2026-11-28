@@ -9,6 +9,8 @@ import it.hurts.sskirillss.relics.items.relics.feet.RollerSkateItem;
 import it.hurts.sskirillss.relics.items.relics.feet.SpringyBootItem;
 import it.hurts.sskirillss.relics.items.relics.feet.CutGlassBootItem;
 import it.hurts.sskirillss.relics.items.relics.necklace.ReflectiveNecklaceItem;
+import it.hurts.sskirillss.relics.items.relics.head.PiglinMaskItem;
+import it.hurts.sskirillss.relics.items.GoldenToothItem;
 import it.hurts.sskirillss.relics.items.relics.charm.ExperienceDisperserItem;
 import it.hurts.sskirillss.relics.items.PetBoneItem;
 import it.hurts.sskirillss.relics.items.relics.belt.HuntingBeltItem;
@@ -32,6 +34,8 @@ public class RelicsItems {
 
     public static final ItemHolder<ChefHatItem> CHEF_HAT = register("chef_hat", ChefHatItem::new);
     public static final ItemHolder<RollerSkateItem> ROLLER_SKATE = register("roller_skate", RollerSkateItem::new);
+    public static final ItemHolder<GoldenToothItem> GOLDEN_TOOTH = register("golden_tooth", GoldenToothItem::new);
+    public static final ItemHolder<PiglinMaskItem> PIGLIN_MASK = register("piglin_mask", PiglinMaskItem::new);
     public static final ItemHolder<ReflectiveNecklaceItem> REFLECTIVE_NECKLACE = register("reflective_necklace", ReflectiveNecklaceItem::new);
     public static final ItemHolder<CutGlassBootItem> CUT_GLASS_BOOT = register("cut_glass_boot", CutGlassBootItem::new);
     public static final ItemHolder<SpringyBootItem> SPRINGY_BOOT = register("springy_boot", SpringyBootItem::new);

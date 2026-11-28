@@ -29,6 +29,9 @@ public class RelicsDataComponents {
     public static final DataComponentType<Integer> CUT_GLASS_BOOT_SELECTED_FLUID_INDEX = construct("cut_glass_boot/selected_fluid_index", Codec.INT);
     public static final DataComponentType<Float> CUT_GLASS_BOOT_SPEED_BLEND = construct("cut_glass_boot/speed_blend", Codec.FLOAT);
 
+    public static final DataComponentType<Integer> PIGLIN_MASK_STACKS = construct("piglin_mask/stacks", Codec.INT);
+    public static final DataComponentType<Integer> PIGLIN_MASK_DURATION = construct("piglin_mask/duration", Codec.INT);
+
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 
     public static <T> DataComponentType<T> construct(String name, Codec<T> codec) {
