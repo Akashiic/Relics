@@ -94,16 +94,36 @@ drop its own copies (import rewrite; the APIs match except Kunftig's Java 8 `Blo
 
 Done: build, core API (templates/data/leveling/abilities/research/synergies/targeting), config, network framework,
 attachments, data components, Baubles bridge, effects (logic + client hooks), particles, sounds, assets (lang in
-all 7 languages, textures, sounds.json), Chef Hat + meatballs (pilot), unit tests.
+all 7 languages, textures, sounds.json), unit tests, the ability wheel, and these relics (all compile and are
+registered; the server boots with them on Crucible and every mixin below is applied there):
+
+| Relic | 1.7.10 adaptation (what differs from upstream) |
+|---|---|
+| Chef Hat | worn model on the vanilla biped and on 3D Futura Engine's head bone |
+| Roller Skate, Springy Boot | server-side movement from `KnownMovement` (server player motion is ~0) |
+| Cut Glass Boot | Forge `IFluidContainerItem` tank; fluids walkable (`BlockFluidCollisionMixin`); fluid list as tooltip text |
+| Experience Disperser, Hunting Belt, Pet Bone | - |
+| Reflective Necklace | shared `AbstractNecklaceRenderer` (pendant swing from the cape chase fields) |
+| Piglin Mask | no piglins: Zombie Pigmen keep calm (`PigZombieNeutralityMixin`), defend (legion) and barter thrown gold ingots and golden teeth for the 1.16 table in 1.7.10 items (`PiglinBarterLoot`) |
+| Chorus Staff | 1.7.10 raytrace and teleport |
+| Jellyfish Necklace, Kinetic Belt | jump read at the key binding; the chain packet trusts only a position; jump boost and air drag in `EntityLivingBaseKineticMixin`; absorption cap = attribute + Absorption effect |
+| Sphere of Self Sacrifice | fullness textures as icons |
+| Leafy Mantle | leaves walkable from above, passable, sneak to sink (`BlockLeavesCollisionMixin`; vanilla and modded leaves) |
+| Ghostly Mantle | the fog keeps its own air count (1.7.10 resets air every tick out of water) |
+| Clot of Time | 1.7.10 item use; the client keeps the use while the key is held (each stack change is a new item to it) and sends the release; a path that crosses dimensions stops at the crossing |
+| Midnight Mantle | moon phase icons; `dragonRays`/`lightning` render types; the constellation sky is not ported |
+| Shield of Retaliation | `ProjectileCompat` for 1.7.10's projectile kinds; captured projectiles held by placing them each tick; cooldown on the stack |
+| Ring of the Seven Deadly Sins | cursed through Baubles `canUnequip`; greed via `EnchantmentHelperGreedMixin` and drop events; lust via `EntityAIMateLustMixin` + `EntityJoinWorldEvent` (also Crucible); the sins post effect is not ported |
+| Rider Flute | horses/donkeys/mules and saddled pigs; capture through `EntityInteractEvent` |
+| Glitchy Mantle | air and phase collision (`BlockGlitchCollisionMixin`), no push out of blocks on the client (`EntityPlayerSPPhaseMixin`); the illusion is drawn by its own renderer (owner's skin on a biped, not the copied pose) |
 
 Pending (in this order):
 
-1. Ability activation: hotkeys, active-abilities HUD, ability packets, cooldown ticking, rank handler.
-2. Client compat layer (`GuiGraphics`/`PoseStack`/`RenderSystem`/`Font`/`Screen`/widgets) and the description
-   screens (relic, ability, synergy, research), OctoLib tweens/UI particles.
-3. Remaining relics (22) with their entities, packets and data components; worn-relic renderers (models/layers);
-   post effects (shaders); loot (chest loot by dimension/biome/table), commands, dispenser behaviours.
-4. In-game verification of everything above as it lands.
+1. Astral Satchel (its astral space: storage entries, physics and the client renderer).
+2. Loot: chest loot by dimension/biome/table, so relics can be found without commands.
+3. Description screens (relic, ability, synergy, research) and the remaining client compat for them.
+4. Post effects (GLSL 150 shaders to 1.7.10 shader groups), the Midnight Mantle sky.
+5. In-game verification of every relic above (none of their abilities has been played yet).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
