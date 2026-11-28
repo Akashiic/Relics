@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.items.PetBoneItem;
+import it.hurts.sskirillss.relics.items.relics.ShieldOfRetaliationItem;
 import it.hurts.sskirillss.relics.items.relics.ClotOfTimeItem;
 import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
 import it.hurts.sskirillss.relics.items.relics.back.GhostlyMantleItem;
@@ -68,6 +69,16 @@ public class RelicsDataComponents {
     public static final DataComponentType<Integer> MIDNIGHT_MANTLE_PHASE_DURATION = construct("midnight_mantle/duration", Codec.INT);
     public static final DataComponentType<Integer> MIDNIGHT_MANTLE_INVISIBILITY_COOLDOWN = construct("midnight_mantle/invisibility_cooldown", Codec.INT);
     public static final DataComponentType<Integer> MIDNIGHT_MANTLE_STARFALL_COOLDOWN = construct("midnight_mantle/starfall_cooldown", Codec.INT);
+
+    public static final DataComponentType<Integer> SHIELD_OF_RETALIATION_PARRY_TICKS = construct("shield_of_retaliation/parry_ticks", Codec.INT);
+    public static final DataComponentType<Integer> SHIELD_OF_RETALIATION_PARRY_DURATION = construct("shield_of_retaliation/parry_duration", Codec.INT);
+    public static final DataComponentType<Boolean> SHIELD_OF_RETALIATION_PARRY_SUCCEEDED = construct("shield_of_retaliation/parry_succeeded", Codec.BOOL);
+    public static final DataComponentType<Boolean> SHIELD_OF_RETALIATION_MISSED = construct("shield_of_retaliation/missed", Codec.BOOL);
+    public static final DataComponentType<Integer> SHIELD_OF_RETALIATION_MISSED_TICKS = construct("shield_of_retaliation/missed_ticks", Codec.INT);
+    public static final DataComponentType<Boolean> SHIELD_OF_RETALIATION_RELEASE_LOCKED = construct("shield_of_retaliation/release_locked", Codec.BOOL);
+    public static final DataComponentType<List<ShieldOfRetaliationItem.CapturedProjectileData>> SHIELD_OF_RETALIATION_CAPTURED_PROJECTILES = construct("shield_of_retaliation/captured_projectiles", Codec.list(ShieldOfRetaliationItem.CapturedProjectileData.CODEC));
+    // 1.7.10 has no item cooldowns: the world time until which the shield cannot be raised again.
+    public static final DataComponentType<Long> SHIELD_OF_RETALIATION_COOLDOWN_UNTIL = construct("shield_of_retaliation/cooldown_until", Codec.LONG);
 
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 

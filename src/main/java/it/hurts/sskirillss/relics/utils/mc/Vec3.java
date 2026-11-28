@@ -61,6 +61,13 @@ public final class Vec3 {
         return new Vec3((box.minX + box.maxX) / 2D, (box.minY + box.maxY) / 2D, (box.minZ + box.maxZ) / 2D);
     }
 
+    /**
+     * Interpolated eye position (modern {@code entity.getEyePosition(partialTicks)}).
+     */
+    public static Vec3 eyePosition(Entity entity, float partialTicks) {
+        return position(entity, partialTicks).add(0D, eyeHeight(entity), 0D);
+    }
+
     public static Vec3 eyePosition(Entity entity) {
         return new Vec3(entity.posX, entity.boundingBox.minY + eyeHeight(entity), entity.posZ);
     }
