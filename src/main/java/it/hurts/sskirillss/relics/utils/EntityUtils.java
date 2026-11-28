@@ -402,6 +402,31 @@ public class EntityUtils {
     // ------------------------------------------------------------------------------------------ modern entity bits
 
     /**
+     * Modern {@code LivingEntity#getMaxAbsorption}. 1.7.10 caps absorption nowhere: the Absorption effect sets the amount
+     * directly. So the cap is the relics' {@code MAX_ABSORPTION} attribute plus what an active Absorption effect gives
+     * (4 per level), which keeps golden apples whole when a relic clamps absorption to it.
+     */
+    public static float getMaxAbsorption(net.minecraft.entity.EntityLivingBase entity) {
+        var instance = it.hurts.sskirillss.relics.init.RelicsAttributes.instance(entity, it.hurts.sskirillss.relics.init.RelicsAttributes.MAX_ABSORPTION);
+        var max = instance == null ? 0D : instance.getAttributeValue();
+        var effect = entity.getActivePotionEffect(net.minecraft.potion.Potion.field_76444_x);
+
+        if (effect != null)
+            max += 4D * (effect.getAmplifier() + 1);
+
+        return (float) max;
+    }
+
+    /**
+     * Modern {@code Entity#isInRain}.
+     */
+    public static boolean isInRain(net.minecraft.entity.Entity entity) {
+        // Rain falling on the entity's feet or head block (1.7.10's Entity#isWet test without the water).
+        return entity.worldObj.canLightningStrikeAt(net.minecraft.util.MathHelper.floor_double(entity.posX), net.minecraft.util.MathHelper.floor_double(entity.boundingBox.minY), net.minecraft.util.MathHelper.floor_double(entity.posZ))
+                || entity.worldObj.canLightningStrikeAt(net.minecraft.util.MathHelper.floor_double(entity.posX), net.minecraft.util.MathHelper.floor_double(entity.boundingBox.minY + entity.height), net.minecraft.util.MathHelper.floor_double(entity.posZ));
+    }
+
+    /**
      * Modern {@code Entity#isInLiquid}: in water or lava.
      */
     public static boolean isInLiquid(net.minecraft.entity.Entity entity) {

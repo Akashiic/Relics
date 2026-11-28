@@ -7,6 +7,7 @@ import it.hurts.sskirillss.relics.misc.codec.Codec;
 import it.hurts.sskirillss.relics.utils.component.DataComponentType;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,6 +35,16 @@ public class RelicsDataComponents {
 
     public static final DataComponentType<Integer> CHORUS_STAFF_CHARGE = construct("chorus_staff/charge", Codec.INT);
     public static final DataComponentType<Boolean> CHORUS_STAFF_SAFE_FALL = construct("chorus_staff/safe_fall", Codec.BOOL);
+
+    public static final DataComponentType<Boolean> KINETIC_BELT_ACTIVE = construct("kinetic_belt/active", Codec.BOOL);
+    public static final DataComponentType<Boolean> KINETIC_BELT_LANDED = construct("kinetic_belt/landed", Codec.BOOL);
+    public static final DataComponentType<Integer> KINETIC_BELT_LAST_ELECTRICITY_ID = construct("kinetic_belt/last_electricity_id", Codec.INT);
+
+    public static final DataComponentType<List<String>> JELLYFISH_NECKLACE_AFFECTED_ENTITIES = construct("jellyfish_necklace/affected_entities", Codec.list(Codec.STRING));
+    public static final DataComponentType<List<String>> JELLYFISH_NECKLACE_DAMAGED_ENTITIES = construct("jellyfish_necklace/damaged_entities", Codec.list(Codec.STRING));
+    public static final DataComponentType<Integer> JELLYFISH_NECKLACE_COOLDOWN = construct("jellyfish_necklace/cooldown", Codec.INT);
+    public static final DataComponentType<Integer> JELLYFISH_NECKLACE_DURATION = construct("jellyfish_necklace/duration", Codec.INT);
+    public static final DataComponentType<Integer> JELLYFISH_NECKLACE_RINGS = construct("jellyfish_necklace/rings", Codec.INT);
 
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 

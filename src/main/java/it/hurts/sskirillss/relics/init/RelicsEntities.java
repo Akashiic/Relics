@@ -5,6 +5,8 @@ import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.entities.RollerSparkEntity;
 import it.hurts.sskirillss.relics.entities.ReflectiveOrbEntity;
 import it.hurts.sskirillss.relics.entities.GoldenToothEntity;
+import it.hurts.sskirillss.relics.entities.ElectricSparkEntity;
+import it.hurts.sskirillss.relics.entities.ChainedElectricityEntity;
 import it.hurts.sskirillss.relics.entities.ShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.SpringyBootShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
@@ -41,6 +43,14 @@ public class RelicsEntities {
     public static final EntityHolder<GoldenToothEntity> GOLDEN_TOOTH = register("golden_tooth",
             EntityType.Builder.of(GoldenToothEntity::new, GoldenToothEntity.class, MobCategory.MISC)
                     .sized(0.35F, 0.5F));
+
+    public static final EntityHolder<ElectricSparkEntity> ELECTRIC_SPARK = register("electric_spark",
+            EntityType.Builder.of(ElectricSparkEntity::new, ElectricSparkEntity.class, MobCategory.MISC)
+                    .sized(0.5F, 0.5F));
+
+    public static final EntityHolder<ChainedElectricityEntity> KINETIC_ELECTRICITY = register("kinetic_electricity",
+            EntityType.Builder.of(ChainedElectricityEntity::new, ChainedElectricityEntity.class, MobCategory.MISC)
+                    .sized(0.4F, 0.4F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));
