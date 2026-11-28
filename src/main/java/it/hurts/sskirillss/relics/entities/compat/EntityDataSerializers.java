@@ -79,6 +79,33 @@ public final class EntityDataSerializers {
         }
     };
 
+    /**
+     * A block and its metadata, as {@code (block id << 4) | meta}; the position is not part of it.
+     */
+    public static final EntityDataSerializer<net.minecraft.block.Block> BLOCK = new EntityDataSerializer<>() {
+        @Override
+        public Object toWatcher(net.minecraft.block.Block value) {
+            return net.minecraft.block.Block.getIdFromBlock(value);
+        }
+
+        @Override
+        public net.minecraft.block.Block fromWatcher(Object value) {
+            return net.minecraft.block.Block.getBlockById((Integer) value);
+        }
+    };
+
+    public static final EntityDataSerializer<it.hurts.sskirillss.relics.utils.mc.BlockState> BLOCK_STATE = new EntityDataSerializer<>() {
+        @Override
+        public Object toWatcher(it.hurts.sskirillss.relics.utils.mc.BlockState value) {
+            return value.toId();
+        }
+
+        @Override
+        public it.hurts.sskirillss.relics.utils.mc.BlockState fromWatcher(Object value) {
+            return it.hurts.sskirillss.relics.utils.mc.BlockState.fromId((Integer) value);
+        }
+    };
+
     public static final EntityDataSerializer<Optional<UUID>> OPTIONAL_UUID = new EntityDataSerializer<>() {
         @Override
         public Object toWatcher(Optional<UUID> value) {

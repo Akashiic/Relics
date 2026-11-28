@@ -25,10 +25,16 @@ IMPORTS = [
     ('net.minecraft.network.syncher.EntityDataAccessor', 'it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor'),
     ('net.minecraft.network.syncher.EntityDataSerializers', 'it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers'),
     ('net.minecraft.world.entity.projectile.ThrowableProjectile', 'it.hurts.sskirillss.relics.entities.compat.ModernThrowableProjectile'),
+    ('net.minecraft.world.entity.projectile.Projectile', 'it.hurts.sskirillss.relics.entities.compat.ModernProjectile'),
     ('net.minecraft.world.phys.EntityHitResult', 'it.hurts.sskirillss.relics.entities.compat.EntityHitResult'),
     ('net.minecraft.world.phys.BlockHitResult', 'it.hurts.sskirillss.relics.entities.compat.BlockHitResult'),
     ('net.minecraft.world.phys.HitResult', 'it.hurts.sskirillss.relics.entities.compat.HitResult'),
     ('net.minecraft.world.entity.Entity', 'net.minecraft.entity.Entity'),
+    ('net.minecraft.world.effect.MobEffects', 'net.minecraft.potion.Potion'),
+    ('net.minecraft.world.effect.MobEffectInstance', 'net.minecraft.potion.PotionEffect'),
+    ('net.minecraft.nbt.NbtUtils', 'it.hurts.sskirillss.relics.utils.mc.NbtUtils'),
+    ('net.minecraft.world.item.Items', 'net.minecraft.init.Items'),
+    ('net.minecraft.world.level.block.Blocks', 'net.minecraft.init.Blocks'),
     ('net.minecraft.core.Direction', 'it.hurts.sskirillss.relics.utils.mc.Direction'),
     ('net.minecraft.world.level.block.state.BlockState', 'it.hurts.sskirillss.relics.utils.mc.BlockState'),
     ('net.minecraft.world.level.Level', 'net.minecraft.world.World'),
@@ -227,6 +233,19 @@ CODE = [
     (r'"textures/item/', '"textures/items/'),
 ]
 
+# 1.7.10 names of vanilla blocks, items and potions where they differ from lower_snake of the modern name
+VANILLA_BLOCKS = {'GRASS_BLOCK': 'grass', 'SHORT_GRASS': 'tallgrass', 'OAK_LEAVES': 'leaves', 'OAK_LOG': 'log', 'OAK_PLANKS': 'planks',
+                  'COBWEB': 'web', 'SPAWNER': 'mob_spawner', 'NETHER_PORTAL': 'portal', 'TALL_GRASS': 'double_plant', 'SNOW_BLOCK': 'snow',
+                  'SNOW': 'snow_layer', 'MAGMA_BLOCK': 'netherrack', 'POWDER_SNOW': 'snow', 'MOSS_BLOCK': 'mossy_cobblestone'}
+VANILLA_ITEMS = {'GLASS_BOTTLE': 'glass_bottle', 'EXPERIENCE_BOTTLE': 'experience_bottle', 'GOLD_NUGGET': 'gold_nugget',
+                 'ENCHANTED_GOLDEN_APPLE': 'golden_apple', 'BONE_MEAL': 'dye', 'INK_SAC': 'dye', 'COOKED_BEEF': 'cooked_beef'}
+VANILLA_POTIONS = {'MOVEMENT_SPEED': 'moveSpeed', 'MOVEMENT_SLOWDOWN': 'moveSlowdown', 'DIG_SPEED': 'digSpeed', 'DIG_SLOWDOWN': 'digSlowdown',
+                   'DAMAGE_BOOST': 'damageBoost', 'HEAL': 'heal', 'HARM': 'harm', 'JUMP': 'jump', 'CONFUSION': 'confusion',
+                   'REGENERATION': 'regeneration', 'DAMAGE_RESISTANCE': 'resistance', 'FIRE_RESISTANCE': 'fireResistance',
+                   'WATER_BREATHING': 'waterBreathing', 'INVISIBILITY': 'invisibility', 'BLINDNESS': 'blindness',
+                   'NIGHT_VISION': 'nightVision', 'HUNGER': 'hunger', 'WEAKNESS': 'weakness', 'POISON': 'poison', 'WITHER': 'wither',
+                   'HEALTH_BOOST': 'field_76434_w', 'ABSORPTION': 'field_76444_x', 'SATURATION': 'field_76443_y'}
+
 # entity API on variables named like entities (player, entity, target...); 'this' is left alone on purpose
 ENTITY_VARS = r'(\b(?:player|entity|target|owner|living|livingEntity|mob|attacker|victim|shooter|projectile|passenger|vehicle|other|wearer|caster|source[A-Z]?\w*Entity|\w+Entity|\w+Player))'
 ENTITY_CODE = [
@@ -269,10 +288,27 @@ ENTITY_CODE = [
     (r'\b(level|world|serverLevel|clientLevel)\.getRNG\(\)', r'\1.rand'),
     (r'\b(level|world|serverLevel|clientLevel)\.random\b', r'\1.rand'),
     (r'(?:\w+(?:\(\))?\.)+damageSources\(\)\.', 'DamageSources.'),
-    (r'(\w+)\.getBlockState\(', r'BlockState.of(\1, '),
+    (r'(\w+)\.getBlockState\((?!\))', r'BlockState.of(\1, '),
+    (r'(\w+)\.getEntitiesOfClass\(', r'WorldUtils.getEntitiesOfClass(\1, '),
+    (r'NbtUtils\.readBlockState\([^,]*holderLookup\([^)]*\),\s*', 'NbtUtils.readBlockState('),
+    (r'\bnew MobEffectInstance\(', 'Effects.instance('),
+    (ENTITY_VARS + r'\.addEffect\(', r'\1.addPotionEffect('),
+    (ENTITY_VARS + r'\.hasEffect\(', r'Effects.has(\1, '),
+    (ENTITY_VARS + r'\.removeEffect\(', r'Effects.remove(\1, '),
+    (ENTITY_VARS + r'\.getEffect\(', r'Effects.get(\1, '),
+    (r'\bBlocks\.([A-Z][A-Z0-9_]*)\.defaultBlockState\(\)', lambda m: 'BlockState.defaultOf(Blocks.' + VANILLA_BLOCKS.get(m.group(1), m.group(1).lower()) + ')'),
+    (r'\bBlocks\.([A-Z][A-Z0-9_]*)\b', lambda m: 'Blocks.' + VANILLA_BLOCKS.get(m.group(1), m.group(1).lower())),
+    (r'\bItems\.([A-Z][A-Z0-9_]*)\b', lambda m: 'Items.' + VANILLA_ITEMS.get(m.group(1), m.group(1).lower())),
+    (r'\bMobEffects\.([A-Z][A-Z0-9_]*)\b', lambda m: 'Potion.' + VANILLA_POTIONS[m.group(1)] if m.group(1) in VANILLA_POTIONS else 'RelicsMobEffects.' + m.group(1)),
     (r'\.getStringUUID\(\)', '.getUniqueID().toString()'),
     (r'\.noPhysics\b', '.noClip'),
-    # ItemStack.EMPTY is null in 1.7.10: guard type checks on a stack variable
+    # ItemStack.EMPTY is null in 1.7.10: guard comparisons and type checks on stacks
+    (r'(?<![\w.])(\w+)\.getItem\(\)(?=\s*[=!]=)', r'ItemUtils.item(\1)'),
+    (r'([=!]=\s*)(\w+)\.getItem\(\)', r'\1ItemUtils.item(\2)'),
+    (r'(\b(?:\w*[a-z])?[sS]tack)\.isEmpty\(\)', r'ItemUtils.isEmpty(\1)'),
+    (r'(\b(?:\w*[a-z])?[sS]tack)\.getCount\(\)', r'ItemUtils.count(\1)'),
+    (r'(\b(?:\w*[a-z])?[sS]tack)\.shrink\(', r'ItemUtils.shrink(\1, '),
+    (r'(\b(?:\w*[a-z])?[sS]tack)\.grow\(', r'ItemUtils.grow(\1, '),
     (r'(?<![\w.!=] )(?<![\w.])(\w+)\.getItem\(\) instanceof', r'\1 != null && \1.getItem() instanceof'),
     (r'\.invulnerableTime\b', '.hurtResistantTime'),
     (r'\.xxa\b', '.moveStrafing'),
@@ -312,6 +348,7 @@ ENTITY_CODE = [
     (r'\.hurtMarked\b', '.velocityChanged'),
     (r'\bextends ThrowableProjectile\b', 'extends ModernThrowableProjectile'),
     (r'\bextends Entity\b', 'extends ModernEntity'),
+    (r'\bextends Projectile\b', 'extends ModernProjectile'),
     (r'import net\.minecraft\.client\.renderer\.entity\.EntityRendererProvider\.Context;', 'import it.hurts.sskirillss.relics.client.compat.entity.EntityRendererProvider;'),
     (r'(?<![\w.])Context(?=\s+\w+\s*[,)])', 'EntityRendererProvider.Context'),
     (r'\bByteBuf\.readVector3f\(', 'ByteBufCodecs.readVector3f('),
@@ -364,7 +401,7 @@ def remap_event_entities(body: str) -> str:
 
 def add_world_constructor(src: str) -> str:
     """1.7.10 creates entities through a public (World) constructor; add one calling the modern (EntityType, World) one."""
-    m = re.search(r'public class (\w+)\s+extends\s+(?:ModernEntity|ModernThrowableProjectile)\b', src)
+    m = re.search(r'public class (\w+)\s+extends\s+(?:ModernEntity|ModernThrowableProjectile|ModernProjectile)\b', src)
     if not m:
         return src
     cls = m.group(1)
@@ -428,9 +465,15 @@ def remap(src: str) -> str:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.DamageSources;', src, count=1, flags=re.M)
     if 'BlockState.of(' in body and 'import it.hurts.sskirillss.relics.utils.mc.BlockState;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.BlockState;', src, count=1, flags=re.M)
+    if 'Effects.' in body and 'import it.hurts.sskirillss.relics.utils.mc.Effects;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.Effects;', src, count=1, flags=re.M)
+    if 'Potion.' in body and 'import net.minecraft.potion.Potion;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport net.minecraft.potion.Potion;', src, count=1, flags=re.M)
+    if 'WorldUtils.' in body and 'import it.hurts.sskirillss.relics.utils.WorldUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.WorldUtils;', src, count=1, flags=re.M)
     if 'WorldUtils.getEntityByUUID(' in src and 'import it.hurts.sskirillss.relics.utils.WorldUtils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.WorldUtils;', src, count=1, flags=re.M)
-    if 'ItemUtils.getId(' in src and 'import it.hurts.sskirillss.relics.utils.ItemUtils;' not in src:
+    if 'ItemUtils.' in body and 'import it.hurts.sskirillss.relics.utils.ItemUtils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.ItemUtils;', src, count=1, flags=re.M)
     if re.search(r'\bnew Random\(\)|\bRandom\b', body) and 'import java.util.Random;' not in src and 'import java.util.*;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport java.util.Random;', src, count=1, flags=re.M)

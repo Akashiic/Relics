@@ -34,4 +34,32 @@ public final class ItemUtils {
     public static boolean isEmpty(@Nullable ItemStack stack) {
         return stack == null || stack.getItem() == null || stack.stackSize <= 0;
     }
+
+    /**
+     * The item of a stack that may be {@code null} (modern {@code ItemStack.EMPTY}).
+     */
+    @Nullable
+    public static Item item(@Nullable ItemStack stack) {
+        return stack == null ? null : stack.getItem();
+    }
+
+    public static int count(@Nullable ItemStack stack) {
+        return stack == null || stack.getItem() == null ? 0 : stack.stackSize;
+    }
+
+    /**
+     * Modern {@code ItemStack#shrink}.
+     */
+    public static void shrink(@Nullable ItemStack stack, int amount) {
+        if (stack != null)
+            stack.stackSize -= amount;
+    }
+
+    /**
+     * Modern {@code ItemStack#grow}.
+     */
+    public static void grow(@Nullable ItemStack stack, int amount) {
+        if (stack != null)
+            stack.stackSize += amount;
+    }
 }

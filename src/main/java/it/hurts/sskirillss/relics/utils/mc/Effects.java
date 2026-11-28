@@ -39,6 +39,46 @@ public final class Effects {
         return new PotionEffect(effect.id, duration, amplifier, ambient);
     }
 
+    public static PotionEffect instance(Supplier<? extends Potion> effect, int duration) {
+        return instance(effect, duration, 0);
+    }
+
+    public static PotionEffect instance(Potion effect, int duration) {
+        return instance(effect, duration, 0);
+    }
+
+    public static PotionEffect instance(Supplier<? extends Potion> effect, int duration, int amplifier, boolean ambient) {
+        return instance(effect.get(), duration, amplifier, ambient);
+    }
+
+    /**
+     * Modern {@code new MobEffectInstance(effect, duration, amplifier, ambient, visible[, showIcon])}; 1.7.10 always shows
+     * particles and the icon.
+     */
+    public static PotionEffect instance(Supplier<? extends Potion> effect, int duration, int amplifier, boolean ambient, boolean visible) {
+        return instance(effect.get(), duration, amplifier, ambient);
+    }
+
+    public static PotionEffect instance(Supplier<? extends Potion> effect, int duration, int amplifier, boolean ambient, boolean visible, boolean showIcon) {
+        return instance(effect.get(), duration, amplifier, ambient);
+    }
+
+    public static PotionEffect instance(Potion effect, int duration, int amplifier, boolean ambient, boolean visible) {
+        return instance(effect, duration, amplifier, ambient);
+    }
+
+    public static PotionEffect instance(Potion effect, int duration, int amplifier, boolean ambient, boolean visible, boolean showIcon) {
+        return instance(effect, duration, amplifier, ambient);
+    }
+
+    public static void remove(EntityLivingBase entity, Potion effect) {
+        entity.removePotionEffect(effect.id);
+    }
+
+    public static PotionEffect get(EntityLivingBase entity, Potion effect) {
+        return entity.getActivePotionEffect(effect);
+    }
+
     public static void add(EntityLivingBase entity, PotionEffect effect) {
         entity.addPotionEffect(effect);
     }

@@ -45,6 +45,45 @@ Conventions:
 | FTB Teams | GTNHLib teams (`compat/gtnhlib`) + vanilla scoreboard teams |
 | OctoLib config (YAML) | `octolib/config` (JSON with `//` comment keys, same POJOs) |
 
+## How a relic is ported (Roller Skate is the reference)
+
+1. Copy the upstream files and run `remap.py` on them: the item (`items/relics/...`), its entities, packets, model
+   and renderer (`client/models/items`, `client/renderer/items`, `client/renderer/entities`).
+2. Build (`compileJava`) and fix what is left by hand. The usual leftovers:
+   * **Data components**: add them to `RelicsDataComponents` with the item (`construct(name, codec)`, same ids as
+     upstream).
+   * **Curios lookups** (`CuriosApi...findCurio(identifier, index)`) become
+     `RelicStackResolver.resolve(player, RelicStackResolver.BAUBLES, index)`.
+   * **`ItemStack.EMPTY` is `null`**: `remap.py` guards `x.getItem() instanceof`; check other calls on stacks.
+   * **Client-trusted packets**: upstream sometimes lets the client send damage or positions; cap them on the
+     server (see `C2SCreateSpark`).
+   * Things 1.7.10 lacks (elytra, swimming pose, block tags...) get the closest behaviour and a `// PORT-TODO:`
+     only when nothing reasonable exists.
+3. Register:
+   * the item in `RelicsItems` (its Curios slot comes from `RelicSlots.curioSlotOf`, filled from upstream's
+     `data/curios/tags/item`);
+   * entities in `RelicsEntities` (append at the end: FML ids follow the order) with `EntityType.Builder.of(Foo::new,
+     Foo.class, MobCategory.MISC)`; `remap.py` adds the `(World)` constructor 1.7.10 needs;
+   * packets in `RelicsPayloads` (append at the end);
+   * model layers, worn renderers, entity renderers and trails in `client/handlers/ClientRenderRegistry`.
+4. Check it in game, on the vanilla body and on a 3D Futura Engine model.
+
+### Building blocks
+
+| Upstream | Here |
+|---|---|
+| `Entity`, `ThrowableProjectile` | `entities/compat/ModernEntity`, `ModernThrowableProjectile` (modern lifecycle: `tick`, `defineSynchedData`, `add/readAdditionalSaveData`, `onHitEntity/Block`, `getOwner`) |
+| `EntityType`, `SynchedEntityData`, `EntityDataSerializers` | `entities/compat` (DataWatcher slots 20-31 per class) |
+| `EntityRenderer`, `NoopRenderer` | `client/compat/entity/EntityRenderer`, `NullRenderer` |
+| `ModelPart`, `CubeListBuilder`, `HumanoidModel`, `RenderType`, `MultiBufferSource` | `client/compat/model` |
+| worn relic layers (`ICurioRenderer`) | `client/layer/WornRelicsLayer` (vanilla body and 3D Futura Engine bones) |
+| `Attributes` | `init/RelicsAttributes` (step height, gravity, jump, attack speed, max absorption, reach are Relics' own) |
+| `LivingIncomingDamageEvent`, `LivingDamageEvent.Pre/Post` | `api/events/living` (fired from `LivingHurtEvent` and the damage mixins) |
+| `level.damageSources()` | `utils/mc/DamageSources` |
+| `BlockState`, `Direction` | `utils/mc/BlockState`, `Direction` |
+| OctoLib trails | `octolib/particle/trail` |
+| camera shakes, chromatic aberration | `dev/shake`, `dev/chromatic_aberration` (the post shader itself is still to be ported) |
+
 ## Kunftig
 
 The generic pieces (codecs, item data components, entity attachments, `Mth`/`Vec3`/`BlockPos`) were proposed to

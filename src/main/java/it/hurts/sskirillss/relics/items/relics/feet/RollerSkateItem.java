@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.items.relics.feet;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.events.utility.EntityBlockSpeedFactorEvent;
@@ -229,7 +230,7 @@ public class RollerSkateItem extends WearableRelicItem {
 
     @Override
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
-        if (stack.getItem() == newStack.getItem())
+        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
             return;
 
         EntityLivingBase entity = slotContext.entity();

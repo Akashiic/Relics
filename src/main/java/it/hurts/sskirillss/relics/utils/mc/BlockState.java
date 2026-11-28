@@ -16,6 +16,38 @@ public final class BlockState {
     private final Block block;
     private final int meta;
 
+    private BlockState(Block block, int meta) {
+        this.world = null;
+        this.x = 0;
+        this.y = 0;
+        this.z = 0;
+        this.block = block;
+        this.meta = meta;
+    }
+
+    /**
+     * A detached state (no position): what an entity keeps or a packet carries. Queries needing the world answer for
+     * the block alone.
+     */
+    public static BlockState of(Block block, int meta) {
+        return new BlockState(block, meta);
+    }
+
+    /**
+     * Modern {@code block.defaultBlockState()}.
+     */
+    public static BlockState defaultOf(Block block) {
+        return new BlockState(block, 0);
+    }
+
+    public int toId() {
+        return Block.getIdFromBlock(block) << 4 | (meta & 15);
+    }
+
+    public static BlockState fromId(int id) {
+        return new BlockState(Block.getBlockById(id >> 4), id & 15);
+    }
+
     private BlockState(World world, int x, int y, int z) {
         this.world = world;
         this.x = x;
@@ -49,7 +81,7 @@ public final class BlockState {
     }
 
     public boolean isAir() {
-        return block.isAir(world, x, y, z);
+        return world == null ? block.getMaterial() == Material.air : block.isAir(world, x, y, z);
     }
 
     public Material getMaterial() {
@@ -69,7 +101,7 @@ public final class BlockState {
     }
 
     public boolean canBeReplaced() {
-        return block.isReplaceable(world, x, y, z);
+        return world == null ? block.getMaterial().isReplaceable() : block.isReplaceable(world, x, y, z);
     }
 
     public boolean isLiquid() {
@@ -85,15 +117,15 @@ public final class BlockState {
     }
 
     public float getDestroySpeed() {
-        return block.getBlockHardness(world, x, y, z);
+        return world == null ? block.blockHardness : block.getBlockHardness(world, x, y, z);
     }
 
     public boolean isCollisionShapeFullBlock() {
-        return block.renderAsNormalBlock() && block.getCollisionBoundingBoxFromPool(world, x, y, z) != null;
+        return block.renderAsNormalBlock() && hasCollision();
     }
 
     public boolean hasCollision() {
-        return block.getCollisionBoundingBoxFromPool(world, x, y, z) != null;
+        return world == null ? block.getMaterial().blocksMovement() : block.getCollisionBoundingBoxFromPool(world, x, y, z) != null;
     }
 
     public boolean isFire() {
@@ -101,7 +133,7 @@ public final class BlockState {
     }
 
     public int getLightEmission() {
-        return block.getLightValue(world, x, y, z);
+        return world == null ? block.getLightValue() : block.getLightValue(world, x, y, z);
     }
 
     @Override

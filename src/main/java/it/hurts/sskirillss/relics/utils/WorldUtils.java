@@ -82,4 +82,26 @@ public class WorldUtils {
 
         return null;
     }
+
+    /**
+     * Modern {@code level.getEntitiesOfClass(type, box[, predicate])}.
+     */
+    @SuppressWarnings("unchecked")
+    public static <T extends net.minecraft.entity.Entity> java.util.List<T> getEntitiesOfClass(World world, Class<T> type, net.minecraft.util.AxisAlignedBB box,
+                                                                                           java.util.function.Predicate<? super T> predicate) {
+        var result = new java.util.ArrayList<T>();
+
+        for (Object object : world.getEntitiesWithinAABB(type, box)) {
+            var entity = (T) object;
+
+            if (predicate == null || predicate.test(entity))
+                result.add(entity);
+        }
+
+        return result;
+    }
+
+    public static <T extends net.minecraft.entity.Entity> java.util.List<T> getEntitiesOfClass(World world, Class<T> type, net.minecraft.util.AxisAlignedBB box) {
+        return getEntitiesOfClass(world, type, box, null);
+    }
 }
