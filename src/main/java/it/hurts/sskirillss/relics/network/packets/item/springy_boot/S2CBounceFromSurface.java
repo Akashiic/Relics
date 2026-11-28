@@ -1,11 +1,12 @@
 package it.hurts.sskirillss.relics.network.packets.item.springy_boot;
 
+import it.hurts.sskirillss.relics.utils.mc.Particles;
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.core.particles.ParticleTypes;
+import it.hurts.sskirillss.relics.particles.VanillaParticleOptions;
 import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
 import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
 import it.hurts.sskirillss.relics.network.CustomPacketPayload;
@@ -55,13 +56,13 @@ public class S2CBounceFromSurface implements CustomPacketPayload {
                 var dx = Math.cos(angle) * radius;
                 var dz = Math.sin(angle) * radius;
 
-                level.addParticle(ParticleTypes.CLOUD, entity.posX, entity.posY, entity.posZ, dx, random.nextFloat() * 0.15F, dz);
+                Particles.add(level, VanillaParticleOptions.CLOUD, entity.posX, entity.boundingBox.minY, entity.posZ, dx, random.nextFloat() * 0.15F, dz);
             }
 
             for (int i = 0; i < 50 * speed; i += 1) {
                 var particleMotion = motion.normalize().scale(random.nextFloat());
 
-                level.addParticle(ParticleTypes.CLOUD, entity.posX + MathUtils.randomFloat(random) * 0.5F, entity.posY, entity.posZ + MathUtils.randomFloat(random) * 0.5F, particleMotion.x(), particleMotion.y(), particleMotion.z());
+                Particles.add(level, VanillaParticleOptions.CLOUD, entity.posX + MathUtils.randomFloat(random) * 0.5F, entity.boundingBox.minY, entity.posZ + MathUtils.randomFloat(random) * 0.5F, particleMotion.x(), particleMotion.y(), particleMotion.z());
             }
         });
     }

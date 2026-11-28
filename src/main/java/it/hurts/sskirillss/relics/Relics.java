@@ -64,6 +64,7 @@ public class Relics {
         MinecraftForge.EVENT_BUS.register(new RelicsEntityData.Events());
         MinecraftForge.EVENT_BUS.register(new RelicsAttributes.Events());
         MinecraftForge.EVENT_BUS.register(new DamageEventHooks.Events());
+        MinecraftForge.EVENT_BUS.register(new it.hurts.sskirillss.relics.utils.KnownMovement.Events());
         FMLCommonHandler.instance().bus().register(new MainThreadExecutor.Events());
 
         NetworkHandler.init();

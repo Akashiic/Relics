@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.items.relics.feet;
 
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -27,13 +29,12 @@ import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import it.hurts.sskirillss.relics.utils.WorldUtils;
 import net.minecraft.world.WorldServer;
-import net.minecraft.sounds.SoundSource;
 import it.hurts.sskirillss.relics.utils.mc.Mth;
-import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
+import it.hurts.sskirillss.relics.utils.mc.ChunkPos;
 import net.minecraft.world.World;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -177,7 +178,7 @@ public class SpringyBootItem extends WearableRelicItem {
             return;
 
         var random = level.rand;
-        var center = entity.blockPosition();
+        var center = BlockPos.of(entity);
         var maxOffset = 4;
 
         for (var i = 0; i < particleCount; i++) {
@@ -186,8 +187,8 @@ public class SpringyBootItem extends WearableRelicItem {
             var x = entity.posX + Math.cos(angle) * distance;
             var z = entity.posZ + Math.sin(angle) * distance;
             var groundY = WorldUtils.findSurfaceY(level, Mth.floor(x), Mth.floor(z), center.getY(), maxOffset);
-            var minAllowedY = Math.max(level.getMinBuildHeight(), center.getY() - maxOffset);
-            var maxAllowedY = Math.min(level.getMaxBuildHeight(), center.getY() + maxOffset);
+            var minAllowedY = Math.max(0, center.getY() - maxOffset);
+            var maxAllowedY = Math.min(level.getHeight(), center.getY() + maxOffset);
 
             if (groundY < minAllowedY || groundY > maxAllowedY)
                 continue;
@@ -229,13 +230,13 @@ public class SpringyBootItem extends WearableRelicItem {
             this.addBounceCooldown(stack, -1);
 
         if (leaped) {
-            if (EntityUtils.isInLiquid(entity) || false || (entity instanceof EntityPlayer player && player.capabilities.flying)) {
+            if (EntityUtils.isInLiquid(entity) || false || (entity instanceof EntityPlayer player && player.capabilities.isFlying)) {
                 this.setLeaped(stack, false);
                 this.setLeaps(stack, 0);
             }
 
             if (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("bounce").getRankModifierData("disappearance").isEnabled() && leaps <= 0)
-                entity.addEffect(new MobEffectInstance(RelicsMobEffects.VANISHING, 5, 0, false, false));
+                entity.addPotionEffect(Effects.instance(RelicsMobEffects.VANISHING, 5, 0, false, false));
         }
     }
 
@@ -278,7 +279,7 @@ public class SpringyBootItem extends WearableRelicItem {
 
                 SpringyBootItem.spawnBounceFog(level, entity, Math.max(1.1D, power * 0.85D), 12 + Mth.ceil(power * 5D));
 
-                level.playSound(null, entity.blockPosition(), RelicsSounds.SPRING_BOING.get(), SoundSource.MASTER, 5F, 0.5F);
+                WorldUtils.playSound(level, BlockPos.of(entity), RelicsSounds.SPRING_BOING.get(), 5F, 0.5F);
             }
         }
 

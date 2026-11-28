@@ -30,6 +30,9 @@ IMPORTS = [
     ('net.minecraft.world.phys.BlockHitResult', 'it.hurts.sskirillss.relics.entities.compat.BlockHitResult'),
     ('net.minecraft.world.phys.HitResult', 'it.hurts.sskirillss.relics.entities.compat.HitResult'),
     ('net.minecraft.world.entity.Entity', 'net.minecraft.entity.Entity'),
+    ('net.minecraft.world.level.ChunkPos', 'it.hurts.sskirillss.relics.utils.mc.ChunkPos'),
+    ('net.minecraft.core.particles.ParticleOptions', 'it.hurts.sskirillss.relics.particles.ParticleOptions'),
+    ('net.minecraft.core.particles.ParticleTypes', 'it.hurts.sskirillss.relics.particles.VanillaParticleOptions'),
     ('net.minecraft.world.effect.MobEffects', 'net.minecraft.potion.Potion'),
     ('net.minecraft.world.effect.MobEffectInstance', 'net.minecraft.potion.PotionEffect'),
     ('net.minecraft.nbt.NbtUtils', 'it.hurts.sskirillss.relics.utils.mc.NbtUtils'),
@@ -148,6 +151,8 @@ PREFIX_IMPORTS = [
 ]
 
 DROP_IMPORTS = [
+    'net.minecraft.sounds.SoundSource',
+    'net.minecraft.core.registries.Registries',
     'net.minecraft.core.registries.BuiltInRegistries',
     'net.minecraft.client.renderer.GameRenderer',
     'com.mojang.blaze3d.platform.GlStateManager',
@@ -246,6 +251,23 @@ VANILLA_POTIONS = {'MOVEMENT_SPEED': 'moveSpeed', 'MOVEMENT_SLOWDOWN': 'moveSlow
                    'NIGHT_VISION': 'nightVision', 'HUNGER': 'hunger', 'WEAKNESS': 'weakness', 'POISON': 'poison', 'WITHER': 'wither',
                    'HEALTH_BOOST': 'field_76434_w', 'ABSORPTION': 'field_76444_x', 'SATURATION': 'field_76443_y'}
 
+# compat classes rules may introduce into a file
+AUTO_IMPORTS = {
+    'BlockPos': 'it.hurts.sskirillss.relics.utils.mc.BlockPos',
+    'Vec3': 'it.hurts.sskirillss.relics.utils.mc.Vec3',
+    'BlockState': 'it.hurts.sskirillss.relics.utils.mc.BlockState',
+    'Direction': 'it.hurts.sskirillss.relics.utils.mc.Direction',
+    'Mth': 'it.hurts.sskirillss.relics.utils.mc.Mth',
+    'DamageSources': 'it.hurts.sskirillss.relics.utils.mc.DamageSources',
+    'Effects': 'it.hurts.sskirillss.relics.utils.mc.Effects',
+    'Particles': 'it.hurts.sskirillss.relics.utils.mc.Particles',
+    'WorldUtils': 'it.hurts.sskirillss.relics.utils.WorldUtils',
+    'EntityUtils': 'it.hurts.sskirillss.relics.utils.EntityUtils',
+    'ItemUtils': 'it.hurts.sskirillss.relics.utils.ItemUtils',
+    'KnownMovement': 'it.hurts.sskirillss.relics.utils.KnownMovement',
+    'UUID': 'java.util.UUID',
+}
+
 # entity API on variables named like entities (player, entity, target...); 'this' is left alone on purpose
 ENTITY_VARS = r'(\b(?:player|entity|target|owner|living|livingEntity|mob|attacker|victim|shooter|projectile|passenger|vehicle|other|wearer|caster|source[A-Z]?\w*Entity|\w+Entity|\w+Player))'
 ENTITY_CODE = [
@@ -256,9 +278,9 @@ ENTITY_CODE = [
     (ENTITY_VARS + r'\.getLookAngle\(\)', r'Vec3.viewVector(\1)'),
     (ENTITY_VARS + r'\.getDeltaMovement\(\)', r'Vec3.deltaMovement(\1)'),
     (ENTITY_VARS + r'\.getX\(\)', r'\1.posX'),
-    (ENTITY_VARS + r'\.getY\(\)', r'\1.posY'),
+    (ENTITY_VARS + r'\.getY\(\)', r'\1.boundingBox.minY'),
     (ENTITY_VARS + r'\.getZ\(\)', r'\1.posZ'),
-    (ENTITY_VARS + r'\.getEyeY\(\)', r'(\1.boundingBox.minY + \1.getEyeHeight())'),
+    (ENTITY_VARS + r'\.getEyeY\(\)', r'Vec3.eyePosition(\1).y'),
     (ENTITY_VARS + r'\.getBbHeight\(\)', r'\1.height'),
     (ENTITY_VARS + r'\.getBbWidth\(\)', r'\1.width'),
     (ENTITY_VARS + r'\.isAlive\(\)', r'\1.isEntityAlive()'),
@@ -284,6 +306,11 @@ ENTITY_CODE = [
     (r'\.getEntity\(([^()]*\([^()]*\)[^()]*)\)', r'.getEntityByID(\1)'),
     (r'\bnew ByteBuf\((\w+)\)', r'\1'),
     (r'\.addFreshEntity\(', '.spawnEntityInWorld('),
+    (r'\bParticleTypes\.', 'VanillaParticleOptions.'),
+    (r'\b((?:this\.)?(?:\w+\.)?(?:level|world|clientLevel|worldObj|serverLevel))\.addParticle\(', r'Particles.add(\1, '),
+    (r'\b((?:this\.)?(?:\w+\.)?(?:level|world|worldObj|serverLevel))\.sendParticles\(', r'Particles.send(\1, '),
+    (r'\b((?:this\.)?(?:\w+\.)?(?:level|world|worldObj|serverLevel))\.playSound\(\s*null\s*,\s*([^,]+(?:\([^()]*\))?)\s*,\s*([^,]+(?:\([^()]*\))?)\s*,\s*SoundSource\.\w+\s*,', r'WorldUtils.playSound(\1, \2, \3,'),
+    (r'\b((?:this\.)?(?:\w+\.)?(?:level|world|worldObj|serverLevel))\.playSound\(\s*null\s*,\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*([^,]+(?:\([^()]*\))?)\s*,\s*SoundSource\.\w+\s*,', r'WorldUtils.playSound(\1, \2, \3, \4, \5,'),
     # world randomness is a field in 1.7.10 (before the generic getRandom -> getRNG rule's result is used)
     (r'\b(level|world|serverLevel|clientLevel)\.getRNG\(\)', r'\1.rand'),
     (r'\b(level|world|serverLevel|clientLevel)\.random\b', r'\1.rand'),
@@ -302,6 +329,14 @@ ENTITY_CODE = [
     (r'\bMobEffects\.([A-Z][A-Z0-9_]*)\b', lambda m: 'Potion.' + VANILLA_POTIONS[m.group(1)] if m.group(1) in VANILLA_POTIONS else 'RelicsMobEffects.' + m.group(1)),
     (r'\.getStringUUID\(\)', '.getUniqueID().toString()'),
     (r'\.noPhysics\b', '.noClip'),
+    (r'\.capabilities\.flying\b', '.capabilities.isFlying'),
+    (r'\.capabilities\.mayfly\b', '.capabilities.allowFlying'),
+    (r'\.capabilities\.instabuild\b', '.capabilities.isCreativeMode'),
+    (r'\.capabilities\.invulnerable\b', '.capabilities.disableDamage'),
+    (r'\.onUpdateAbilities\(\)', '.sendPlayerAbilities()'),
+    (ENTITY_VARS + r'\.blockPosition\(\)', r'BlockPos.of(\1)'),
+    (r'\b(\w+)\.getMinBuildHeight\(\)', '0'),
+    (r'\b(\w+)\.getMaxBuildHeight\(\)', r'\1.getHeight()'),
     # ItemStack.EMPTY is null in 1.7.10: guard comparisons and type checks on stacks
     (r'(?<![\w.])(\w+)\.getItem\(\)(?=\s*[=!]=)', r'ItemUtils.item(\1)'),
     (r'([=!]=\s*)(\w+)\.getItem\(\)', r'\1ItemUtils.item(\2)'),
@@ -319,7 +354,7 @@ ENTITY_CODE = [
     (ENTITY_VARS + r'\.getRemainingFireTicks\(\)', r'EntityUtils.getFireTicks(\1)'),
     (ENTITY_VARS + r'\.setRemainingFireTicks\(', r'EntityUtils.setFireTicks(\1, '),
     (ENTITY_VARS + r'\.igniteForSeconds\(', r'\1.setFire((int) '),
-    (ENTITY_VARS + r'\.getKnownMovement\(\)', r'Vec3.deltaMovement(\1)'),
+    (ENTITY_VARS + r'\.getKnownMovement\(\)', r'KnownMovement.of(\1)'),
     # NBT
     (r'\.putFloat\(', '.setFloat('),
     (r'\.putDouble\(', '.setDouble('),
@@ -402,12 +437,14 @@ def remap_event_entities(body: str) -> str:
 def add_world_constructor(src: str) -> str:
     """1.7.10 creates entities through a public (World) constructor; add one calling the modern (EntityType, World) one."""
     m = re.search(r'public class (\w+)\s+extends\s+(?:ModernEntity|ModernThrowableProjectile|ModernProjectile)\b', src)
+    if not m and re.search(r'^package it\.hurts\.sskirillss\.relics\.entities\b', src, flags=re.M):
+        m = re.search(r'public class (\w+Entity)\s+extends\s+\w+Entity\b', src)
     if not m:
         return src
     cls = m.group(1)
     if re.search(r'public ' + cls + r'\(\s*World \w+\s*\)', src):
         return src
-    ctor = re.search(r'(\n(\s*)public ' + cls + r'\(\s*EntityType<[^>]*>\s+\w+\s*,\s*World\s+\w+\s*\)\s*\{)', src)
+    ctor = re.search(r'(\n(\s*)public ' + cls + r'\(\s*EntityType<[^>]*>\s+\w+\s*,\s*(?:World|Level)\s+\w+\s*\)\s*\{)', src)
     if not ctor:
         return src
     holder = re.sub(r'Entity$', '', cls)
@@ -465,6 +502,14 @@ def remap(src: str) -> str:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.DamageSources;', src, count=1, flags=re.M)
     if 'BlockState.of(' in body and 'import it.hurts.sskirillss.relics.utils.mc.BlockState;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.BlockState;', src, count=1, flags=re.M)
+    if 'Particles.' in body and 'import it.hurts.sskirillss.relics.utils.mc.Particles;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.Particles;', src, count=1, flags=re.M)
+    for name, fqcn in AUTO_IMPORTS.items():
+        if re.search(r'(?<![\w.])' + name + r'\b(?=\.|\s*\(|\s+\w)', body) and not re.search(r'^import [\w.]*\.' + name + ';', src, flags=re.M) \
+                and not re.search(r'^package ' + re.escape(fqcn.rsplit('.', 1)[0]) + ';', src, flags=re.M):
+            src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport ' + fqcn + ';', src, count=1, flags=re.M)
+    if 'KnownMovement.of(' in body and 'import it.hurts.sskirillss.relics.utils.KnownMovement;' not in src:
+        src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.KnownMovement;', src, count=1, flags=re.M)
     if 'Effects.' in body and 'import it.hurts.sskirillss.relics.utils.mc.Effects;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.Effects;', src, count=1, flags=re.M)
     if 'Potion.' in body and 'import net.minecraft.potion.Potion;' not in src:

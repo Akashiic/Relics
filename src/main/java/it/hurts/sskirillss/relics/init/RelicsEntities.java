@@ -3,6 +3,8 @@ package it.hurts.sskirillss.relics.init;
 import cpw.mods.fml.common.registry.EntityRegistry;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.entities.RollerSparkEntity;
+import it.hurts.sskirillss.relics.entities.ShockwaveBlockEntity;
+import it.hurts.sskirillss.relics.entities.SpringyBootShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
 import it.hurts.sskirillss.relics.entities.compat.MobCategory;
 import net.minecraft.entity.Entity;
@@ -20,6 +22,15 @@ public class RelicsEntities {
     public static final EntityHolder<RollerSparkEntity> ROLLER_SPARK = register("roller_spark",
             EntityType.Builder.of(RollerSparkEntity::new, RollerSparkEntity.class, MobCategory.MISC)
                     .sized(0.15F, 0.15F));
+
+    public static final EntityHolder<ShockwaveBlockEntity> SHOCKWAVE_BLOCK = register("shockwave_block",
+            EntityType.Builder.of(ShockwaveBlockEntity::new, ShockwaveBlockEntity.class, MobCategory.MISC)
+                    .sized(1F, 1F));
+
+    // 1.7.10 registers entities by class, so upstream's subclasses of SHOCKWAVE_BLOCK get their own entries.
+    public static final EntityHolder<SpringyBootShockwaveBlockEntity> SPRINGY_BOOT_SHOCKWAVE_BLOCK = register("springy_boot_shockwave_block",
+            EntityType.Builder.of(SpringyBootShockwaveBlockEntity::new, SpringyBootShockwaveBlockEntity.class, MobCategory.MISC)
+                    .sized(1F, 1F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));

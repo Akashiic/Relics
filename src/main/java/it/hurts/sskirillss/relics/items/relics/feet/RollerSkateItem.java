@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.items.relics.feet;
 
+import it.hurts.sskirillss.relics.utils.KnownMovement;
 import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import it.hurts.sskirillss.relics.Relics;
@@ -160,7 +161,7 @@ public class RollerSkateItem extends WearableRelicItem {
             if (duration < this.getMaxDuration())
                 this.addDuration(stack, 1);
 
-            var movement = Vec3.deltaMovement(entity).multiply(1, 0, 1).length();
+            var movement = KnownMovement.of(entity).multiply(1, 0, 1).length();
 
             if (movement > 0F) {
                 this.getRelicData(entity, stack).getLevelingData().addExperience("skating", "skating", 1D / 20D);

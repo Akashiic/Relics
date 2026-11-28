@@ -19,6 +19,10 @@ public class RelicsDataComponents {
     // Per-relic components are added with their items.
     public static final DataComponentType<Integer> ROLLER_SKATE_DURATION = construct("roller_skate/duration", Codec.INT);
 
+    public static final DataComponentType<Integer> SPRINGY_BOOT_BOUNCE_COOLDOWN = construct("springy_boot/bounce_cooldown", Codec.INT);
+    public static final DataComponentType<Boolean> SPRINGY_BOOT_LEAPED = construct("springy_boot/leaped", Codec.BOOL);
+    public static final DataComponentType<Integer> SPRINGY_BOOT_LEAPS = construct("springy_boot/leaps", Codec.INT);
+
     public static <T> DataComponentType<T> construct(String name, Codec<T> codec) {
         var type = new DataComponentType<>(name, codec);
 

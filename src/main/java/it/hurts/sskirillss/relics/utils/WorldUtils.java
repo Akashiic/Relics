@@ -104,4 +104,20 @@ public class WorldUtils {
     public static <T extends net.minecraft.entity.Entity> java.util.List<T> getEntitiesOfClass(World world, Class<T> type, net.minecraft.util.AxisAlignedBB box) {
         return getEntitiesOfClass(world, type, box, null);
     }
+
+    /**
+     * Modern {@code level.playSound(null, pos, sound, source, volume, pitch)}: heard by everyone nearby (1.7.10 has no
+     * sound categories).
+     */
+    public static void playSound(World world, BlockPos pos, it.hurts.sskirillss.relics.utils.mc.SoundEvent sound, float volume, float pitch) {
+        sound.play(world, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, volume, pitch);
+    }
+
+    public static void playSound(World world, it.hurts.sskirillss.relics.utils.mc.Vec3 pos, it.hurts.sskirillss.relics.utils.mc.SoundEvent sound, float volume, float pitch) {
+        sound.play(world, pos.x, pos.y, pos.z, volume, pitch);
+    }
+
+    public static void playSound(World world, double x, double y, double z, it.hurts.sskirillss.relics.utils.mc.SoundEvent sound, float volume, float pitch) {
+        sound.play(world, x, y, z, volume, pitch);
+    }
 }

@@ -1,6 +1,8 @@
 package it.hurts.sskirillss.relics.entities;
 
 import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
 import it.hurts.sskirillss.relics.utils.mc.DamageSources;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
@@ -9,14 +11,13 @@ import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Getter;
 import lombok.Setter;
 import it.hurts.sskirillss.relics.utils.mc.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NbtUtils;
+import it.hurts.sskirillss.relics.utils.mc.NbtUtils;
 import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
 import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
 import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.entity.Entity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
 import net.minecraft.entity.EntityLivingBase;
@@ -24,7 +25,7 @@ import it.hurts.sskirillss.relics.entities.compat.MoverType;
 import it.hurts.sskirillss.relics.entities.compat.ModernProjectile;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.init.Blocks;
 import it.hurts.sskirillss.relics.utils.mc.BlockState;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
 
@@ -113,7 +114,7 @@ public class ShockwaveBlockEntity extends ModernProjectile {
 
         var owner = this.getOwner();
 
-        for (var entity : level.getEntitiesOfClass(Entity.class, this.getBoundingBox(), entity -> !(entity instanceof ShockwaveBlockEntity) && (owner == null || !owner.getUniqueID().toString().equals(entity.getUniqueID().toString())))) {
+        for (var entity : WorldUtils.getEntitiesOfClass(level, Entity.class, this.getBoundingBox(), entity -> !(entity instanceof ShockwaveBlockEntity) && (owner == null || !owner.getUniqueID().toString().equals(entity.getUniqueID().toString())))) {
             var motion = Vec3.position(entity).add(0F, 1F, 0F).subtract(center).normalize().scale(this.getKnockback());
 
             if (entity instanceof EntityLivingBase livingEntity) {
@@ -131,7 +132,7 @@ public class ShockwaveBlockEntity extends ModernProjectile {
                     var stun = this.getStun();
 
                     if (stun > 0)
-                        TargetingUtils.addHarmfulEffect(livingEntity, new MobEffectInstance(RelicsMobEffects.STUN, stun, 0, false, false), livingOwner, this.getStack(), "bounce");
+                        TargetingUtils.addHarmfulEffect(livingEntity, Effects.instance(RelicsMobEffects.STUN, stun, 0, false, false), livingOwner, this.getStack(), "bounce");
                 }
             } else {
                 Vec3.setDeltaMovement(entity, motion);
@@ -141,7 +142,7 @@ public class ShockwaveBlockEntity extends ModernProjectile {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(BLOCK_STATE, Blocks.AIR.defaultBlockState());
+        builder.define(BLOCK_STATE, BlockState.defaultOf(Blocks.air));
         builder.define(CENTER, BlockPos.ZERO);
         builder.define(DAMAGE, 0F);
         builder.define(STUN, 0);
@@ -152,7 +153,7 @@ public class ShockwaveBlockEntity extends ModernProjectile {
     protected void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setBlockState(NbtUtils.readBlockState(this.getCommandSenderWorld().holderLookup(Registries.BLOCK), tag.getCompoundTag("block_state")));
+        this.setBlockState(NbtUtils.readBlockState(tag.getCompoundTag("block_state")));
         this.setCenter(NbtUtils.readBlockPos(tag, "center").orElse(BlockPos.ZERO));
         this.setDamage(tag.getFloat("damage"));
         this.setStun(tag.getInteger("stun"));
@@ -163,7 +164,7 @@ public class ShockwaveBlockEntity extends ModernProjectile {
     protected void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
-        tag.setTag("block_state", NbtUtils.writeBlockState(BlockState.of(this, )));
+        tag.setTag("block_state", NbtUtils.writeBlockState(this.getBlockState()));
         tag.setTag("center", NbtUtils.writeBlockPos(this.getCenter()));
         tag.setFloat("damage", this.getDamage());
         tag.setInteger("stun", this.getStun());

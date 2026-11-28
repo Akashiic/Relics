@@ -109,6 +109,15 @@ public final class NetworkHandler {
             world.getEntityTracker().func_151248_b(entity, encode(message));
     }
 
+    /**
+     * Modern {@code sendToPlayersTrackingChunk}: everyone close enough to see the chunk.
+     */
+    public static <MSG extends CustomPacketPayload> void sendToClientsTrackingChunk(MSG message, net.minecraft.world.WorldServer world, it.hurts.sskirillss.relics.utils.mc.ChunkPos chunk) {
+        int range = net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().getViewDistance() * 16 + 16;
+
+        sendToAllAround(message, world.provider.dimensionId, chunk.getMiddleBlockX(), 128D, chunk.getMiddleBlockZ(), Math.max(range, 64));
+    }
+
     public static <MSG extends CustomPacketPayload> void sendToAllAround(MSG message, int dimension, double x, double y, double z, double range) {
         channel.sendToAllAround(encode(message), new NetworkRegistry.TargetPoint(dimension, x, y, z, range));
     }

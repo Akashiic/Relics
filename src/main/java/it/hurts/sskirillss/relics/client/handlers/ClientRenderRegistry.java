@@ -6,9 +6,13 @@ import it.hurts.sskirillss.relics.client.compat.entity.NullRenderer;
 import it.hurts.sskirillss.relics.client.compat.model.ModelLayers;
 import it.hurts.sskirillss.relics.client.models.items.ChefHatModel;
 import it.hurts.sskirillss.relics.client.models.items.RollerSkateModel;
+import it.hurts.sskirillss.relics.client.models.items.SpringyBootModel;
+import it.hurts.sskirillss.relics.client.renderer.entities.ShockwaveBlockRenderer;
+import it.hurts.sskirillss.relics.client.renderer.items.SpringyBootRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.ChefHatRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.RollerSkateRenderer;
 import it.hurts.sskirillss.relics.entities.RollerSparkEntity;
+import it.hurts.sskirillss.relics.entities.SpringyBootShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.init.RelicsEntities;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.init.RelicsRelicRenderers;
@@ -26,15 +30,20 @@ public final class ClientRenderRegistry {
     public static void registerLayers() {
         ModelLayers.register(ChefHatModel.LAYER, ChefHatModel::constructLayerDefinition);
         ModelLayers.register(RollerSkateModel.LAYER, RollerSkateModel::constructLayerDefinition);
+        ModelLayers.register(SpringyBootModel.LAYER, SpringyBootModel::constructLayerDefinition);
     }
 
     public static void registerRelicRenderers() {
         RelicsRelicRenderers.register(RelicsItems.CHEF_HAT.get(), ChefHatRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.ROLLER_SKATE.get(), RollerSkateRenderer::new);
+        RelicsRelicRenderers.register(RelicsItems.SPRINGY_BOOT.get(), SpringyBootRenderer::new);
     }
 
     public static void registerEntityRenderers() {
         entity(RelicsEntities.ROLLER_SPARK, NullRenderer::new);
+        entity(RelicsEntities.SHOCKWAVE_BLOCK, ShockwaveBlockRenderer::new);
+        // Same renderer as its upstream entity type (a subclass of ShockwaveBlockEntity).
+        RenderingRegistry.registerEntityRenderingHandler(SpringyBootShockwaveBlockEntity.class, new ShockwaveBlockRenderer(EntityRendererProvider.Context.INSTANCE));
     }
 
     public static void registerTrails() {
