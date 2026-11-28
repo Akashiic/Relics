@@ -62,6 +62,51 @@ public interface Codec<A> {
         }
     };
 
+    /**
+     * A compound tag as it is (modern {@code CompoundTag.CODEC}); decoded as a copy.
+     */
+    Codec<net.minecraft.nbt.NBTTagCompound> COMPOUND_TAG = new Codec<>() {
+        @Override
+        public NBTBase encode(net.minecraft.nbt.NBTTagCompound value) {
+            return value.copy();
+        }
+
+        @Override
+        public net.minecraft.nbt.NBTTagCompound decode(NBTBase tag) {
+            if (tag instanceof net.minecraft.nbt.NBTTagCompound compound)
+                return (net.minecraft.nbt.NBTTagCompound) compound.copy();
+
+            throw new CodecException("Expected compound, got " + tag);
+        }
+    };
+
+    /**
+     * A UUID as four ints, like modern {@code UUIDUtil.CODEC}.
+     */
+    Codec<java.util.UUID> UUID = new Codec<>() {
+        @Override
+        public NBTBase encode(java.util.UUID value) {
+            long most = value.getMostSignificantBits();
+            long least = value.getLeastSignificantBits();
+
+            return new net.minecraft.nbt.NBTTagIntArray(new int[]{(int) (most >> 32), (int) most, (int) (least >> 32), (int) least});
+        }
+
+        @Override
+        public java.util.UUID decode(NBTBase tag) {
+            if (tag instanceof net.minecraft.nbt.NBTTagIntArray array && array.func_150302_c().length == 4) {
+                int[] ints = array.func_150302_c();
+
+                return new java.util.UUID((long) ints[0] << 32 | ints[1] & 0xFFFFFFFFL, (long) ints[2] << 32 | ints[3] & 0xFFFFFFFFL);
+            }
+
+            if (tag instanceof NBTTagString string)
+                return java.util.UUID.fromString(string.func_150285_a_());
+
+            throw new CodecException("Expected UUID, got " + tag);
+        }
+    };
+
     private static <T> Codec<T> primitive(String name, Function<T, NBTBase> encoder, Function<NBTBase.NBTPrimitive, T> decoder) {
         return new Codec<>() {
             @Override

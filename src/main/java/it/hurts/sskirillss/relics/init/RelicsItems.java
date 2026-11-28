@@ -7,6 +7,9 @@ import it.hurts.sskirillss.relics.items.RawMeatballItem;
 import it.hurts.sskirillss.relics.items.relics.head.ChefHatItem;
 import it.hurts.sskirillss.relics.items.relics.feet.RollerSkateItem;
 import it.hurts.sskirillss.relics.items.relics.feet.SpringyBootItem;
+import it.hurts.sskirillss.relics.items.relics.charm.ExperienceDisperserItem;
+import it.hurts.sskirillss.relics.items.PetBoneItem;
+import it.hurts.sskirillss.relics.items.relics.belt.HuntingBeltItem;
 import net.minecraft.item.Item;
 
 import javax.annotation.Nullable;
@@ -28,6 +31,9 @@ public class RelicsItems {
     public static final ItemHolder<ChefHatItem> CHEF_HAT = register("chef_hat", ChefHatItem::new);
     public static final ItemHolder<RollerSkateItem> ROLLER_SKATE = register("roller_skate", RollerSkateItem::new);
     public static final ItemHolder<SpringyBootItem> SPRINGY_BOOT = register("springy_boot", SpringyBootItem::new);
+    public static final ItemHolder<ExperienceDisperserItem> EXPERIENCE_DISPERSER = register("experience_disperser", ExperienceDisperserItem::new);
+    public static final ItemHolder<PetBoneItem> PET_BONE = register("pet_bone", PetBoneItem::new);
+    public static final ItemHolder<HuntingBeltItem> HUNTING_BELT = register("hunting_belt", HuntingBeltItem::new);
 
     // PORT-TODO: remaining upstream items, in upstream order:
     // relic_experience_bottle, golden_tooth, pet_bone,

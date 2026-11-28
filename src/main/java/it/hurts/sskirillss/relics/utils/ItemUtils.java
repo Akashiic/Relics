@@ -62,4 +62,11 @@ public final class ItemUtils {
         if (stack != null)
             stack.stackSize += amount;
     }
+
+    /**
+     * Modern {@code ItemStack.isSameItem}: same item (and metadata, which modern items no longer have).
+     */
+    public static boolean isSameItem(@Nullable ItemStack first, @Nullable ItemStack second) {
+        return first != null && second != null && first.getItem() == second.getItem() && first.getItemDamage() == second.getItemDamage();
+    }
 }

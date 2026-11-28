@@ -30,6 +30,14 @@ IMPORTS = [
     ('net.minecraft.world.phys.BlockHitResult', 'it.hurts.sskirillss.relics.entities.compat.BlockHitResult'),
     ('net.minecraft.world.phys.HitResult', 'it.hurts.sskirillss.relics.entities.compat.HitResult'),
     ('net.minecraft.world.entity.Entity', 'net.minecraft.entity.Entity'),
+    ('net.neoforged.neoforge.event.entity.living.LivingDropsEvent', 'net.minecraftforge.event.entity.living.LivingDropsEvent'),
+    ('net.minecraft.world.entity.OwnableEntity', 'net.minecraft.entity.IEntityOwnable'),
+    ('net.minecraft.world.InteractionResultHolder', 'it.hurts.sskirillss.relics.items.compat.InteractionResultHolder'),
+    ('net.minecraft.world.InteractionResult', 'it.hurts.sskirillss.relics.items.compat.InteractionResult'),
+    ('net.minecraft.world.InteractionHand', 'it.hurts.sskirillss.relics.items.compat.InteractionHand'),
+    ('net.minecraft.world.item.Rarity', 'it.hurts.sskirillss.relics.items.compat.Rarity'),
+    ('top.theillusivec4.curios.api.CuriosApi', 'it.hurts.sskirillss.relics.utils.curios.CuriosApi'),
+    ('net.neoforged.neoforge.event.entity.player.PlayerXpEvent', 'net.minecraftforge.event.entity.player.PlayerPickupXpEvent'),
     ('net.minecraft.world.level.ChunkPos', 'it.hurts.sskirillss.relics.utils.mc.ChunkPos'),
     ('net.minecraft.core.particles.ParticleOptions', 'it.hurts.sskirillss.relics.particles.ParticleOptions'),
     ('net.minecraft.core.particles.ParticleTypes', 'it.hurts.sskirillss.relics.particles.VanillaParticleOptions'),
@@ -151,6 +159,8 @@ PREFIX_IMPORTS = [
 ]
 
 DROP_IMPORTS = [
+    'net.minecraft.Util',
+    'net.minecraft.core.UUIDUtil',
     'net.minecraft.sounds.SoundSource',
     'net.minecraft.core.registries.Registries',
     'net.minecraft.core.registries.BuiltInRegistries',
@@ -266,10 +276,13 @@ AUTO_IMPORTS = {
     'ItemUtils': 'it.hurts.sskirillss.relics.utils.ItemUtils',
     'KnownMovement': 'it.hurts.sskirillss.relics.utils.KnownMovement',
     'UUID': 'java.util.UUID',
+    'EntityList': 'net.minecraft.entity.EntityList',
+    'Codec': 'it.hurts.sskirillss.relics.misc.codec.Codec',
+    'RelicsAttributes': 'it.hurts.sskirillss.relics.init.RelicsAttributes',
 }
 
 # entity API on variables named like entities (player, entity, target...); 'this' is left alone on purpose
-ENTITY_VARS = r'(\b(?:player|entity|target|owner|living|livingEntity|mob|attacker|victim|shooter|projectile|passenger|vehicle|other|wearer|caster|source[A-Z]?\w*Entity|\w+Entity|\w+Player))'
+ENTITY_VARS = r'(\b(?:player|entity|target|owner|living|livingEntity|pet|animal|horse|wolf|tamable|mob|attacker|victim|shooter|projectile|passenger|vehicle|other|wearer|caster|source[A-Z]?\w*Entity|\w+Entity|\w+Player))'
 ENTITY_CODE = [
     (ENTITY_VARS + r'\.getId\(\)', r'\1.getEntityId()'),
     (ENTITY_VARS + r'\.getUUID\(\)', r'\1.getUniqueID()'),
@@ -306,6 +319,40 @@ ENTITY_CODE = [
     (r'\.getEntity\(([^()]*\([^()]*\)[^()]*)\)', r'.getEntityByID(\1)'),
     (r'\bnew ByteBuf\((\w+)\)', r'\1'),
     (r'\.addFreshEntity\(', '.spawnEntityInWorld('),
+    (r'\bPlayerXpEvent\.PickupXp\b', 'PlayerPickupXpEvent'),
+    (ENTITY_VARS + r'\.getPersistentData\(\)', r'EntityUtils.persistentData(\1)'),
+    (ENTITY_VARS + r'\.distanceToSqr\((\w+)\)', r'\1.getDistanceSqToEntity(\2)'),
+    (ENTITY_VARS + r'\.distanceToSqr\(', r'\1.getDistanceSq('),
+    (ENTITY_VARS + r'\.distanceTo\((\w+)\)', r'\1.getDistanceToEntity(\2)'),
+    (r'\b((?:this|\w+))\.getBoundingBox\(\)', r'\1.boundingBox'),
+    (r'\.inflate\(([^(),]+)\)', r'.expand(\1, \1, \1)'),
+    (r'\.inflate\(', '.expand('),
+    (r'\.deflate\(([^(),]+)\)', r'.contract(\1, \1, \1)'),
+    (r'(EntityUtils\.persistentData\(\w+\))\.remove\(', r'\1.removeTag('),
+    (ENTITY_VARS + r'\.getAttribute\(', r'RelicsAttributes.instance(\1, '),
+    (ENTITY_VARS + r'\.getAttributeValue\(([^()]+)\)', r'RelicsAttributes.instance(\1, \2).getAttributeValue()'),
+    (ENTITY_VARS + r'\.getAttributeBaseValue\(([^()]+)\)', r'RelicsAttributes.instance(\1, \2).getBaseValue()'),
+    (ENTITY_VARS + r'\.spawnAtLocation\(', r'EntityUtils.spawnAtLocation(\1, '),
+    (r'\)\.getUUID\(\)', ').getUniqueID()'),
+    (r'\bNBTTagCompound\.CODEC\b', 'Codec.COMPOUND_TAG'),
+    (r'\bUUIDUtil\.CODEC\b', 'Codec.UUID'),
+    (r'\bUtil\.NIL_UUID\b', 'new UUID(0L, 0L)'),
+    (r'\.getItemInHand\(\w+\)', '.getHeldItem()'),
+    (r'\binventoryTick\(', 'onUpdate('),
+    (r'\bOwnableEntity\b', 'IEntityOwnable'),
+    (r'\.saveWithoutId\(', '.writeToNBT('),
+    (r'\b(tag|data|nbt|compound)\.remove\(', r'\1.removeTag('),
+    (r'\bevent\.getDrops\(\)', 'event.drops'),
+    (ENTITY_VARS + r'\.load\(', r'\1.readFromNBT('),
+    (ENTITY_VARS + r'\.moveTo\(', r'\1.setLocationAndAngles('),
+    (r'BuiltInRegistries\.ENTITY_TYPE\.getKey\((\w+)\.getType\(\)\)\.toString\(\)', r'EntityList.getEntityString(\1)'),
+    (r'\bItemStack\.isSameItemSameComponents\(', 'ItemStack.areItemStacksEqual('),
+    (r'\bItemStack\.isSameItem\(', 'ItemUtils.isSameItem('),
+    (r'\bItemStack\.matches\(', 'ItemStack.areItemStacksEqual('),
+    (r'\bevent\.getOrb\(\)', 'event.orb'),
+    (r'\b(orb|experienceOrb|xpOrb)\.getValue\(\)', r'\1.xpValue'),
+    (r'\b(orb|experienceOrb|xpOrb)\.value\b', r'\1.xpValue'),
+    (r'(\w+)\.getHandSlots\(\)', r'EntityUtils.getHandSlots(\1)'),
     (r'\bParticleTypes\.', 'VanillaParticleOptions.'),
     (r'\b((?:this\.)?(?:\w+\.)?(?:level|world|clientLevel|worldObj|serverLevel))\.addParticle\(', r'Particles.add(\1, '),
     (r'\b((?:this\.)?(?:\w+\.)?(?:level|world|worldObj|serverLevel))\.sendParticles\(', r'Particles.send(\1, '),
@@ -315,8 +362,8 @@ ENTITY_CODE = [
     (r'\b(level|world|serverLevel|clientLevel)\.getRNG\(\)', r'\1.rand'),
     (r'\b(level|world|serverLevel|clientLevel)\.random\b', r'\1.rand'),
     (r'(?:\w+(?:\(\))?\.)+damageSources\(\)\.', 'DamageSources.'),
-    (r'(\w+)\.getBlockState\((?!\))', r'BlockState.of(\1, '),
-    (r'(\w+)\.getEntitiesOfClass\(', r'WorldUtils.getEntitiesOfClass(\1, '),
+    (r'((?:\w+\.)*\w+)\.getBlockState\((?!\))', r'BlockState.of(\1, '),
+    (r'((?:\w+\.)*\w+)\.getEntitiesOfClass\(', r'WorldUtils.getEntitiesOfClass(\1, '),
     (r'NbtUtils\.readBlockState\([^,]*holderLookup\([^)]*\),\s*', 'NbtUtils.readBlockState('),
     (r'\bnew MobEffectInstance\(', 'Effects.instance('),
     (ENTITY_VARS + r'\.addEffect\(', r'\1.addPotionEffect('),
@@ -392,14 +439,15 @@ ENTITY_CODE = [
 
 
 # Forge 1.7.10 events keep the entity in a public field; upstream calls getEntity()
-LIVING_EVENTS = {'LivingDeathEvent', 'LivingFallEvent', 'LivingHealEvent', 'LivingHurtEvent', 'LivingAttackEvent',
+LIVING_EVENTS = {'LivingDeathEvent', 'LivingDropsEvent', 'LivingFallEvent', 'LivingHealEvent', 'LivingHurtEvent', 'LivingAttackEvent',
                  'LivingEvent.LivingJumpEvent', 'LivingJumpEvent', 'LivingEvent.LivingUpdateEvent', 'LivingUpdateEvent',
                  'LivingDropsEvent', 'LivingSetAttackTargetEvent', 'LivingEntityUseItemEvent.Finish', 'LivingExperienceDropEvent',
                  'EntityTickEvent.Post', 'EntityTickEvent.Pre', 'PlayerUseItemEvent.Finish', 'PlayerUseItemEvent.Start'}
-PLAYER_EVENTS = {'AttackEntityEvent', 'PlayerEvent.BreakSpeed', 'PlayerInteractEvent.RightClickItem', 'PlayerInteractEvent.RightClickBlock',
+PLAYER_EVENTS = {'AttackEntityEvent', 'PlayerPickupXpEvent', 'PlayerEvent.BreakSpeed', 'PlayerInteractEvent.RightClickItem', 'PlayerInteractEvent.RightClickBlock',
                  'PlayerInteractEvent', 'PlayerXpEvent.PickupXp', 'ItemEntityPickupEvent.Post', 'EntityItemPickupEvent', 'ItemTossEvent',
                  'PlayerEvent.Clone', 'PlayerEvent.HarvestCheck', 'PlayerDropsEvent', 'ArrowLooseEvent', 'ArrowNockEvent', 'BonemealEvent',
                  'EntityInteractEvent', 'FillBucketEvent', 'PlayerFlyableFallEvent', 'PlayerSleepInBedEvent', 'UseHoeEvent'}
+SOURCE_EVENTS = {'LivingDeathEvent', 'LivingDropsEvent', 'LivingHurtEvent', 'LivingAttackEvent'}
 ENTITY_EVENTS = {'EntityJoinWorldEvent', 'EntityJoinLevelEvent', 'EntityEvent.EntityConstructing', 'EntityStruckByLightningEvent'}
 
 
@@ -427,6 +475,9 @@ def remap_event_entities(body: str) -> str:
             field = None
         if field:
             method = re.sub(r'\b' + re.escape(name) + r'\.get(?:Entity|Player)\(\)', name + '.' + field, method)
+        if etype in SOURCE_EVENTS:
+            method = re.sub(r'\b' + re.escape(name) + r'\.getSource\(\)', name + '.source', method)
+            method = re.sub(r'\b' + re.escape(name) + r'\.getAmount\(\)', name + '.ammount', method)
         out.append(body[pos:start])
         out.append(method)
         pos = i
@@ -488,7 +539,7 @@ def remap(src: str) -> str:
     for cls, imp in (('Window.get()', 'it.hurts.sskirillss.relics.client.compat.Window'), ('Font.get()', 'it.hurts.sskirillss.relics.client.compat.Font'), ('SoundManager.get()', 'it.hurts.sskirillss.relics.client.compat.SoundManager')):
         if cls in src and f'import {imp};' not in src and 'package it.hurts.sskirillss.relics.client.compat;' not in src:
             src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport ' + imp + ';', src, count=1, flags=re.M)
-    if ('EntityUtils.giveExperiencePoints(' in src or 'EntityUtils.isInLiquid(' in src or 'EntityUtils.getFireTicks(' in src or 'EntityUtils.setFireTicks(' in src) and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
+    if ('EntityUtils.' in body or 'EntityUtils.isInLiquid(' in src or 'EntityUtils.getFireTicks(' in src or 'EntityUtils.setFireTicks(' in src) and 'import it.hurts.sskirillss.relics.utils.EntityUtils;' not in src and 'package it.hurts.sskirillss.relics.utils;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.EntityUtils;', src, count=1, flags=re.M)
     if re.search(r'\bVec3\.(position|eyePosition|viewVector|deltaMovement|setDeltaMovement|addDeltaMovement)\(', body) and 'import it.hurts.sskirillss.relics.utils.mc.Vec3;' not in src:
         src = re.sub(r'^(package [^;]+;\n)', r'\1\nimport it.hurts.sskirillss.relics.utils.mc.Vec3;', src, count=1, flags=re.M)

@@ -421,4 +421,48 @@ public class EntityUtils {
     public static void setFireTicks(net.minecraft.entity.Entity entity, int ticks) {
         entity.fire = ticks;
     }
+
+    /**
+     * Every stack worn in Baubles (modern Curios {@code getEquippedCurios()}), without empty slots.
+     */
+    public static List<ItemStack> getWornStacks(EntityLivingBase entity) {
+        var result = new java.util.ArrayList<ItemStack>();
+
+        if (entity instanceof EntityPlayer player) {
+            var inventory = baubles.api.BaublesApi.getBaubles(player);
+
+            if (inventory != null)
+                for (int i = 0; i < inventory.getSizeInventory(); i++) {
+                    var stack = inventory.getStackInSlot(i);
+
+                    if (stack != null)
+                        result.add(stack);
+                }
+        }
+
+        return result;
+    }
+
+    /**
+     * Modern {@code getHandSlots()}: 1.7.10 has one held item.
+     */
+    public static List<ItemStack> getHandSlots(EntityLivingBase entity) {
+        var held = entity.getHeldItem();
+
+        return held == null ? java.util.Collections.emptyList() : java.util.Collections.singletonList(held);
+    }
+
+    /**
+     * Modern {@code getPersistentData()}: Forge 1.7.10 keeps it as the entity's custom NBT.
+     */
+    public static net.minecraft.nbt.NBTTagCompound persistentData(net.minecraft.entity.Entity entity) {
+        return entity.getEntityData();
+    }
+
+    /**
+     * Modern {@code spawnAtLocation(stack)}: drops the stack where the entity stands.
+     */
+    public static net.minecraft.entity.item.EntityItem spawnAtLocation(net.minecraft.entity.Entity entity, ItemStack stack) {
+        return stack == null ? null : entity.entityDropItem(stack, 0F);
+    }
 }
