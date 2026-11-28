@@ -7,6 +7,7 @@ import it.hurts.sskirillss.relics.entities.ReflectiveOrbEntity;
 import it.hurts.sskirillss.relics.entities.GoldenToothEntity;
 import it.hurts.sskirillss.relics.entities.ElectricSparkEntity;
 import it.hurts.sskirillss.relics.entities.ChainedElectricityEntity;
+import it.hurts.sskirillss.relics.entities.SelfSacrificeProjectileEntity;
 import it.hurts.sskirillss.relics.entities.ShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.SpringyBootShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
@@ -51,6 +52,10 @@ public class RelicsEntities {
     public static final EntityHolder<ChainedElectricityEntity> KINETIC_ELECTRICITY = register("kinetic_electricity",
             EntityType.Builder.of(ChainedElectricityEntity::new, ChainedElectricityEntity.class, MobCategory.MISC)
                     .sized(0.4F, 0.4F));
+
+    public static final EntityHolder<SelfSacrificeProjectileEntity> SELF_SACRIFICE_PROJECTILE = register("self_sacrifice_projectile",
+            EntityType.Builder.of(SelfSacrificeProjectileEntity::new, SelfSacrificeProjectileEntity.class, MobCategory.MISC)
+                    .sized(0.35F, 0.35F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));

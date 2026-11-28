@@ -181,12 +181,13 @@ CODE = [
     (r'\.xCloak\b', '.field_71094_bP'), (r'\.yCloak\b', '.field_71095_bQ'), (r'\.zCloak\b', '.field_71085_bR'),
     (r'\.yBodyRotO\b', '.prevRenderYawOffset'), (r'\.yBodyRot\b', '.renderYawOffset'),
     (r'\.getAttackAnim\(', '.getSwingProgress('),
-    (r'(\b(?!this\b)[a-z]\w*)\.isInLiquid\(\)', r'EntityUtils.isInLiquid(\1)'),
-    (r'(\b(?!this\b)[a-z]\w*)\.getEyePosition\(\)', r'Vec3.eyePosition(\1)'),
-    (r'(\b(?!this\b)[a-z]\w*)\.getDeltaMovement\(\)', r'Vec3.deltaMovement(\1)'),
+    (r'(\b\w+)\.is\((\w+)\)', r'(\1 == \2)'),
+    (r'((?<![.\w])(?!this\b)[a-z]\w*)\.isInLiquid\(\)', r'EntityUtils.isInLiquid(\1)'),
+    (r'((?<![.\w])(?!this\b)[a-z]\w*)\.getEyePosition\(\)', r'Vec3.eyePosition(\1)'),
+    (r'((?<![.\w])(?!this\b)[a-z]\w*)\.getDeltaMovement\(\)', r'Vec3.deltaMovement(\1)'),
     (r'\bthis\.random\.', 'this.rand.'),
     (r'(\b\w+)\.isDeadOrDying\(\)', r'(\1.getHealth() <= 0F)'),
-    (r'(\b(?!this\b)[a-z]\w*)\.position\(\)', r'Vec3.position(\1)'),
+    (r'((?<![.\w])(?!this\b)[a-z]\w*)\.position\(\)', r'Vec3.position(\1)'),
     (r'event\.setDistance\(([^;]*)\);', r'event.distance = (float) (\1);'),
     (r'\.xOld\b', '.lastTickPosX'), (r'\.yOld\b', '.lastTickPosY'), (r'\.zOld\b', '.lastTickPosZ'),
     (r'\.getDirectEntity\(\)', '.getSourceOfDamage()'),
@@ -313,7 +314,7 @@ AUTO_IMPORTS = {
 }
 
 # entity API on variables named like entities (player, entity, target...); 'this' is left alone on purpose
-ENTITY_VARS = r'(\b(?:player|entity|target|owner|living|livingEntity|pet|animal|horse|wolf|tamable|mob|attacker|victim|shooter|projectile|passenger|vehicle|other|wearer|caster|source[A-Z]?\w*Entity|\w+Entity|\w+Player))'
+ENTITY_VARS = r'((?<![.\w])(?:player|entity|target|owner|living|livingEntity|pet|animal|horse|wolf|tamable|mob|attacker|victim|shooter|projectile|passenger|vehicle|other|wearer|caster|source[A-Z]?\w*Entity|\w+Entity|\w+Player))'
 ENTITY_CODE = [
     (ENTITY_VARS + r'\.getId\(\)', r'\1.getEntityId()'),
     (ENTITY_VARS + r'\.getUUID\(\)', r'\1.getUniqueID()'),

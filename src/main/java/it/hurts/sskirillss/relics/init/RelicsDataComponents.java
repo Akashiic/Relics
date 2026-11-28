@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.items.PetBoneItem;
+import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
 import it.hurts.sskirillss.relics.items.relics.feet.CutGlassBootItem;
 import it.hurts.sskirillss.relics.api.relics.RelicComponent;
 import it.hurts.sskirillss.relics.misc.codec.Codec;
@@ -45,6 +46,8 @@ public class RelicsDataComponents {
     public static final DataComponentType<Integer> JELLYFISH_NECKLACE_COOLDOWN = construct("jellyfish_necklace/cooldown", Codec.INT);
     public static final DataComponentType<Integer> JELLYFISH_NECKLACE_DURATION = construct("jellyfish_necklace/duration", Codec.INT);
     public static final DataComponentType<Integer> JELLYFISH_NECKLACE_RINGS = construct("jellyfish_necklace/rings", Codec.INT);
+
+    public static final DataComponentType<List<SphereOfSelfSacrifice.HealingStack>> SPHERE_OF_SELF_SACRIFICE_STACKS = construct("sphere_of_self_sacrifice/stacks", Codec.list(SphereOfSelfSacrifice.HealingStack.CODEC));
 
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 

@@ -12,6 +12,7 @@ import it.hurts.sskirillss.relics.items.relics.necklace.ReflectiveNecklaceItem;
 import it.hurts.sskirillss.relics.items.relics.head.PiglinMaskItem;
 import it.hurts.sskirillss.relics.items.GoldenToothItem;
 import it.hurts.sskirillss.relics.items.relics.ChorusStaffItem;
+import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
 import it.hurts.sskirillss.relics.items.relics.necklace.JellyfishNecklaceItem;
 import it.hurts.sskirillss.relics.items.relics.belt.KineticBeltItem;
 import it.hurts.sskirillss.relics.items.relics.charm.ExperienceDisperserItem;
@@ -39,6 +40,7 @@ public class RelicsItems {
     public static final ItemHolder<RollerSkateItem> ROLLER_SKATE = register("roller_skate", RollerSkateItem::new);
     public static final ItemHolder<JellyfishNecklaceItem> JELLYFISH_NECKLACE = register("jellyfish_necklace", JellyfishNecklaceItem::new);
     public static final ItemHolder<KineticBeltItem> KINETIC_BELT = register("kinetic_belt", KineticBeltItem::new);
+    public static final ItemHolder<SphereOfSelfSacrifice> SPHERE_OF_SELF_SACRIFICE = register("sphere_of_self_sacrifice", SphereOfSelfSacrifice::new);
     public static final ItemHolder<ChorusStaffItem> CHORUS_STAFF = register("chorus_staff", ChorusStaffItem::new);
     public static final ItemHolder<GoldenToothItem> GOLDEN_TOOTH = register("golden_tooth", GoldenToothItem::new);
     public static final ItemHolder<PiglinMaskItem> PIGLIN_MASK = register("piglin_mask", PiglinMaskItem::new);
