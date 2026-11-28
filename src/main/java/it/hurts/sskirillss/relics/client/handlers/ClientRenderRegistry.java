@@ -18,6 +18,8 @@ import it.hurts.sskirillss.relics.entities.LeavesBlockEntity;
 import it.hurts.sskirillss.relics.client.renderer.entities.LeavesBlockRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.LeafyMantleRenderer;
 import it.hurts.sskirillss.relics.client.models.items.LeafyMantleModel;
+import it.hurts.sskirillss.relics.client.models.items.GhostlyMantleModel;
+import it.hurts.sskirillss.relics.client.renderer.items.GhostlyMantleRenderer;
 import it.hurts.sskirillss.relics.client.renderer.entities.GoldenToothRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.PiglinMaskRenderer;
 import it.hurts.sskirillss.relics.client.models.items.PiglinMaskModel;
@@ -56,6 +58,7 @@ public final class ClientRenderRegistry {
         ModelLayers.register(JellyfishNecklaceModel.LAYER, JellyfishNecklaceModel::constructLayerDefinition);
         ModelLayers.register(KineticBeltModel.LAYER, KineticBeltModel::constructLayerDefinition);
         ModelLayers.register(LeafyMantleModel.LAYER, LeafyMantleModel::constructLayerDefinition);
+        ModelLayers.register(GhostlyMantleModel.LAYER, GhostlyMantleModel::constructLayerDefinition);
     }
 
     public static void registerRelicRenderers() {
@@ -68,6 +71,7 @@ public final class ClientRenderRegistry {
         RelicsRelicRenderers.register(RelicsItems.JELLYFISH_NECKLACE.get(), JellyfishNecklaceRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.KINETIC_BELT.get(), KineticBeltRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.LEAFY_MANTLE.get(), LeafyMantleRenderer::new);
+        RelicsRelicRenderers.register(RelicsItems.GHOSTLY_MANTLE.get(), GhostlyMantleRenderer::new);
     }
 
     public static void registerEntityRenderers() {
@@ -79,6 +83,7 @@ public final class ClientRenderRegistry {
         entity(RelicsEntities.KINETIC_ELECTRICITY, NullRenderer::new);
         entity(RelicsEntities.SELF_SACRIFICE_PROJECTILE, NullRenderer::new);
         entity(RelicsEntities.LEAVES_BLOCK, LeavesBlockRenderer::new);
+        entity(RelicsEntities.GHOSTLY_FOG, NullRenderer::new);
         // Same renderer as its upstream entity type (a subclass of ShockwaveBlockEntity).
         RenderingRegistry.registerEntityRenderingHandler(SpringyBootShockwaveBlockEntity.class, new ShockwaveBlockRenderer(EntityRendererProvider.Context.INSTANCE));
     }

@@ -13,6 +13,7 @@ import it.hurts.sskirillss.relics.items.relics.head.PiglinMaskItem;
 import it.hurts.sskirillss.relics.items.GoldenToothItem;
 import it.hurts.sskirillss.relics.items.relics.ChorusStaffItem;
 import it.hurts.sskirillss.relics.items.relics.back.LeafyMantleItem;
+import it.hurts.sskirillss.relics.items.relics.back.GhostlyMantleItem;
 import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
 import it.hurts.sskirillss.relics.items.relics.necklace.JellyfishNecklaceItem;
 import it.hurts.sskirillss.relics.items.relics.belt.KineticBeltItem;
@@ -42,6 +43,7 @@ public class RelicsItems {
     public static final ItemHolder<JellyfishNecklaceItem> JELLYFISH_NECKLACE = register("jellyfish_necklace", JellyfishNecklaceItem::new);
     public static final ItemHolder<KineticBeltItem> KINETIC_BELT = register("kinetic_belt", KineticBeltItem::new);
     public static final ItemHolder<SphereOfSelfSacrifice> SPHERE_OF_SELF_SACRIFICE = register("sphere_of_self_sacrifice", SphereOfSelfSacrifice::new);
+    public static final ItemHolder<GhostlyMantleItem> GHOSTLY_MANTLE = register("ghostly_mantle", GhostlyMantleItem::new);
     public static final ItemHolder<LeafyMantleItem> LEAFY_MANTLE = register("leafy_mantle", LeafyMantleItem::new);
     public static final ItemHolder<ChorusStaffItem> CHORUS_STAFF = register("chorus_staff", ChorusStaffItem::new);
     public static final ItemHolder<GoldenToothItem> GOLDEN_TOOTH = register("golden_tooth", GoldenToothItem::new);

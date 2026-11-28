@@ -13,6 +13,12 @@ import java.util.Random;
 public final class Vec3 {
     public static final Vec3 ZERO = new Vec3(0D, 0D, 0D);
 
+    /**
+     * Modern {@code Vec3.CODEC}: a list of three doubles.
+     */
+    public static final it.hurts.sskirillss.relics.misc.codec.Codec<Vec3> CODEC = it.hurts.sskirillss.relics.misc.codec.Codec.DOUBLE.listOf()
+            .xmap(list -> list.size() < 3 ? ZERO : new Vec3(list.get(0), list.get(1), list.get(2)), vec -> java.util.Arrays.asList(vec.x, vec.y, vec.z));
+
     public final double x;
     public final double y;
     public final double z;

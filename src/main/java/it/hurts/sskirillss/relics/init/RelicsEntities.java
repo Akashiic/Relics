@@ -9,6 +9,7 @@ import it.hurts.sskirillss.relics.entities.ElectricSparkEntity;
 import it.hurts.sskirillss.relics.entities.ChainedElectricityEntity;
 import it.hurts.sskirillss.relics.entities.SelfSacrificeProjectileEntity;
 import it.hurts.sskirillss.relics.entities.LeavesBlockEntity;
+import it.hurts.sskirillss.relics.entities.GhostlyFogEntity;
 import it.hurts.sskirillss.relics.entities.ShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.SpringyBootShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
@@ -61,6 +62,10 @@ public class RelicsEntities {
     public static final EntityHolder<LeavesBlockEntity> LEAVES_BLOCK = register("leaves_block",
             EntityType.Builder.of(LeavesBlockEntity::new, LeavesBlockEntity.class, MobCategory.MISC)
                     .sized(0.75F, 0.75F));
+
+    public static final EntityHolder<GhostlyFogEntity> GHOSTLY_FOG = register("ghostly_fog",
+            EntityType.Builder.of(GhostlyFogEntity::new, GhostlyFogEntity.class, MobCategory.MISC)
+                    .sized(0.35F, 0.35F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));

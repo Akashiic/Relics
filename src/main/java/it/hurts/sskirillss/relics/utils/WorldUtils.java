@@ -120,4 +120,12 @@ public class WorldUtils {
     public static void playSound(World world, double x, double y, double z, it.hurts.sskirillss.relics.utils.mc.SoundEvent sound, float volume, float pitch) {
         sound.play(world, x, y, z, volume, pitch);
     }
+
+    /**
+     * Modern {@code level.players()}.
+     */
+    @SuppressWarnings("unchecked")
+    public static java.util.List<net.minecraft.entity.player.EntityPlayer> players(World world) {
+        return (java.util.List<net.minecraft.entity.player.EntityPlayer>) world.playerEntities;
+    }
 }

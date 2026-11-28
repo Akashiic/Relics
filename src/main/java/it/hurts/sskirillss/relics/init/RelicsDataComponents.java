@@ -2,6 +2,8 @@ package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.items.PetBoneItem;
 import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
+import it.hurts.sskirillss.relics.items.relics.back.GhostlyMantleItem;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import it.hurts.sskirillss.relics.items.relics.feet.CutGlassBootItem;
 import it.hurts.sskirillss.relics.api.relics.RelicComponent;
 import it.hurts.sskirillss.relics.misc.codec.Codec;
@@ -52,6 +54,11 @@ public class RelicsDataComponents {
     public static final DataComponentType<Integer> LEAFY_MANTLE_PROGRESS = construct("leafy_mantle/progress", Codec.INT);
     public static final DataComponentType<Boolean> LEAFY_MANTLE_HIDING = construct("leafy_mantle/hiding", Codec.BOOL);
     public static final DataComponentType<Integer> LEAFY_MANTLE_INVISIBILITY_COOLDOWN = construct("leafy_mantle/invisibility_cooldown", Codec.INT);
+
+    public static final DataComponentType<Vec3> GHOSTLY_MANTLE_LAST_FOG_POS = construct("ghostly_mantle/last_fog_pos", Vec3.CODEC);
+    public static final DataComponentType<Map<String, GhostlyMantleItem.GazeChargeData>> GHOSTLY_MANTLE_GAZE_CHARGES = construct("ghostly_mantle/gaze_charges", Codec.unboundedMap(Codec.STRING, GhostlyMantleItem.GazeChargeData.CODEC));
+    public static final DataComponentType<Integer> GHOSTLY_MANTLE_ESCAPE_COOLDOWN = construct("ghostly_mantle/escape_cooldown", Codec.INT);
+    public static final DataComponentType<Map<String, Double>> GHOSTLY_MANTLE_REPRISAL_MARKS = construct("ghostly_mantle/reprisal_marks", Codec.unboundedMap(Codec.STRING, Codec.DOUBLE));
 
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 
