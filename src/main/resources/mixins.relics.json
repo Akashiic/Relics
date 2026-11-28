@@ -15,11 +15,13 @@
     "common.EntityLivingBaseKineticMixin",
     "common.BlockLeavesCollisionMixin",
     "common.EntityAIMateLustMixin",
-    "common.EnchantmentHelperGreedMixin"
+    "common.EnchantmentHelperGreedMixin",
+    "common.BlockGlitchCollisionMixin"
   ],
   "client": [
     "client.MovementInputFromOptionsMixin",
-    "client.EntityRendererShakeMixin"
+    "client.EntityRendererShakeMixin",
+    "client.EntityPlayerSPPhaseMixin"
   ],
   "server": [],
   "injectors": {

@@ -22,6 +22,9 @@ import it.hurts.sskirillss.relics.client.models.items.GhostlyMantleModel;
 import it.hurts.sskirillss.relics.client.renderer.items.GhostlyMantleRenderer;
 import it.hurts.sskirillss.relics.client.renderer.items.MidnightMantleRenderer;
 import it.hurts.sskirillss.relics.client.models.items.MidnightMantleModel;
+import it.hurts.sskirillss.relics.client.models.items.GlitchyMantleModel;
+import it.hurts.sskirillss.relics.client.renderer.items.GlitchyMantleRenderer;
+import it.hurts.sskirillss.relics.client.renderer.entities.GlitchyIllusionRenderer;
 import it.hurts.sskirillss.relics.client.renderer.entities.FallingStarRenderer;
 import it.hurts.sskirillss.relics.client.renderer.entities.ConstellationStarRenderer;
 import it.hurts.sskirillss.relics.entities.FallingStarShockwaveBlockEntity;
@@ -66,6 +69,7 @@ public final class ClientRenderRegistry {
         ModelLayers.register(LeafyMantleModel.LAYER, LeafyMantleModel::constructLayerDefinition);
         ModelLayers.register(GhostlyMantleModel.LAYER, GhostlyMantleModel::constructLayerDefinition);
         ModelLayers.register(MidnightMantleModel.LAYER, MidnightMantleModel::constructLayerDefinition);
+        ModelLayers.register(GlitchyMantleModel.LAYER, GlitchyMantleModel::constructLayerDefinition);
     }
 
     public static void registerRelicRenderers() {
@@ -80,6 +84,7 @@ public final class ClientRenderRegistry {
         RelicsRelicRenderers.register(RelicsItems.LEAFY_MANTLE.get(), LeafyMantleRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.GHOSTLY_MANTLE.get(), GhostlyMantleRenderer::new);
         RelicsRelicRenderers.register(RelicsItems.MIDNIGHT_MANTLE.get(), MidnightMantleRenderer::new);
+        RelicsRelicRenderers.register(RelicsItems.GLITCHY_MANTLE.get(), GlitchyMantleRenderer::new);
     }
 
     public static void registerEntityRenderers() {
@@ -92,6 +97,7 @@ public final class ClientRenderRegistry {
         entity(RelicsEntities.SELF_SACRIFICE_PROJECTILE, NullRenderer::new);
         entity(RelicsEntities.LEAVES_BLOCK, LeavesBlockRenderer::new);
         entity(RelicsEntities.GHOSTLY_FOG, NullRenderer::new);
+        entity(RelicsEntities.GLITCHY_ILLUSION, GlitchyIllusionRenderer::new);
         entity(RelicsEntities.FALLING_STAR, FallingStarRenderer::new);
         entity(RelicsEntities.CONSTELLATION_STAR, ConstellationStarRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(FallingStarShockwaveBlockEntity.class, new ShockwaveBlockRenderer(EntityRendererProvider.Context.INSTANCE));

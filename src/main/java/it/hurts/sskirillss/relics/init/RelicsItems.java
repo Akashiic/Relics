@@ -18,6 +18,7 @@ import it.hurts.sskirillss.relics.items.relics.ShieldOfRetaliationItem;
 import it.hurts.sskirillss.relics.items.relics.ClotOfTimeItem;
 import it.hurts.sskirillss.relics.items.relics.back.LeafyMantleItem;
 import it.hurts.sskirillss.relics.items.relics.back.GhostlyMantleItem;
+import it.hurts.sskirillss.relics.items.relics.back.GlitchyMantleItem;
 import it.hurts.sskirillss.relics.items.relics.back.MidnightMantleItem;
 import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
 import it.hurts.sskirillss.relics.items.relics.necklace.JellyfishNecklaceItem;
@@ -49,6 +50,7 @@ public class RelicsItems {
     public static final ItemHolder<KineticBeltItem> KINETIC_BELT = register("kinetic_belt", KineticBeltItem::new);
     public static final ItemHolder<SphereOfSelfSacrifice> SPHERE_OF_SELF_SACRIFICE = register("sphere_of_self_sacrifice", SphereOfSelfSacrifice::new);
     public static final ItemHolder<MidnightMantleItem> MIDNIGHT_MANTLE = register("midnight_mantle", MidnightMantleItem::new);
+    public static final ItemHolder<GlitchyMantleItem> GLITCHY_MANTLE = register("glitchy_mantle", GlitchyMantleItem::new);
     public static final ItemHolder<GhostlyMantleItem> GHOSTLY_MANTLE = register("ghostly_mantle", GhostlyMantleItem::new);
     public static final ItemHolder<LeafyMantleItem> LEAFY_MANTLE = register("leafy_mantle", LeafyMantleItem::new);
     public static final ItemHolder<ClotOfTimeItem> CLOT_OF_TIME = register("clot_of_time", ClotOfTimeItem::new);

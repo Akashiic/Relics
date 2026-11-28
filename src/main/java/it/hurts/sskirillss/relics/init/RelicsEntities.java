@@ -10,6 +10,7 @@ import it.hurts.sskirillss.relics.entities.ChainedElectricityEntity;
 import it.hurts.sskirillss.relics.entities.SelfSacrificeProjectileEntity;
 import it.hurts.sskirillss.relics.entities.LeavesBlockEntity;
 import it.hurts.sskirillss.relics.entities.GhostlyFogEntity;
+import it.hurts.sskirillss.relics.entities.GlitchyIllusionEntity;
 import it.hurts.sskirillss.relics.entities.FallingStarShockwaveBlockEntity;
 import it.hurts.sskirillss.relics.entities.relic.midnight_mantle.FallingStarEntity;
 import it.hurts.sskirillss.relics.entities.relic.midnight_mantle.ConstellationStarEntity;
@@ -82,6 +83,10 @@ public class RelicsEntities {
     public static final EntityHolder<FallingStarShockwaveBlockEntity> FALLING_STAR_SHOCKWAVE_BLOCK = register("falling_star_shockwave_block",
             EntityType.Builder.of(FallingStarShockwaveBlockEntity::new, FallingStarShockwaveBlockEntity.class, MobCategory.MISC)
                     .sized(1F, 1F));
+
+    public static final EntityHolder<GlitchyIllusionEntity> GLITCHY_ILLUSION = register("glitchy_illusion",
+            EntityType.Builder.of(GlitchyIllusionEntity::new, GlitchyIllusionEntity.class, MobCategory.MISC)
+                    .sized(0.6F, 1.8F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));

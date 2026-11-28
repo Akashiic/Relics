@@ -89,6 +89,15 @@ public class RelicsDataComponents {
     public static final DataComponentType<List<RiderFluteItem.HorseSlotData>> RIDER_FLUTE_SLOTS = construct("rider_flute/slots", Codec.list(RiderFluteItem.HorseSlotData.CODEC));
     public static final DataComponentType<Integer> RIDER_FLUTE_SELECTED_SLOT_INDEX = construct("rider_flute/selected_slot_index", Codec.INT);
 
+    public static final DataComponentType<Integer> GLITCHY_MANTLE_STAND_TICKS = construct("glitchy_mantle/stand_ticks", Codec.INT);
+    public static final DataComponentType<Boolean> GLITCHY_MANTLE_FORCED_FALL = construct("glitchy_mantle/forced_fall", Codec.BOOL);
+    public static final DataComponentType<Double> GLITCHY_MANTLE_FORCED_FALL_START_Y = construct("glitchy_mantle/forced_fall_start_y", Codec.DOUBLE);
+    public static final DataComponentType<Integer> GLITCHY_MANTLE_PHASE_TICKS = construct("glitchy_mantle/phase_ticks", Codec.INT);
+    public static final DataComponentType<Long> GLITCHY_MANTLE_LAST_AIR_TICK = construct("glitchy_mantle/last_air_tick", Codec.LONG);
+    public static final DataComponentType<Long> GLITCHY_MANTLE_LAST_PHASE_TICK = construct("glitchy_mantle/last_phase_tick", Codec.LONG);
+    public static final DataComponentType<Vec3> GLITCHY_MANTLE_LAST_SAFE_POS = construct("glitchy_mantle/last_safe_pos", Vec3.CODEC);
+    public static final DataComponentType<Integer> GLITCHY_MANTLE_ILLUSION_COOLDOWN = construct("glitchy_mantle/illusion_cooldown", Codec.INT);
+
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 
     public static <T> DataComponentType<T> construct(String name, Codec<T> codec) {
