@@ -32,6 +32,9 @@ public class RelicsDataComponents {
     public static final DataComponentType<Integer> PIGLIN_MASK_STACKS = construct("piglin_mask/stacks", Codec.INT);
     public static final DataComponentType<Integer> PIGLIN_MASK_DURATION = construct("piglin_mask/duration", Codec.INT);
 
+    public static final DataComponentType<Integer> CHORUS_STAFF_CHARGE = construct("chorus_staff/charge", Codec.INT);
+    public static final DataComponentType<Boolean> CHORUS_STAFF_SAFE_FALL = construct("chorus_staff/safe_fall", Codec.BOOL);
+
     public static final DataComponentType<PetBoneItem.PetBoneData> PET_BONE_DATA = construct("pet_bone/data", PetBoneItem.PetBoneData.CODEC);
 
     public static <T> DataComponentType<T> construct(String name, Codec<T> codec) {
