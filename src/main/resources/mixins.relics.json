@@ -30,7 +30,8 @@
     "client.EntityClientPlayerMPDropMixin",
     "client.EntityRendererPostMixin",
     "client.RenderGlobalSkyMixin",
-    "client.NetHandlerPlayClientEffectMixin"
+    "client.NetHandlerPlayClientEffectMixin",
+    "client.RendererLivingEntityMixin"
   ],
   "server": [],
   "injectors": {

@@ -20,6 +20,11 @@ public abstract class EntityRendererPostMixin {
         PostEffects.render(PostEffect.Stage.LEVEL, partialTicks);
     }
 
+    @Inject(method = "renderWorld", at = @At("HEAD"))
+    private void relics$beginGlitchMask(float partialTicks, long finishTimeNano, CallbackInfo ci) {
+        it.hurts.sskirillss.relics.client.post_effects.misc.EntityGlitchMask.beginFrame();
+    }
+
     @Inject(method = "updateCameraAndRender", at = @At("TAIL"))
     private void relics$renderScreenPostEffects(float partialTicks, CallbackInfo ci) {
         PostEffects.render(PostEffect.Stage.SCREEN, partialTicks);

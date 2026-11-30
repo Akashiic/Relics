@@ -38,6 +38,7 @@ public final class PostEffects {
         register(new ChromaticAberrationPostEffect());
         register(new SevenDeadlySinsPostEffect());
         register(new GlitchPostEffect());
+        register(new EntityGlitchPostEffect());
     }
 
     private static GlslProgram program(PostEffect effect) {
@@ -121,6 +122,7 @@ public final class PostEffects {
         quad(main);
 
         GlslProgram.release();
+        effect.cleanup();
 
         // The blit: swap -> frame.
         main.bindFramebuffer(true);

@@ -28,4 +28,8 @@ public abstract class PostEffect {
     /** Sets the effect's own uniforms; {@code DiffuseSampler} and {@code ScreenSize} are set by the caller. */
     public void construct(GlslProgram program, float partialTicks) {
     }
+
+    /** Undoes what {@link #construct} bound beyond the frame (extra texture units). */
+    public void cleanup() {
+    }
 }
