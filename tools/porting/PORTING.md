@@ -137,6 +137,10 @@ Astral Satchel verified in game on 2026-11-30: research, entering (void sweep), 
 sphere, motes), dropping items into it (thrown, counted, merged into the aimed entry), the aimed entry's tooltip,
 flying to an entry and taking it back, pushing it (it bounces off the sphere) and leaving with the void sweep.
 
+Midnight Mantle sky seen in game on 2026-11-30: worn at night, the coloured star layers replace the vanilla stars and
+a research constellation is drawn. Effects active at login reach the client after the effect id sync (seen with
+Glitch; before the fix DragonAPI crashed on an unknown id).
+
 Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
 (`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
 movement input event is fired at the start of `EntityPlayerSP#updateEntityActionState`: the Aether swaps the input object
@@ -148,9 +152,7 @@ Pending (in this order):
    box size) and of the chromatic aberration and Seven Deadly Sins post effects. The Glitch post effect was seen in
    game on 2026-11-30 (over the HUD, as upstream's screen stage). The entity glitch, which needs a mask of the
    glitched mobs drawn with the frame's depth, is not ported.
-2. In-game check of the Midnight Mantle sky (ported 2026-11-30; under a mod that replaces the vanilla sky it is not
-   drawn).
-3. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
+2. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
