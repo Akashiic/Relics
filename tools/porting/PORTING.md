@@ -141,6 +141,10 @@ Midnight Mantle sky seen in game on 2026-11-30: worn at night, the coloured star
 a research constellation is drawn. Effects active at login reach the client after the effect id sync (seen with
 Glitch; before the fix DragonAPI crashed on an unknown id).
 
+Seen in game on 2026-11-30 as well: the relic experience bottle (thrown, its orbs gave a worn Midnight Mantle 9.75
+experience, a quarter shared as upstream), and the entity glitch (a glitched cow behind grass: the RGB split only on
+the cow, the grass in front untouched; the mask is drawn in most frames).
+
 Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
 (`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
 movement input event is fired at the start of `EntityPlayerSP#updateEntityActionState`: the Aether swaps the input object
@@ -148,10 +152,8 @@ in TEOF and another mod rewrites the input read in `onLivingUpdate` (a hook ther
 
 Pending (in this order):
 
-1. In-game check of the relic experience bottle (ported 2026-11-30; dispensers throw it, the orb keeps one bounding
-   box size) and of the chromatic aberration and Seven Deadly Sins post effects. The Glitch post effect was seen in
-   game on 2026-11-30 (over the HUD, as upstream's screen stage). The entity glitch, which needs a mask of the
-   glitched mobs drawn with the frame's depth, is not ported.
+1. In-game check of the chromatic aberration and Seven Deadly Sins post effects (same pipeline as the Glitch one,
+   which was seen) and of Tremor's shaking.
 2. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
