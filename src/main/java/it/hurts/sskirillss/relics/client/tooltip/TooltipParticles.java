@@ -135,6 +135,16 @@ public final class TooltipParticles {
         GL11.glEnable(GL11.GL_ALPHA_TEST);
     }
 
+    /**
+     * The frame image's size, read from the file (asking OpenGL for the bound texture's size gave wrong values in
+     * TEOF); {0, 0} when it cannot be read.
+     */
+    static int[] frameSize(ResourceLocation frame) {
+        var image = FRAMES.computeIfAbsent(frame, TooltipParticles::loadFrame).orElse(null);
+
+        return image == null ? new int[]{0, 0} : new int[]{image.getWidth(), image.getHeight()};
+    }
+
     static void clearFrameCache() {
         FRAMES.clear();
     }

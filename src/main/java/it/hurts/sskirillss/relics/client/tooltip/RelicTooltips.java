@@ -141,6 +141,14 @@ public final class RelicTooltips {
 
     public static String gradientMarkup(String name, List<OctoColor> colors) {
         var plain = EnumChatFormatting.getTextWithoutFormattingCodes(name);
+        var suffix = "";
+        var advanced = plain.lastIndexOf(" (#");
+
+        // Advanced tooltips append " (#id/meta)": that part stays plain.
+        if (advanced > 0 && plain.endsWith(")")) {
+            suffix = EnumChatFormatting.GRAY + plain.substring(advanced);
+            plain = plain.substring(0, advanced);
+        }
         var builder = new StringBuilder("<gradient");
 
         for (var color : colors)
@@ -149,7 +157,7 @@ public final class RelicTooltips {
         if (colors.size() == 1)
             builder.append(String.format(":#%06X", colors.get(0).getARGB() & 0xFFFFFF));
 
-        return builder.append('>').append(plain).append("</gradient>").toString();
+        return builder.append('>').append(plain).append("</gradient>").append(suffix).toString();
     }
 
     public static int gradientColor(List<OctoColor> colors, float t) {
@@ -237,7 +245,8 @@ public final class RelicTooltips {
         for (var i = 0; i < lines.size(); i++) {
             var line = lines.get(i);
 
-            if (i == 0 && nameColors != null)
+            // With RGB text the first line already carries the gradient (RelicNameGradient).
+            if (i == 0 && nameColors != null && !hasRgbText())
                 drawGradientString(font, line, nameColors, x, lineY);
             else
                 font.drawStringWithShadow(line, x, lineY, -1);
@@ -283,11 +292,7 @@ public final class RelicTooltips {
     // The frame.
 
     private static int[] textureSize(ResourceLocation texture) {
-        return TEXTURE_SIZES.computeIfAbsent(texture, location -> {
-            MC.getTextureManager().bindTexture(location);
-
-            return new int[]{GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH), GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT)};
-        });
+        return TEXTURE_SIZES.computeIfAbsent(texture, TooltipParticles::frameSize);
     }
 
     public static void clearCaches() {
