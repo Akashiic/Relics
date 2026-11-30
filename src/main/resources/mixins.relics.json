@@ -16,7 +16,9 @@
     "common.BlockLeavesCollisionMixin",
     "common.EntityAIMateLustMixin",
     "common.EnchantmentHelperGreedMixin",
-    "common.BlockGlitchCollisionMixin"
+    "common.BlockGlitchCollisionMixin",
+    "common.WeightedRandomChestContentMixin",
+    "common.ChestGenHooksCategoryMixin"
   ],
   "client": [
     "client.MovementInputFromOptionsMixin",

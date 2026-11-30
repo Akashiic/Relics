@@ -39,7 +39,6 @@ public class RelicConfigData implements OctoConfig {
     public void onLoadObject(Object object) {
         relic.setDefaultRelicTemplate(((RelicConfigData) object).toData(relic));
 
-        // PORT-TODO: refresh loot cache once level/RelicLootModifier (chest loot) is ported
-        // RelicLootModifier.processRelicCache(relic);
+        it.hurts.sskirillss.relics.level.RelicChestLoot.cache(relic);
     }
 }

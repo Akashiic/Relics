@@ -117,13 +117,20 @@ registered; the server boots with them on Crucible and every mixin below is appl
 | Rider Flute | horses/donkeys/mules and saddled pigs; capture through `EntityInteractEvent` |
 | Glitchy Mantle | air and phase collision (`BlockGlitchCollisionMixin`), no push out of blocks on the client (`EntityPlayerSPPhaseMixin`); the illusion is drawn by its own renderer (owner's skin on a biped, not the copied pose) |
 
+Chest loot (`level/RelicChestLoot`): a relic may be added when a chest is filled through
+`WeightedRandomChestContent#generateChestContents` (vanilla structures and most mods), with upstream's rules matched
+against modern-style names: the ChestGenHooks category becomes the loot table (`dungeonChest` is
+`minecraft:chests/simple_dungeon`, a mod's category `forge:chests/<category>`, chests filled outside ChestGenHooks
+the dimension's generic chest), dimensions `minecraft:overworld`/`the_nether`/`the_end` or `forge:<name>`, biomes
+`minecraft:<name>`. Chance per chest: `relicGenChance` in the loot config. Mods that fill chests by other means get no
+relics.
+
 Pending (in this order):
 
 1. Astral Satchel (its astral space: storage entries, physics and the client renderer).
-2. Loot: chest loot by dimension/biome/table, so relics can be found without commands.
-3. Description screens (relic, ability, synergy, research) and the remaining client compat for them.
-4. Post effects (GLSL 150 shaders to 1.7.10 shader groups), the Midnight Mantle sky.
-5. In-game verification of every relic above (none of their abilities has been played yet).
+2. Description screens (relic, ability, synergy, research) and the remaining client compat for them.
+3. Post effects (GLSL 150 shaders to 1.7.10 shader groups), the Midnight Mantle sky.
+4. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
