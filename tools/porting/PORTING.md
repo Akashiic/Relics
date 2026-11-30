@@ -111,7 +111,7 @@ registered; the server boots with them on Crucible and every mixin below is appl
 | Leafy Mantle | leaves walkable from above, passable, sneak to sink (`BlockLeavesCollisionMixin`; vanilla and modded leaves) |
 | Ghostly Mantle | the fog keeps its own air count (1.7.10 resets air every tick out of water) |
 | Clot of Time | 1.7.10 item use; the client keeps the use while the key is held (each stack change is a new item to it) and sends the release; a path that crosses dimensions stops at the crossing |
-| Midnight Mantle | moon phase icons; `dragonRays`/`lightning` render types; the constellation sky is not ported |
+| Midnight Mantle | moon phase icons; `dragonRays`/`lightning` render types; the night sky drawn after `RenderGlobal#renderSky` (`RenderGlobalSkyMixin`, optional hooks), vanilla stars hidden while worn |
 | Shield of Retaliation | `ProjectileCompat` for 1.7.10's projectile kinds; captured projectiles held by placing them each tick; cooldown on the stack |
 | Ring of the Seven Deadly Sins | cursed through Baubles `canUnequip`; greed via `EnchantmentHelperGreedMixin` and drop events; lust via `EntityAIMateLustMixin` + `EntityJoinWorldEvent` (also Crucible); the sins post effect is not ported |
 | Rider Flute | horses/donkeys/mules and saddled pigs; capture through `EntityInteractEvent` |
@@ -147,7 +147,8 @@ Pending (in this order):
 1. In-game check of the relic experience bottle (ported 2026-11-30; dispensers throw it, the orb keeps one bounding
    box size) and of the post effects (chromatic aberration, Glitch, Seven Deadly Sins; the entity glitch, which needs
    a mask of the glitched mobs drawn with the frame's depth, is not ported).
-2. The Midnight Mantle sky.
+2. In-game check of the Midnight Mantle sky (ported 2026-11-30; under a mod that replaces the vanilla sky it is not
+   drawn).
 3. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)

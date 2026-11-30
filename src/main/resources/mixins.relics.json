@@ -28,7 +28,8 @@
     "client.EntityPlayerSPPhaseMixin",
     "client.EntityRendererAstralMixin",
     "client.EntityClientPlayerMPDropMixin",
-    "client.EntityRendererPostMixin"
+    "client.EntityRendererPostMixin",
+    "client.RenderGlobalSkyMixin"
   ],
   "server": [],
   "injectors": {
