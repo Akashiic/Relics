@@ -37,4 +37,33 @@ public class ContainerSlotClickEvent extends PlayerEvent {
         this.heldStack = heldStack;
         this.slotStack = slotStack;
     }
+
+    /**
+     * Posts the event for a 1.7.10 {@code Container#slotClick}, with upstream's filters: pickups, shift-clicks and
+     * hotbar swaps (and, on the server, throws) on a real, modifiable slot.
+     *
+     * @return whether a handler cancelled the click
+     */
+    public static boolean fire(Container container, int index, int button, int mode, EntityPlayer player, boolean server) {
+        if (index < 0 || index >= container.inventorySlots.size())
+            return false;
+
+        var type = ClickType.byMode(mode);
+
+        if (type != ClickType.PICKUP && type != ClickType.QUICK_MOVE && type != ClickType.SWAP && !(server && type == ClickType.THROW))
+            return false;
+
+        var slot = (Slot) container.inventorySlots.get(index);
+        var carried = player.inventory.getItemStack();
+
+        if (slot instanceof net.minecraft.inventory.SlotCrafting || !slot.func_111238_b())
+            return false;
+
+        if (type == ClickType.THROW ? !slot.canTakeStack(player) : !container.func_94530_a(carried, slot))
+            return false;
+
+        var event = new ContainerSlotClickEvent(player, container, slot, type, ClickAction.byButton(button), button, carried, slot.getStack());
+
+        return net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event);
+    }
 }

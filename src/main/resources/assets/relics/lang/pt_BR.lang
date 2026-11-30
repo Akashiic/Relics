@@ -546,3 +546,17 @@ command.relics.base.not_relic=O item na mão deve ser uma relíquia!
 info.relics.researching.wrong_container=Trabalhar com a relíquia neste inventário não é possível. Mova o item para o inventário principal do jogador e tente novamente.
 key.relics.research_relic=Pesquisar a Relíquia Sob o Cursor
 key.relics.active_abilities_list=Ativar o Menu de Habilidades
+
+# Astral Satchel (upstream ships these in Russian only; translated for the port)
+item.relics.astral_satchel.name=Bolsa Astral
+relics.description.astral_satchel.description=A relíquia abre uma passagem para um subespaço astral à parte, onde os itens não obedecem às leis comuns do mundo. Tudo o que o dono manda para lá não ocupa espaço no inventário e flutua entre as estrelas até ser chamado de volta.
+relics.description.astral_satchel.ability.subspace=Subespaço
+relics.description.astral_satchel.ability.subspace.description=Clicar com o botão direito com a relíquia na mão leva o dono a um subespaço astral de %1$s blocos de raio, onde ele se move livremente. Qualquer item largado nesse estado fica flutuando no subespaço em vez de cair no chão. Para pegar um item de volta, olhe para ele e clique com o botão direito; para voltar ao mundo, clique com o botão direito sem mirar em nenhum item. Clicar com o botão esquerdo num item o empurra para a frente, e ele desliza por um tempo. Um item largado olhando para um item igual se junta a ele; senão, fica flutuando sozinho. Itens iguais que ficam perto um do outro se aproximam e se juntam. O subespaço guarda até 64 itens diferentes. O corpo do dono fica no mundo real, desprotegido. Se o raio do subespaço diminuir, os itens que ficarem fora da borda são empurrados para a nova borda.
+relics.description.astral_satchel.ability.subspace.rank_modifier.quick_storage=Itens podem ser mandados para o subespaço sem entrar nele: clique com o botão direito num item do inventário segurando a relíquia, clique com o botão esquerdo na relíquia do inventário segurando um item, ou clique com o botão direito num item largado no mundo com a relíquia na mão.
+relics.description.astral_satchel.ability.subspace.rank_modifier.immortality=Enquanto estiver no subespaço astral, o dono tem o efeito Imortalidade.
+relics.description.astral_satchel.ability.subspace.rank_modifier.infinite_stacks=Itens iguais se juntam em pilhas de tamanho ilimitado.
+relics.description.astral_satchel.ability.subspace.experience_source.storing=+1 de experiência por item mandado para o subespaço
+relics.description.astral_satchel.ability.subspace.statistic.stored_items=Itens mandados para o subespaço
+relics.description.astral_satchel.ability.subspace.statistic.withdrawn_items=Itens tirados do subespaço
+relics.message.astral_satchel.full=O subespaço está cheio
+relics.message.astral_satchel.contents_too_large=A bolsa não aguenta tantos dados de item

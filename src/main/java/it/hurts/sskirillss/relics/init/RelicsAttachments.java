@@ -18,7 +18,7 @@ public class RelicsAttachments {
                     .copyOnDeath()
                     .build());
 
-    // PORT-TODO: ASTRAL_SATCHEL_STATE (non-persistent) is added together with AstralSatchelItem.
+    // ASTRAL_SATCHEL_STATE (non-persistent) is kept by AstralSatchelItem#getState.
 
     public static void register() {
         // Class loading registers the attachment types above.

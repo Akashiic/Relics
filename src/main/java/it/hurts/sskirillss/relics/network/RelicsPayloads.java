@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.network;
 
+import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.*;
+
 import it.hurts.sskirillss.relics.dev.chromatic_aberration.misc.ChromaticAberrationPacket;
 import it.hurts.sskirillss.relics.dev.shake.misc.ShakePacket;
 import it.hurts.sskirillss.relics.network.packets.S2CSetEntityMotion;
@@ -72,6 +74,16 @@ public final class RelicsPayloads {
         NetworkHandler.playToServer(C2SShieldOfRetaliationRelease.TYPE, C2SShieldOfRetaliationRelease.STREAM_CODEC, C2SShieldOfRetaliationRelease::handle);
         NetworkHandler.playToServer(C2SCycleRiderFluteSlot.TYPE, C2SCycleRiderFluteSlot.STREAM_CODEC, C2SCycleRiderFluteSlot::handle);
         NetworkHandler.playToServer(C2SCycleFluid.TYPE, C2SCycleFluid.STREAM_CODEC, C2SCycleFluid::handle);
+        // Astral Satchel
+        NetworkHandler.playToServer(C2SMergeAstralSatchelItems.TYPE, C2SMergeAstralSatchelItems.STREAM_CODEC, C2SMergeAstralSatchelItems::handle);
+        NetworkHandler.playToServer(C2SPushAstralSatchelItem.TYPE, C2SPushAstralSatchelItem.STREAM_CODEC, C2SPushAstralSatchelItem::handle);
+        NetworkHandler.playToServer(C2SQuickStoreAstralSatchelDrop.TYPE, C2SQuickStoreAstralSatchelDrop.STREAM_CODEC, C2SQuickStoreAstralSatchelDrop::handle);
+        NetworkHandler.playToServer(C2SQuickStoreAstralSatchelSlot.TYPE, C2SQuickStoreAstralSatchelSlot.STREAM_CODEC, C2SQuickStoreAstralSatchelSlot::handle);
+        NetworkHandler.playToServer(C2SSetAstralSatchelActive.TYPE, C2SSetAstralSatchelActive.STREAM_CODEC, C2SSetAstralSatchelActive::handle);
+        NetworkHandler.playToServer(C2SSetAstralSatchelAim.TYPE, C2SSetAstralSatchelAim.STREAM_CODEC, C2SSetAstralSatchelAim::handle);
+        NetworkHandler.playToServer(C2SSyncAstralSatchelCamera.TYPE, C2SSyncAstralSatchelCamera.STREAM_CODEC, C2SSyncAstralSatchelCamera::handle);
+        NetworkHandler.playToServer(C2SWithdrawAstralSatchelItem.TYPE, C2SWithdrawAstralSatchelItem.STREAM_CODEC, C2SWithdrawAstralSatchelItem::handle);
+        NetworkHandler.playToClient(S2CAstralSatchelMotion.TYPE, S2CAstralSatchelMotion.STREAM_CODEC, S2CAstralSatchelMotion::handle);
         NetworkHandler.playToClient(S2CBounceFromSurface.TYPE, S2CBounceFromSurface.STREAM_CODEC, S2CBounceFromSurface::handle);
     }
 }

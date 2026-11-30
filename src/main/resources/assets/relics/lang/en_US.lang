@@ -547,3 +547,16 @@ info.relics.researching.wrong_container=Working with a relic in this inventory i
 relics.message.astral_satchel.contents_too_large=The satchel cannot hold that much item data
 key.relics.research_relic=Research Relic Under Cursor
 key.relics.active_abilities_list=Active Abilities Menu
+
+# Astral Satchel (upstream ships these in Russian only; translated for the port)
+item.relics.astral_satchel.name=Astral Satchel
+relics.description.astral_satchel.description=The relic opens a passage to a separate astral subspace where items do not obey the familiar laws of the world. Whatever its owner sends there takes no room in the inventory and floats among the stars until it is called back.
+relics.description.astral_satchel.ability.subspace=Subspace
+relics.description.astral_satchel.ability.subspace.description=Right-clicking with the relic in hand takes the owner into an astral subspace with a radius of %1$s blocks, where they can move freely. Any item dropped in this state stays floating in the subspace instead of falling to the ground. To take an item back, look at it and right-click; to return to the world, right-click without aiming at any item. Left-clicking an item pushes it forward, and it glides on for a while. An item dropped while looking at the same item is added to it; otherwise it floats on its own. Identical items that end up close together drift toward each other and merge. The subspace holds up to 64 different items. The owner's body stays in the real world, unprotected. If the subspace's radius shrinks, items left outside its border are pressed against the new border.
+relics.description.astral_satchel.ability.subspace.rank_modifier.quick_storage=Items can be sent to the subspace without entering it: right-click an item in the inventory with the relic, left-click the relic in the inventory with an item, or right-click a dropped item in the world with the relic in hand.
+relics.description.astral_satchel.ability.subspace.rank_modifier.immortality=While inside the astral subspace, the owner has the Immortality effect.
+relics.description.astral_satchel.ability.subspace.rank_modifier.infinite_stacks=Identical items merge into piles of unlimited size.
+relics.description.astral_satchel.ability.subspace.experience_source.storing=+1 experience for each item sent to the subspace
+relics.description.astral_satchel.ability.subspace.statistic.stored_items=Items sent to the subspace
+relics.description.astral_satchel.ability.subspace.statistic.withdrawn_items=Items taken from the subspace
+relics.message.astral_satchel.full=The subspace is full

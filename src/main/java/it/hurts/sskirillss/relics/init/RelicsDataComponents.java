@@ -87,6 +87,7 @@ public class RelicsDataComponents {
     public static final DataComponentType<Integer> RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER = construct("ring_of_the_seven_deadly_sins/hurt_timer", Codec.INT);
 
     public static final DataComponentType<List<RiderFluteItem.HorseSlotData>> RIDER_FLUTE_SLOTS = construct("rider_flute/slots", Codec.list(RiderFluteItem.HorseSlotData.CODEC));
+    public static final DataComponentType<List<it.hurts.sskirillss.relics.items.AstralSatchelItem.Entry>> ASTRAL_SATCHEL_ENTRIES = construct("astral_satchel/entries", Codec.list(it.hurts.sskirillss.relics.items.AstralSatchelItem.Entry.CODEC));
     public static final DataComponentType<Integer> RIDER_FLUTE_SELECTED_SLOT_INDEX = construct("rider_flute/selected_slot_index", Codec.INT);
 
     public static final DataComponentType<Integer> GLITCHY_MANTLE_STAND_TICKS = construct("glitchy_mantle/stand_ticks", Codec.INT);

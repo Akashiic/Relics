@@ -379,7 +379,8 @@ public class AbilityResearchScreen extends DescriptionScreen {
                 noises.add(point.getScale() * 75);
             }
 
-            poseStack.translate(0, 0, 5000);
+            // Upstream: 5000; the 1.7.10 GUI only shows depth from -1000 to 1000.
+            poseStack.translate(0, 0, 500);
 
             renderRevealingPanel(poseStack, x + 67, y + 54, 110, 155, positions, scales, noises, (player.ticksExisted + pPartialTick) / 50F);
 
@@ -396,7 +397,8 @@ public class AbilityResearchScreen extends DescriptionScreen {
 
             var title = Component.translatable("relics.description.ability.research.rules").withStyle(EnumChatFormatting.BOLD);
 
-            poseStack.translate((int) (x + 184 + (102 / 2F) - (Font.get().width(title) / 2F / 1.3F)), y + 67, 0F);
+            // Above the fog panel's frame (z 500 here, see above).
+            poseStack.translate((int) (x + 184 + (102 / 2F) - (Font.get().width(title) / 2F / 1.3F)), y + 67, 600F);
 
             poseStack.scale(0.75F, 0.75F, 1F);
 
@@ -408,7 +410,7 @@ public class AbilityResearchScreen extends DescriptionScreen {
         {
             poseStack.pushPose();
 
-            poseStack.translate(x + 191, y + 85, 0F);
+            poseStack.translate(x + 191, y + 85, 600F);
 
             poseStack.scale(0.5F, 0.5F, 1F);
 

@@ -66,13 +66,9 @@ public class RelicsItems {
     public static final ItemHolder<ExperienceDisperserItem> EXPERIENCE_DISPERSER = register("experience_disperser", ExperienceDisperserItem::new);
     public static final ItemHolder<PetBoneItem> PET_BONE = register("pet_bone", PetBoneItem::new);
     public static final ItemHolder<HuntingBeltItem> HUNTING_BELT = register("hunting_belt", HuntingBeltItem::new);
+    public static final ItemHolder<it.hurts.sskirillss.relics.items.AstralSatchelItem> ASTRAL_SATCHEL = register("astral_satchel", it.hurts.sskirillss.relics.items.AstralSatchelItem::new);
 
-    // PORT-TODO: remaining upstream items, in upstream order:
-    // relic_experience_bottle, golden_tooth, pet_bone,
-    // leafy_mantle, springy_boot, kinetic_belt, reflective_necklace, jellyfish_necklace, midnight_mantle,
-    // roller_skate, chorus_staff, clot_of_time, piglin_mask, cut_glass_boot, rider_flute,
-    // ring_of_the_seven_deadly_sins, sphere_of_self_sacrifice, hunting_belt, experience_disperser,
-    // glitchy_mantle, ghostly_mantle, shield_of_retaliation, astral_satchel
+    // PORT-TODO: relic_experience_bottle (with its orb and thrown bottle entities).
 
     public static void register() {
         // Class initialisation performs the registrations above.

@@ -18,12 +18,16 @@
     "common.EnchantmentHelperGreedMixin",
     "common.BlockGlitchCollisionMixin",
     "common.WeightedRandomChestContentMixin",
-    "common.ChestGenHooksCategoryMixin"
+    "common.ChestGenHooksCategoryMixin",
+    "common.ContainerSlotClickMixin"
   ],
   "client": [
-    "client.MovementInputFromOptionsMixin",
+    "client.EntityPlayerSPMovementInputMixin",
+    "client.PlayerControllerSlotClickMixin",
     "client.EntityRendererShakeMixin",
-    "client.EntityPlayerSPPhaseMixin"
+    "client.EntityPlayerSPPhaseMixin",
+    "client.EntityRendererAstralMixin",
+    "client.EntityClientPlayerMPDropMixin"
   ],
   "server": [],
   "injectors": {
