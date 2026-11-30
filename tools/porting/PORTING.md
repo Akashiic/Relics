@@ -135,14 +135,15 @@ ability page afterwards. The synergy page, upgrades, rerolls and resets are stil
 
 Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
 (`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
-movement input event is fired from `EntityPlayerSP#onLivingUpdate`, since the Aether swaps the input object in TEOF.
+movement input event is fired at the start of `EntityPlayerSP#updateEntityActionState`: the Aether swaps the input object
+in TEOF and another mod rewrites the input read in `onLivingUpdate` (a hook there failed to apply).
 
 Pending (in this order):
 
-1. In-game check of the Astral Satchel.
-2. The relic experience bottle (item, orb and thrown bottle).
-3. Post effects (GLSL 150 shaders to 1.7.10, now possible with `GlslProgram`), the Midnight Mantle sky.
-4. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
+1. In-game check of the Astral Satchel and of the relic experience bottle (ported 2026-11-30; dispensers throw it,
+   the orb keeps one bounding box size).
+2. Post effects (GLSL 150 shaders to 1.7.10, now possible with `GlslProgram`), the Midnight Mantle sky.
+3. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
