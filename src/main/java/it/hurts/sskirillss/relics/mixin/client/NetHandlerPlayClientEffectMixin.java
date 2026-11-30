@@ -16,11 +16,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(NetHandlerPlayClient.class)
 public abstract class NetHandlerPlayClientEffectMixin {
+    /** The packet's effect id getter; EndlessIDs (in TEOF) changes its return type, so it is called by name. */
+    @org.spongepowered.asm.mixin.Unique
+    private static java.lang.reflect.Method relics$effectId;
+
     @Inject(method = "handleEntityEffect", at = @At("HEAD"), cancellable = true)
     private void relics$dropUnknownEffect(S1DPacketEntityEffect packet, CallbackInfo ci) {
-        var id = packet.func_149427_e() & 255;
+        int id;
 
-        if (id >= Potion.potionTypes.length || Potion.potionTypes[id] == null)
+        try {
+            if (relics$effectId == null) {
+                for (var method : S1DPacketEntityEffect.class.getDeclaredMethods())
+                    if (method.getName().equals("func_149427_e") && method.getParameterCount() == 0)
+                        relics$effectId = method;
+
+                relics$effectId.setAccessible(true);
+            }
+
+            id = ((Number) relics$effectId.invoke(packet)).intValue();
+        } catch (Exception e) {
+            return;
+        }
+
+        // A plain PotionEffect keeps the low byte of its id (see RelicsMobEffects).
+        id &= 255;
+
+        if (id < 0 || id >= Potion.potionTypes.length || Potion.potionTypes[id] == null)
             ci.cancel();
     }
 }
