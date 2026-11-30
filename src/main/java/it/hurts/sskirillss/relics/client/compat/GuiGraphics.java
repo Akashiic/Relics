@@ -210,6 +210,9 @@ public final class GuiGraphics {
 
         begin();
 
+        // Modern GuiGraphics#renderItem draws the item 150 in front of the pose; callers offset for it.
+        GL11.glPushMatrix();
+        GL11.glTranslatef(0F, 0F, 150F);
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
         RenderHelper.enableGUIStandardItemLighting();
 
@@ -217,6 +220,7 @@ public final class GuiGraphics {
 
         RenderHelper.disableStandardItemLighting();
         GL11.glDisable(GL12.GL_RESCALE_NORMAL);
+        GL11.glPopMatrix();
 
         end();
     }

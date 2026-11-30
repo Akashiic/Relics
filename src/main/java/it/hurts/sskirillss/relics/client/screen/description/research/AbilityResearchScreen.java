@@ -22,6 +22,7 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.client.screen.description.misc.TextJustificator;
 import it.hurts.sskirillss.relics.client.screen.description.relic.RelicDescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.research.misc.BurnPoint;
+import it.hurts.sskirillss.relics.client.screen.description.research.misc.RevealMask;
 import it.hurts.sskirillss.relics.client.screen.description.research.particles.ResearchParticleData;
 import it.hurts.sskirillss.relics.client.screen.description.research.widgets.HintWidget;
 import it.hurts.sskirillss.relics.client.screen.description.research.widgets.StarWidget;
@@ -436,41 +437,99 @@ public class AbilityResearchScreen extends DescriptionScreen {
         }
     }
 
+    /** The fog's pixels, read once; null until then, empty when the texture could not be read. */
+    private static int[] fogPixels;
+    private static int fogWidth;
+    private static int fogHeight;
+
+    private net.minecraft.client.renderer.texture.DynamicTexture revealTexture;
+    private int[] revealPixels;
+
     /**
-     * Upstream draws the panel through a reveal shader (shaders/core/reveal_panel, GLSL 330) into its own target.
-     * PORT-TODO: port the shader (1.7.10 needs its own GL20 program loader); until then the panel is shaded by a
-     * translucent veil that lifts with the research progress (the larger the summed reveal radiuses, the lighter).
+     * Upstream draws the fog through a reveal shader (shaders/core/reveal_panel, GLSL 330) into its own target; here
+     * {@link RevealMask} computes the same pixels on the CPU and they are drawn as a texture.
      */
     private void renderRevealingPanel(PoseStack matrices, float x, float y, float sizeX, float sizeY, List<Vector2f> points, List<Float> revealRadiuses, List<Float> noiseSpreads, float time) {
-        var count = Math.min(REVEAL_MAX_POINTS, points.size());
-        var revealed = 0F;
-
-        for (var i = 0; i < count; i++)
-            revealed += Math.max(0F, revealRadiuses.get(i));
-
-        var alpha = Mth.clamp(0.85F - revealed * 0.5F, 0F, 0.85F);
-
-        if (alpha <= 0.01F)
+        if (!loadFog())
             return;
+
+        var width = Mth.ceil(sizeX);
+        var height = Mth.ceil(sizeY);
+        var count = Math.min(REVEAL_MAX_POINTS, points.size());
+
+        var positions = new float[count * 2];
+        var radiuses = new float[count];
+        var spreads = new float[count];
+
+        for (var i = 0; i < count; i++) {
+            var point = points.get(i);
+
+            positions[i * 2] = (point.x - x) / sizeX;
+            positions[i * 2 + 1] = (point.y - y) / sizeY;
+
+            radiuses[i] = Math.max(revealRadiuses.get(i), 0.0001F);
+            spreads[i] = noiseSpreads.get(i);
+        }
+
+        if (revealTexture == null || revealPixels.length != width * height) {
+            if (revealTexture != null)
+                revealTexture.deleteGlTexture();
+
+            revealTexture = new net.minecraft.client.renderer.texture.DynamicTexture(width, height);
+            revealPixels = revealTexture.getTextureData();
+        }
+
+        RevealMask.compute(fogPixels, fogWidth, fogHeight, width, height, 110F, positions, radiuses, spreads, count, time,
+                0.035F, new float[]{0F, 0F, 1F}, new float[]{1F, 0F, 0F}, revealPixels);
+
+        revealTexture.updateDynamicTexture();
 
         var mat = matrices.last().pose();
         var tess = net.minecraft.client.renderer.Tessellator.instance;
         var consumer = it.hurts.sskirillss.relics.client.compat.VertexConsumer.of(tess);
-        var color = ((int) (alpha * 255F) << 24) | 0x0A0612;
 
-        org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
-        org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_BLEND);
-        org.lwjgl.opengl.GL11.glBlendFunc(org.lwjgl.opengl.GL11.GL_SRC_ALPHA, org.lwjgl.opengl.GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, revealTexture.getGlTextureId());
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
 
         tess.startDrawingQuads();
-        consumer.addVertex(mat, x, y + sizeY, 0).setColor(color);
-        consumer.addVertex(mat, x + sizeX, y + sizeY, 0).setColor(color);
-        consumer.addVertex(mat, x + sizeX, y, 0).setColor(color);
-        consumer.addVertex(mat, x, y, 0).setColor(color);
+        consumer.addVertex(mat, x, y + sizeY, 0).setUv(0F, 1F);
+        consumer.addVertex(mat, x + sizeX, y + sizeY, 0).setUv(1F, 1F);
+        consumer.addVertex(mat, x + sizeX, y, 0).setUv(1F, 0F);
+        consumer.addVertex(mat, x, y, 0).setUv(0F, 0F);
         consumer.endVertex();
         tess.draw();
+    }
 
-        org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_TEXTURE_2D);
+    private static boolean loadFog() {
+        if (fogPixels != null)
+            return fogPixels.length > 0;
+
+        try (var stream = Minecraft.getMinecraft().getResourceManager().getResource(DescriptionTextures.RESEARCH_FOG).getInputStream()) {
+            var image = javax.imageio.ImageIO.read(stream);
+
+            fogWidth = image.getWidth();
+            fogHeight = image.getHeight();
+            fogPixels = image.getRGB(0, 0, fogWidth, fogHeight, null, 0, fogWidth);
+        } catch (Exception e) {
+            Relics.LOGGER.error("Could not read the research fog", e);
+
+            fogPixels = new int[0];
+        }
+
+        return fogPixels.length > 0;
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+
+        if (revealTexture != null) {
+            revealTexture.deleteGlTexture();
+            revealTexture = null;
+        }
     }
 
     public Vec2 getScaledPos(Vec2 pos) {
