@@ -105,6 +105,10 @@ public final class GlslProgram {
         GL20.glUniform3f(uniform(name), x, y, z);
     }
 
+    public void set2(String name, float x, float y) {
+        GL20.glUniform2f(uniform(name), x, y);
+    }
+
     public void set(String name, int value) {
         GL20.glUniform1i(uniform(name), value);
     }

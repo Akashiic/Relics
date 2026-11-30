@@ -122,6 +122,11 @@ public final class ClientRenderRegistry {
         EntityTrailRegistry.registerProvider(RelicsEntities.FALLING_STAR.get(), FallingStarEntity.TrailProvider::new);
     }
 
+    /** Upstream: {@code RelicsPostEffects.register} in {@code ClientHandler#setupClient}. */
+    public static void registerPostEffects() {
+        it.hurts.sskirillss.relics.client.post_effects.PostEffects.registerDefaults();
+    }
+
     /** The pages of the description screens (upstream: {@code ClientHandler#setupClient}). */
     public static void registerDescriptionCategories() {
         DescriptionCategories.registerCategory(AbilityDescriptionCategory::new);
