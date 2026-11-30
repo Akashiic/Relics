@@ -48,6 +48,7 @@ public class ClientProxy extends CommonProxy {
         ClientRenderRegistry.registerRelicRenderers();
         ClientRenderRegistry.registerEntityRenderers();
         ClientRenderRegistry.registerTrails();
+        ClientRenderRegistry.registerDescriptionCategories();
 
         var trails = new EntityTrailRenderer();
 

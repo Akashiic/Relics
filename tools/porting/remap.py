@@ -261,7 +261,7 @@ CODE = [
     (r'\.containerMenu\b', '.openContainer'),
     (r'\.closeContainer\(\)', '.closeScreen()'),
     (r'(\w+)\.displayClientMessage\(', r'ChatUtils.send(\1, '),
-    (r'\.setScreen\(', '.displayGuiScreen('),
+    (r'(?<!particle)\.setScreen\(', '.displayGuiScreen('),
     (r'\bhasShiftDown\(\)', 'Screen.hasShiftDown()'),
     (r'\bhasControlDown\(\)', 'Screen.hasControlDown()'),
     (r'\bhasAltDown\(\)', 'Screen.hasAltDown()'),

@@ -48,6 +48,12 @@ import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.init.RelicsRelicRenderers;
 import it.hurts.sskirillss.relics.octolib.particle.trail.EntityTrailRegistry;
 import net.minecraft.entity.Entity;
+import it.hurts.sskirillss.relics.api.relics.description.DescriptionCategories;
+import it.hurts.sskirillss.relics.api.relics.description.DescriptionSubcategories;
+import it.hurts.sskirillss.relics.description_categories.AbilityDescriptionCategory;
+import it.hurts.sskirillss.relics.description_categories.RelicDescriptionCategory;
+import it.hurts.sskirillss.relics.description_categories.SynergyDescriptionCategory;
+import it.hurts.sskirillss.relics.description_subcategories.*;
 
 /**
  * Model layers, worn-relic renderers, entity renderers and trails; upstream registers them in {@code ClientHandler}
@@ -112,6 +118,23 @@ public final class ClientRenderRegistry {
         EntityTrailRegistry.registerProvider(RelicsEntities.SELF_SACRIFICE_PROJECTILE.get(), SelfSacrificeProjectileEntity.TrailProvider::new);
         EntityTrailRegistry.registerProvider(RelicsEntities.LEAVES_BLOCK.get(), LeavesBlockEntity.TrailProvider::new);
         EntityTrailRegistry.registerProvider(RelicsEntities.FALLING_STAR.get(), FallingStarEntity.TrailProvider::new);
+    }
+
+    /** The pages of the description screens (upstream: {@code ClientHandler#setupClient}). */
+    public static void registerDescriptionCategories() {
+        DescriptionCategories.registerCategory(AbilityDescriptionCategory::new);
+        DescriptionCategories.registerCategory(SynergyDescriptionCategory::new);
+        DescriptionCategories.registerCategory(RelicDescriptionCategory::new);
+
+        DescriptionSubcategories.registerSubcategory(AbilityDescriptionDescriptionSubcategory::new);
+        DescriptionSubcategories.registerSubcategory(SynergyDescriptionDescriptionSubcategory::new);
+        DescriptionSubcategories.registerSubcategory(AbilityExperienceDescriptionSubcategory::new);
+        DescriptionSubcategories.registerSubcategory(AbilityStatisticDescriptionSubcategory::new);
+        DescriptionSubcategories.registerSubcategory(AbilityTargetingDescriptionSubcategory::new);
+        DescriptionSubcategories.registerSubcategory(SynergyTargetingDescriptionSubcategory::new);
+        DescriptionSubcategories.registerSubcategory(RelicDescriptionDescriptionSubcategory::new);
+        DescriptionSubcategories.registerSubcategory(RelicStatisticDescriptionSubcategory::new);
+        DescriptionSubcategories.registerSubcategory(RelicOptionsSubcategory::new);
     }
 
     private static <T extends Entity> void entity(RelicsEntities.EntityHolder<T> holder, EntityRendererProvider<T> provider) {
