@@ -133,6 +133,10 @@ Verified in game on 2026-11-30: the relic page, the ability page (unknown abilit
 minigame (fog, links, completing the Chorus Staff's constellation, progress saved on the server) and the unlocked
 ability page afterwards. The synergy page, upgrades, rerolls and resets are still to be checked.
 
+Astral Satchel verified in game on 2026-11-30: research, entering (void sweep), the astral space (nebula, stars,
+sphere, motes), dropping items into it (thrown, counted, merged into the aimed entry), the aimed entry's tooltip,
+flying to an entry and taking it back, pushing it (it bounces off the sphere) and leaving with the void sweep.
+
 Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
 (`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
 movement input event is fired at the start of `EntityPlayerSP#updateEntityActionState`: the Aether swaps the input object
@@ -140,9 +144,10 @@ in TEOF and another mod rewrites the input read in `onLivingUpdate` (a hook ther
 
 Pending (in this order):
 
-1. In-game check of the Astral Satchel and of the relic experience bottle (ported 2026-11-30; dispensers throw it,
-   the orb keeps one bounding box size).
-2. Post effects (GLSL 150 shaders to 1.7.10, now possible with `GlslProgram`), the Midnight Mantle sky.
+1. In-game check of the relic experience bottle (ported 2026-11-30; dispensers throw it, the orb keeps one bounding
+   box size) and of the post effects (chromatic aberration, Glitch, Seven Deadly Sins; the entity glitch, which needs
+   a mask of the glitched mobs drawn with the frame's depth, is not ported).
+2. The Midnight Mantle sky.
 3. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
