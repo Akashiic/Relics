@@ -145,8 +145,9 @@ in TEOF and another mod rewrites the input read in `onLivingUpdate` (a hook ther
 Pending (in this order):
 
 1. In-game check of the relic experience bottle (ported 2026-11-30; dispensers throw it, the orb keeps one bounding
-   box size) and of the post effects (chromatic aberration, Glitch, Seven Deadly Sins; the entity glitch, which needs
-   a mask of the glitched mobs drawn with the frame's depth, is not ported).
+   box size) and of the chromatic aberration and Seven Deadly Sins post effects. The Glitch post effect was seen in
+   game on 2026-11-30 (over the HUD, as upstream's screen stage). The entity glitch, which needs a mask of the
+   glitched mobs drawn with the frame's depth, is not ported.
 2. In-game check of the Midnight Mantle sky (ported 2026-11-30; under a mod that replaces the vanilla sky it is not
    drawn).
 3. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
