@@ -29,7 +29,8 @@
     "client.EntityRendererAstralMixin",
     "client.EntityClientPlayerMPDropMixin",
     "client.EntityRendererPostMixin",
-    "client.RenderGlobalSkyMixin"
+    "client.RenderGlobalSkyMixin",
+    "client.NetHandlerPlayClientEffectMixin"
   ],
   "server": [],
   "injectors": {
