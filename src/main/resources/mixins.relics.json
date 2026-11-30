@@ -31,7 +31,9 @@
     "client.EntityRendererPostMixin",
     "client.RenderGlobalSkyMixin",
     "client.NetHandlerPlayClientEffectMixin",
-    "client.RendererLivingEntityMixin"
+    "client.RendererLivingEntityMixin",
+    "client.RenderItemRelicMixin",
+    "client.GuiScreenRelicTooltipMixin"
   ],
   "server": [],
   "injectors": {

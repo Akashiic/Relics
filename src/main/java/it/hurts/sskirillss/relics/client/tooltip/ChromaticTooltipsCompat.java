@@ -1,0 +1,193 @@
+package it.hurts.sskirillss.relics.client.tooltip;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import com.slprime.chromatictooltips.event.RenderTooltipEvent;
+import com.slprime.chromatictooltips.event.TitleEnricherEvent;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import it.hurts.sskirillss.relics.Relics;
+import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.init.RelicsRelicStyles;
+import net.minecraft.client.Minecraft;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.common.MinecraftForge;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Relic tooltips when ChromaticTooltips draws the tooltips (TEOF): each relic gets a theme of its own in
+ * ChromaticTooltips' theme manager (the default theme with the relic's border and background colors, filtered to the
+ * relic), the title is the relic's name in its gradient, and the frame is drawn on the box ChromaticTooltips reports
+ * after drawing it.
+ *
+ * <p>The themes are added by reflection (ChromaticTooltips has no API for themes from code) and added again whenever
+ * its themes are reloaded. If its internals change, the colors fall back to its own and the frame still draws.
+ */
+public final class ChromaticTooltipsCompat {
+    /** ChromaticTooltips' default padding between its box and the text. */
+    private static final int PADDING = 4;
+
+    private static List<Object> registeredRenderers = List.of();
+    private static Object registeredOn;
+    private static boolean broken;
+
+    private ChromaticTooltipsCompat() {
+    }
+
+    public static void init() {
+        MinecraftForge.EVENT_BUS.register(new ChromaticTooltipsCompat.Events());
+        cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new ChromaticTooltipsCompat.TickEvents());
+    }
+
+    /** ChromaticTooltips picks a theme before the title event: the themes are checked every second as well. */
+    public static class TickEvents {
+        @SubscribeEvent
+        public void onClientTick(cpw.mods.fml.common.gameevent.TickEvent.ClientTickEvent event) {
+            if (event.phase == cpw.mods.fml.common.gameevent.TickEvent.Phase.END && Minecraft.getMinecraft().thePlayer != null && Minecraft.getMinecraft().thePlayer.ticksExisted % 20 == 0)
+                ensureThemes();
+        }
+    }
+
+    public static class Events {
+        @SubscribeEvent
+        public void onTitle(TitleEnricherEvent event) {
+            ensureThemes();
+
+            var stack = event.target == null ? null : event.target.getItem();
+
+            if (stack == null || !(stack.getItem() instanceof IRelicItem) || event.displayName == null)
+                return;
+
+            var colors = RelicTooltips.getNameColors(stack);
+
+            if (colors != null && RelicTooltips.hasRgbText())
+                event.displayName = RelicTooltips.gradientMarkup(event.displayName, colors);
+        }
+
+        @SubscribeEvent
+        public void onRender(RenderTooltipEvent event) {
+            var stack = event.context == null ? null : event.context.getItem();
+
+            if (stack == null || !(stack.getItem() instanceof IRelicItem))
+                return;
+
+            var colors = RelicTooltips.getColors(stack);
+
+            RelicTooltips.drawFrame(stack, event.x + PADDING, event.y + PADDING, event.width - PADDING * 2, event.height - PADDING * 2, colors[0], colors[1]);
+        }
+    }
+
+    /**
+     * Adds a theme per relic to ChromaticTooltips' "item" themes, ahead of the others, unless they are there already.
+     */
+    @SuppressWarnings("unchecked")
+    private static void ensureThemes() {
+        if (broken)
+            return;
+
+        try {
+            var handler = Class.forName("com.slprime.chromatictooltips.TooltipHandler");
+            var managerField = handler.getDeclaredField("themeManager");
+
+            managerField.setAccessible(true);
+
+            var manager = managerField.get(null);
+            var othersField = field(manager.getClass(), "otherTooltipRenderers");
+            var others = (Map<String, List<Object>>) othersField.get(manager);
+            var items = others.computeIfAbsent("item", key -> new ArrayList<>());
+
+            if (manager == registeredOn && !registeredRenderers.isEmpty() && items.containsAll(registeredRenderers))
+                return;
+
+            var defaultRenderer = field(manager.getClass(), "defaultTooltipRenderer").get(manager);
+
+            if (defaultRenderer == null)
+                return;
+
+            var style = defaultRenderer.getClass().getMethod("getStyle").invoke(defaultRenderer);
+            var map = (JsonObject) field(style.getClass(), "map").get(style);
+            var styleClass = Class.forName("com.slprime.chromatictooltips.api.TooltipStyle");
+            Method create = manager.getClass().getDeclaredMethod("createRenderer", styleClass);
+
+            create.setAccessible(true);
+
+            var created = new ArrayList<Object>();
+            var player = Minecraft.getMinecraft().thePlayer;
+
+            for (var entry : RelicsRelicStyles.getStyles().entrySet()) {
+                var relicStyle = entry.getValue();
+                var stack = new ItemStack(entry.getKey());
+                var json = (JsonObject) new JsonParser().parse(map.toString());
+
+                json.addProperty("filter", String.valueOf(Item.itemRegistry.getNameForObject(entry.getKey())));
+
+                var borderStart = relicStyle.getTopTooltipBorderColor(player, stack);
+                var borderEnd = relicStyle.getBottomTooltipBorderColor(player, stack);
+                var background = relicStyle.getTopTooltipBackgroundColor(player, stack);
+
+                if (json.has("decorators") && json.get("decorators").isJsonArray()) {
+                    for (var decorator : json.getAsJsonArray("decorators")) {
+                        if (!decorator.isJsonObject())
+                            continue;
+
+                        var object = decorator.getAsJsonObject();
+                        var type = object.has("type") ? object.get("type").getAsString() : "";
+
+                        if (type.equals("background") && background != null)
+                            object.addProperty("color", hex(background.getARGB()));
+
+                        if (type.equals("border") && borderStart != null && borderEnd != null) {
+                            var colors = new JsonArray();
+
+                            colors.add(new JsonPrimitive(hex(borderStart.getARGB())));
+                            colors.add(new JsonPrimitive(hex(borderEnd.getARGB())));
+
+                            object.add("color", colors);
+                        }
+                    }
+                }
+
+                var renderer = create.invoke(manager, styleClass.getConstructor(JsonObject.class).newInstance(json));
+
+                if (renderer != null)
+                    created.add(renderer);
+            }
+
+            items.removeAll(registeredRenderers);
+            items.addAll(0, created);
+
+            registeredRenderers = created;
+            registeredOn = manager;
+        } catch (Throwable e) {
+            broken = true;
+
+            Relics.LOGGER.warn("Could not add the relic tooltip themes to ChromaticTooltips; relics keep its default colors", e);
+        }
+    }
+
+    private static Field field(Class<?> type, String name) throws NoSuchFieldException {
+        for (var current = type; current != null; current = current.getSuperclass()) {
+            try {
+                var field = current.getDeclaredField(name);
+
+                field.setAccessible(true);
+
+                return field;
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+
+        throw new NoSuchFieldException(name);
+    }
+
+    private static String hex(int argb) {
+        return String.format("0x%08X", argb);
+    }
+}

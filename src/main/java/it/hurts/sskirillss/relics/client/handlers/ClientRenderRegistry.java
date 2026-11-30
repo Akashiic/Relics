@@ -122,6 +122,33 @@ public final class ClientRenderRegistry {
         EntityTrailRegistry.registerProvider(RelicsEntities.FALLING_STAR.get(), FallingStarEntity.TrailProvider::new);
     }
 
+    /** Upstream: {@code RelicsRelicStyles.register} in {@code ClientHandler#setupClient}. */
+    public static void registerStyles() {
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get(), it.hurts.sskirillss.relics.client.style.RingOfTheSevenDeadlySinsStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.SPHERE_OF_SELF_SACRIFICE.get(), it.hurts.sskirillss.relics.client.style.SphereOfSelfSacrificeStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.SHIELD_OF_RETALIATION.get(), it.hurts.sskirillss.relics.client.style.ShieldOfRetaliationStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.EXPERIENCE_DISPERSER.get(), it.hurts.sskirillss.relics.client.style.ExperienceDisperserStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.REFLECTIVE_NECKLACE.get(), it.hurts.sskirillss.relics.client.style.ReflectiveNecklaceStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.JELLYFISH_NECKLACE.get(), it.hurts.sskirillss.relics.client.style.JellyfishNecklaceStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.MIDNIGHT_MANTLE.get(), it.hurts.sskirillss.relics.client.style.MidnightMantleStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.GHOSTLY_MANTLE.get(), it.hurts.sskirillss.relics.client.style.GhostlyMantleStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.GLITCHY_MANTLE.get(), it.hurts.sskirillss.relics.client.style.GlitchyMantleStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.CUT_GLASS_BOOT.get(), it.hurts.sskirillss.relics.client.style.CutGlassBootStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.HUNTING_BELT.get(), it.hurts.sskirillss.relics.client.style.HuntingBeltStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.CHORUS_STAFF.get(), it.hurts.sskirillss.relics.client.style.ChorusStaffStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.LEAFY_MANTLE.get(), it.hurts.sskirillss.relics.client.style.LeafyMantleStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.SPRINGY_BOOT.get(), it.hurts.sskirillss.relics.client.style.SpringyBootStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.KINETIC_BELT.get(), it.hurts.sskirillss.relics.client.style.KineticBeltStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.ROLLER_SKATE.get(), it.hurts.sskirillss.relics.client.style.RollerSkateStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.CLOT_OF_TIME.get(), it.hurts.sskirillss.relics.client.style.ClotOfTimeStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.PIGLIN_MASK.get(), it.hurts.sskirillss.relics.client.style.PiglinMaskStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.RIDER_FLUTE.get(), it.hurts.sskirillss.relics.client.style.RiderFluteStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.CHEF_HAT.get(), it.hurts.sskirillss.relics.client.style.ChefHatStyle::new);
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.register(RelicsItems.ASTRAL_SATCHEL.get(), it.hurts.sskirillss.relics.client.style.AstralSatchelStyle::new);
+
+        it.hurts.sskirillss.relics.init.RelicsRelicStyles.init();
+    }
+
     /** Upstream: {@code RelicsPostEffects.register} in {@code ClientHandler#setupClient}. */
     public static void registerPostEffects() {
         it.hurts.sskirillss.relics.client.post_effects.PostEffects.registerDefaults();

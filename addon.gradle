@@ -16,3 +16,9 @@ tasks.named('test', Test).configure {
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath
 }
+
+// Compile-only signatures of mods Relics plugs into when they are present (ChromaticTooltips, in TEOF), in
+// src/main/java/com/slprime: compiled with Relics but never packaged; the real classes come from the mod at runtime.
+tasks.withType(Jar).configureEach {
+    exclude 'com/slprime/**'
+}

@@ -12,6 +12,11 @@ public record OctoColor(float r, float g, float b, float a) {
         this((argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
     }
 
+    /** OctoLib's name for {@link #toARGB()}. */
+    public int getARGB() {
+        return toARGB();
+    }
+
     public int toARGB() {
         return (int) (a * 255F) << 24 | (int) (r * 255F) << 16 | (int) (g * 255F) << 8 | (int) (b * 255F);
     }
