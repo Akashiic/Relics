@@ -35,6 +35,8 @@ public final class ChromaticTooltipsCompat {
     private static final int PADDING = 4;
 
     private static List<Object> registeredRenderers = List.of();
+    /** Each relic theme's border color arrays (live, inside ChromaticTooltips' decorators) and their resting colors. */
+    private static final Map<Item, List<int[][]>> BORDERS = new java.util.HashMap<>();
     private static Object registeredOn;
     private static boolean broken;
 
@@ -79,6 +81,8 @@ public final class ChromaticTooltipsCompat {
                 return;
 
             var colors = RelicTooltips.getColors(stack);
+
+            breathe(stack.getItem());
 
             RelicTooltips.drawFrame(stack, event.x + PADDING, event.y + PADDING, event.width - PADDING * 2, event.height - PADDING * 2, colors[0], colors[1]);
         }
@@ -156,8 +160,11 @@ public final class ChromaticTooltipsCompat {
 
                 var renderer = create.invoke(manager, styleClass.getConstructor(JsonObject.class).newInstance(json));
 
-                if (renderer != null)
+                if (renderer != null) {
                     created.add(renderer);
+
+                    BORDERS.put(entry.getKey(), findBorderColors(renderer));
+                }
             }
 
             items.removeAll(registeredRenderers);
@@ -170,6 +177,67 @@ public final class ChromaticTooltipsCompat {
 
             Relics.LOGGER.warn("Could not add the relic tooltip themes to ChromaticTooltips; relics keep its default colors", e);
         }
+    }
+
+    /**
+     * The border decorators' color arrays of a ChromaticTooltips renderer (its {@code tooltipBox}'s decorator
+     * collection), paired with a copy of their resting values; empty if its internals are not as expected.
+     */
+    private static List<int[][]> findBorderColors(Object renderer) {
+        var result = new ArrayList<int[][]>();
+
+        try {
+            var box = field(renderer.getClass(), "tooltipBox").get(renderer);
+
+            for (var holder : fieldsOfType(box, "TooltipDecoratorCollection")) {
+                var decorators = (Object[]) field(holder.getClass(), "decorators").get(holder);
+
+                for (var decorator : decorators) {
+                    var type = String.valueOf(field(decorator.getClass(), "decoratorType").get(decorator));
+                    var colors = (int[]) field(decorator.getClass(), "colors").get(decorator);
+
+                    if (type.toUpperCase().contains("BORDER") && colors != null && colors.length > 0)
+                        result.add(new int[][]{colors, colors.clone()});
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        return result;
+    }
+
+    private static List<Object> fieldsOfType(Object owner, String simpleName) throws IllegalAccessException {
+        var result = new ArrayList<Object>();
+
+        for (var current = owner.getClass(); current != null; current = current.getSuperclass()) {
+            for (var field : current.getDeclaredFields()) {
+                if (!field.getType().getSimpleName().equals(simpleName))
+                    continue;
+
+                field.setAccessible(true);
+
+                var value = field.get(owner);
+
+                if (value != null)
+                    result.add(value);
+            }
+        }
+
+        return result;
+    }
+
+    /** The original's border breathing, applied to the live colors of the relic's theme. */
+    private static void breathe(Item item) {
+        var borders = BORDERS.get(item);
+
+        if (borders == null)
+            return;
+
+        var breath = RelicTooltips.breath();
+
+        for (var pair : borders)
+            for (var i = 0; i < pair[0].length; i++)
+                pair[0][i] = RelicTooltips.breathe(pair[1][i], breath);
     }
 
     private static Field field(Class<?> type, String name) throws NoSuchFieldException {

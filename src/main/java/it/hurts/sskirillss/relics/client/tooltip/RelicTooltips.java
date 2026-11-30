@@ -88,7 +88,7 @@ public final class RelicTooltips {
             backgroundEnd = argb(style.getBottomTooltipBackgroundColor(player, stack), backgroundEnd);
         }
 
-        var breath = (Mth.sin(Minecraft.getSystemTime() / 1000F * BREATH_SPEED) + 1F) / 2F;
+        var breath = breath();
 
         return new int[]{breathe(borderStart, breath), breathe(borderEnd, breath), backgroundStart, backgroundEnd};
     }
@@ -97,7 +97,12 @@ public final class RelicTooltips {
         return color == null ? fallback : color.getARGB();
     }
 
-    private static int breathe(int argb, float breath) {
+    /** The breathing phase, 0 to 1. */
+    public static float breath() {
+        return (Mth.sin(Minecraft.getSystemTime() / 1000F * BREATH_SPEED) + 1F) / 2F;
+    }
+
+    public static int breathe(int argb, float breath) {
         var hsb = Color.RGBtoHSB((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, null);
 
         var saturation = Mth.clamp(hsb[1] * Mth.lerp(breath, 1F - BREATH_SATURATION, 1F + BREATH_SATURATION), 0F, 1F);
@@ -160,6 +165,53 @@ public final class RelicTooltips {
         return builder.append('>').append(plain).append("</gradient>").append(suffix).toString();
     }
 
+    /**
+     * Upstream's name animation ({@code ItemMixin#getName}): a cosine wave of the colors flowing along the name, one
+     * pass every two seconds.
+     */
+    public static int waveColor(List<OctoColor> colors, int index, int length) {
+        var colorCount = colors.size();
+
+        if (colorCount == 1)
+            return colors.get(0).getARGB() & 0xFFFFFF;
+
+        var spread = Math.max(1F, length * 1.25F);
+        var speed = 1F;
+        var time = (Minecraft.getSystemTime() % (long) (2000F / speed)) / 1000F;
+        var x = index / spread - time * speed;
+        var tri = 1F - Math.abs((x % 2F) - 1F);
+        var w = 0.5F - 0.5F * (float) Math.cos(tri * Math.PI);
+
+        var scaled = w * (colorCount - 1);
+        var idx1 = Math.max(0, Math.min(colorCount - 1, (int) Math.floor(scaled)));
+        var idx2 = (idx1 + 1) % colorCount;
+        var localT = scaled - idx1;
+
+        return OctoColor.lerp(colors.get(idx1), colors.get(idx2), localT).getARGB() & 0xFFFFFF;
+    }
+
+    /**
+     * The name with a color per letter along the wave, as the pack's RGB text ({@code <#RRGGBB>}).
+     */
+    public static String waveMarkup(String name, List<OctoColor> colors) {
+        var plain = EnumChatFormatting.getTextWithoutFormattingCodes(name);
+        var suffix = "";
+        var advanced = plain.lastIndexOf(" (#");
+
+        // Advanced tooltips append " (#id/meta)": that part stays plain.
+        if (advanced > 0 && plain.endsWith(")")) {
+            suffix = EnumChatFormatting.GRAY + plain.substring(advanced);
+            plain = plain.substring(0, advanced);
+        }
+
+        var builder = new StringBuilder();
+
+        for (var i = 0; i < plain.length(); i++)
+            builder.append(String.format("<#%06X>", waveColor(colors, i, plain.length()))).append(plain.charAt(i));
+
+        return builder.append(EnumChatFormatting.RESET).append(suffix).toString();
+    }
+
     public static int gradientColor(List<OctoColor> colors, float t) {
         if (colors.size() == 1)
             return colors.get(0).getARGB() | 0xFF000000;
@@ -188,7 +240,7 @@ public final class RelicTooltips {
         for (var i = 0; i < plain.length(); i++) {
             var letter = String.valueOf(plain.charAt(i));
 
-            font.drawStringWithShadow(letter, x + offset, y, gradientColor(colors, i / (float) length));
+            font.drawStringWithShadow(letter, x + offset, y, 0xFF000000 | waveColor(colors, i, plain.length()));
 
             offset += font.getStringWidth(letter);
         }

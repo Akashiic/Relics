@@ -133,6 +133,27 @@ public class DescriptionHandler {
         return null;
     }
 
+    /**
+     * Upstream's {@code ItemClientMixin#appendHoverText}: a blank line, the research hint (in an inventory) and a blank
+     * line, right after the name and before the item's own lines.
+     */
+    @SubscribeEvent(priority = cpw.mods.fml.common.eventhandler.EventPriority.HIGHEST)
+    public static void onItemTooltipHint(ItemTooltipEvent event) {
+        if (event.itemStack == null || !(event.itemStack.getItem() instanceof IRelicItem) || event.toolTip.isEmpty())
+            return;
+
+        var lines = new java.util.ArrayList<String>();
+
+        lines.add(" ");
+
+        if (Minecraft.getMinecraft().currentScreen instanceof GuiContainer)
+            lines.add(Component.translatable("relics.description.researching.info", net.minecraft.client.settings.GameSettings.getKeyDisplayString(RelicsHotkeys.RESEARCH_RELIC.getKeyCode())).withStyle(EnumChatFormatting.GRAY).getFormattedText());
+
+        lines.add(" ");
+
+        event.toolTip.addAll(1, lines);
+    }
+
     @SubscribeEvent
     public static void onItemTooltip(ItemTooltipEvent event) {
         if (event.itemStack == null || !(event.itemStack.getItem() instanceof IRelicItem))
@@ -141,16 +162,25 @@ public class DescriptionHandler {
         var filler = "|";
         var width = Math.max(1, Minecraft.getMinecraft().fontRenderer.getStringWidth(filler));
 
-        event.toolTip.add(drawProgressBar(filler.repeat(WIDTH / width)).getFormattedText());
+        event.toolTip.add(drawProgressBar(filler.repeat(WIDTH / width)));
     }
 
-    public static Component.MutableComponent drawProgressBar(String style) {
+    /**
+     * The hold bar: the filled part in upstream's gradient (0x180133 to 0x2c0863) as the pack's RGB text, else dark
+     * purple; the rest dark gray.
+     */
+    public static String drawProgressBar(String style) {
         var percentage = Mth.lerp(RenderUtils.getPartialTick(false), ticksCountOld, ticksCount) / REQUIRED_TIME;
         var offset = (int) Math.min(style.length(), Math.floor(style.length() * percentage));
+        var filled = style.substring(0, offset);
+        var rest = EnumChatFormatting.DARK_GRAY + style.substring(offset);
 
-        // 1.7.10 text has 16 colors: the filled part in dark purple, the rest dark gray (upstream: a purple gradient).
-        return Component.literal("")
-                .append(Component.literal(style.substring(0, offset)).withStyle(EnumChatFormatting.DARK_PURPLE))
-                .append(Component.literal(style.substring(offset)).withStyle(EnumChatFormatting.DARK_GRAY));
+        if (offset == 0)
+            return rest;
+
+        if (it.hurts.sskirillss.relics.client.tooltip.RelicTooltips.hasRgbText())
+            return "<gradient:#180133:#2C0863>" + filled + "</gradient>" + rest;
+
+        return EnumChatFormatting.DARK_PURPLE + filled + rest;
     }
 }

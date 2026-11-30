@@ -25,9 +25,9 @@ public final class RelicNameGradient {
         var colors = RelicTooltips.getNameColors(event.itemStack);
         var first = event.toolTip.get(0);
 
-        if (colors == null || first == null || first.contains("<gradient"))
+        if (colors == null || first == null || first.contains("<#"))
             return;
 
-        event.toolTip.set(0, RelicTooltips.gradientMarkup(first, colors));
+        event.toolTip.set(0, RelicTooltips.waveMarkup(first, colors));
     }
 }
