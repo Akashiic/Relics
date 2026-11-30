@@ -145,6 +145,16 @@ Seen in game on 2026-11-30 as well: the relic experience bottle (thrown, its orb
 experience, a quarter shared as upstream), and the entity glitch (a glitched cow behind grass: the RGB split only on
 the cow, the grass in front untouched; the mask is drawn in most frames).
 
+Relic tooltips (upstream's styles, `TooltipBorderHandler`, `TooltipParticles`, `GuiGraphicsMixin`): each relic's
+border and background colors, its gradient name, the animated frame with quality stars and particles, and in slots
+the upgrade/research icons and the flawless beams. In TEOF ChromaticTooltips draws the tooltips: each relic gets a
+theme there (added by reflection, again after a reload), the name gradient goes on the tooltip's first line as the
+pack's RGB markup (`<gradient:#..:#..>`), and the frame is drawn on the box of its `RenderTooltipEvent`; without it
+Relics draws the tooltip itself (`GuiScreenRelicTooltipMixin`, to be checked). ChromaticTooltips' signatures are
+compile-only stubs in `src/main/java/com/slprime`, excluded from every jar. Seen in game on 2026-11-30 (TEOF): colors,
+frame, gradient name and slot icons. The three registry-name lines under the name come from the pack (dirt has them
+too).
+
 Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
 (`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
 movement input event is fired at the start of `EntityPlayerSP#updateEntityActionState`: the Aether swaps the input object
