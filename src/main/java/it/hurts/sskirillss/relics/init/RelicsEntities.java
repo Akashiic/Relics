@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.init;
 
+import it.hurts.sskirillss.relics.entities.RelicExperienceOrbEntity;
+import it.hurts.sskirillss.relics.entities.ThrownRelicExperienceBottle;
+
 import cpw.mods.fml.common.registry.EntityRegistry;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.entities.RollerSparkEntity;
@@ -87,6 +90,14 @@ public class RelicsEntities {
     public static final EntityHolder<GlitchyIllusionEntity> GLITCHY_ILLUSION = register("glitchy_illusion",
             EntityType.Builder.of(GlitchyIllusionEntity::new, GlitchyIllusionEntity.class, MobCategory.MISC)
                     .sized(0.6F, 1.8F));
+
+    public static final EntityHolder<RelicExperienceOrbEntity> RELIC_EXPERIENCE_ORB = register("relic_experience_orb",
+            EntityType.Builder.of(RelicExperienceOrbEntity::new, RelicExperienceOrbEntity.class, MobCategory.MISC)
+                    .sized(0.25F, 0.25F));
+
+    public static final EntityHolder<ThrownRelicExperienceBottle> THROWN_RELIC_EXPERIENCE_BOTTLE = register("thrown_relic_experience_bottle",
+            EntityType.Builder.of(ThrownRelicExperienceBottle::new, ThrownRelicExperienceBottle.class, MobCategory.MISC)
+                    .sized(0.25F, 0.25F));
 
     private static <T extends Entity> EntityHolder<T> register(String name, EntityType.Builder<T> builder) {
         var holder = new EntityHolder<>(builder.build(name));

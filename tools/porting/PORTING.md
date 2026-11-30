@@ -115,6 +115,7 @@ registered; the server boots with them on Crucible and every mixin below is appl
 | Shield of Retaliation | `ProjectileCompat` for 1.7.10's projectile kinds; captured projectiles held by placing them each tick; cooldown on the stack |
 | Ring of the Seven Deadly Sins | cursed through Baubles `canUnequip`; greed via `EnchantmentHelperGreedMixin` and drop events; lust via `EntityAIMateLustMixin` + `EntityJoinWorldEvent` (also Crucible); the sins post effect is not ported |
 | Rider Flute | horses/donkeys/mules and saddled pigs; capture through `EntityInteractEvent` |
+| Astral Satchel | main inventory only (no off hand); reach 3 blocks; `note.pling` for the chime; entering by `onItemRightClick`, use and attack read from `MouseEvent`; the world is replaced in `EntityRenderer#renderWorld` (`EntityRendererAstralMixin`); entries drawn by the dropped-item renderer, not fog-tinted; nebula and void shaders as GLSL 120 copies in `shaders/legacy` (`GlslProgram`), without them a plain background and a cut at half transition; texts translated from upstream's Russian to English and Portuguese |
 | Glitchy Mantle | air and phase collision (`BlockGlitchCollisionMixin`), no push out of blocks on the client (`EntityPlayerSPPhaseMixin`); the illusion is drawn by its own renderer (owner's skin on a biped, not the copied pose) |
 
 Chest loot (`level/RelicChestLoot`): a relic may be added when a chest is filled through
@@ -125,11 +126,22 @@ the dimension's generic chest), dimensions `minecraft:overworld`/`the_nether`/`t
 `minecraft:<name>`. Chance per chest: `relicGenChance` in the loot config. Mods that fill chests by other means get no
 relics.
 
+Description screens (relic, ability, synergy, research): open by holding the research key (Shift) over a relic in
+any inventory (`DescriptionHandler`); the research fog is upstream's reveal shader computed on the CPU
+(`RevealMask`, tested); the screens' z offsets are kept inside the 1.7.10 GUI depth range (-1000..1000).
+Verified in game on 2026-11-30: the relic page, the ability page (unknown abilities in the alien font), the research
+minigame (fog, links, completing the Chorus Staff's constellation, progress saved on the server) and the unlocked
+ability page afterwards. The synergy page, upgrades, rerolls and resets are still to be checked.
+
+Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
+(`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
+movement input event is fired from `EntityPlayerSP#onLivingUpdate`, since the Aether swaps the input object in TEOF.
+
 Pending (in this order):
 
-1. Astral Satchel (its astral space: storage entries, physics and the client renderer).
-2. Description screens (relic, ability, synergy, research) and the remaining client compat for them.
-3. Post effects (GLSL 150 shaders to 1.7.10 shader groups), the Midnight Mantle sky.
+1. In-game check of the Astral Satchel.
+2. The relic experience bottle (item, orb and thrown bottle).
+3. Post effects (GLSL 150 shaders to 1.7.10, now possible with `GlslProgram`), the Midnight Mantle sky.
 4. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)

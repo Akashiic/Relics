@@ -61,6 +61,9 @@ public class Relics {
         RelicsSounds.register();
         RelicsEntities.register();
 
+        // Upstream: RelicsDispenserBehaviors.
+        RelicsItems.RELIC_EXPERIENCE_BOTTLE.get().registerDispenserBehavior();
+
         MinecraftForge.EVENT_BUS.register(new RelicsEntityData.Events());
         MinecraftForge.EVENT_BUS.register(new RelicsAttributes.Events());
         MinecraftForge.EVENT_BUS.register(new DamageEventHooks.Events());

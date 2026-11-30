@@ -66,9 +66,8 @@ public class RelicsItems {
     public static final ItemHolder<ExperienceDisperserItem> EXPERIENCE_DISPERSER = register("experience_disperser", ExperienceDisperserItem::new);
     public static final ItemHolder<PetBoneItem> PET_BONE = register("pet_bone", PetBoneItem::new);
     public static final ItemHolder<HuntingBeltItem> HUNTING_BELT = register("hunting_belt", HuntingBeltItem::new);
+    public static final ItemHolder<it.hurts.sskirillss.relics.items.RelicExperienceBottleItem> RELIC_EXPERIENCE_BOTTLE = register("relic_experience_bottle", it.hurts.sskirillss.relics.items.RelicExperienceBottleItem::new);
     public static final ItemHolder<it.hurts.sskirillss.relics.items.AstralSatchelItem> ASTRAL_SATCHEL = register("astral_satchel", it.hurts.sskirillss.relics.items.AstralSatchelItem::new);
-
-    // PORT-TODO: relic_experience_bottle (with its orb and thrown bottle entities).
 
     public static void register() {
         // Class initialisation performs the registrations above.

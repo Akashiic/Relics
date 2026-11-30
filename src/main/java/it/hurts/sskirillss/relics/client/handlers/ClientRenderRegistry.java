@@ -106,6 +106,8 @@ public final class ClientRenderRegistry {
         entity(RelicsEntities.GLITCHY_ILLUSION, GlitchyIllusionRenderer::new);
         entity(RelicsEntities.FALLING_STAR, FallingStarRenderer::new);
         entity(RelicsEntities.CONSTELLATION_STAR, ConstellationStarRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(it.hurts.sskirillss.relics.entities.RelicExperienceOrbEntity.class, new it.hurts.sskirillss.relics.client.renderer.entities.RelicExperienceOrbRenderer());
+        RenderingRegistry.registerEntityRenderingHandler(it.hurts.sskirillss.relics.entities.ThrownRelicExperienceBottle.class, new net.minecraft.client.renderer.entity.RenderSnowball(RelicsItems.RELIC_EXPERIENCE_BOTTLE.get()));
         RenderingRegistry.registerEntityRenderingHandler(FallingStarShockwaveBlockEntity.class, new ShockwaveBlockRenderer(EntityRendererProvider.Context.INSTANCE));
         // Same renderer as its upstream entity type (a subclass of ShockwaveBlockEntity).
         RenderingRegistry.registerEntityRenderingHandler(SpringyBootShockwaveBlockEntity.class, new ShockwaveBlockRenderer(EntityRendererProvider.Context.INSTANCE));

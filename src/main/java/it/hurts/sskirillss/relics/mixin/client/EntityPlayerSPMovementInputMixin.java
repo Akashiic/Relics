@@ -9,13 +9,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Fires {@link MovementInputUpdateEvent} right after the player's movement input is read, whatever object holds it:
- * in TEOF the Aether replaces {@code movementInput} with its own class every tick, so a hook on
- * {@code MovementInputFromOptions} never ran there.
+ * Fires {@link MovementInputUpdateEvent} just before the player copies its movement input into its motion
+ * ({@code updateEntityActionState}), whatever object holds the input: in TEOF the Aether replaces
+ * {@code movementInput} with its own class every tick, so a hook on {@code MovementInputFromOptions} never ran there,
+ * and the input-read call in {@code onLivingUpdate} is rewritten by another mod of the pack.
  */
 @Mixin(EntityPlayerSP.class)
 public abstract class EntityPlayerSPMovementInputMixin {
-    @Inject(method = "onLivingUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/MovementInput;updatePlayerMoveState()V", shift = At.Shift.AFTER))
+    @Inject(method = "updateEntityActionState", at = @At("HEAD"))
     private void relics$fireMovementInputUpdate(CallbackInfo ci) {
         var player = (EntityPlayerSP) (Object) this;
 
