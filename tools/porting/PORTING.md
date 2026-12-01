@@ -175,6 +175,8 @@ Pending (in this order):
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
+* Relic tooltip frame drawn at full resolution (2026-12-01; it had come out at a quarter of it through the texture
+  manager); inventory clicks no longer crash the server.
 * Joins the server; Chef Hat and meatballs exist with their pt_BR names and the Relics tooltip.
 * Baubles: the new feet slot ("Pés") shows with its icon; the Chef Hat equips by right click and by hand into the
   head slot, and stays there after reopening and after a restart.
