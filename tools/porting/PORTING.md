@@ -45,6 +45,13 @@ Conventions:
 | FTB Teams | GTNHLib teams (`compat/gtnhlib`) + vanilla scoreboard teams |
 | OctoLib config (YAML) | `octolib/config` (JSON with `//` comment keys, same POJOs) |
 
+**Client-only vanilla calls.** Many 1.7.10 methods are `@SideOnly(CLIENT)` and missing on the server
+(`Slot#func_111238_b`, `EntityPlayer#getItemInUse`, `World#getMoonPhase`, `IChatComponent#getFormattedText`...):
+calling one from common code crashes the server only when that line runs (an inventory click took the TEOF server
+down). Use the field (`player.itemInUse`, opened by the access transformer) or the common path
+(`world.provider.getMoonPhase(time)`). A scan of the built jar against the `@SideOnly` methods of the decompiled
+Minecraft sources finds them (`python3 tools/porting/sideonly_scan.py build/libs/relics-<commit>-dev.jar`, from the repository root, after a build); run it after porting code that touches vanilla.
+
 ## How a relic is ported (Roller Skate is the reference)
 
 1. Copy the upstream files and run `remap.py` on them: the item (`items/relics/...`), its entities, packets, model
