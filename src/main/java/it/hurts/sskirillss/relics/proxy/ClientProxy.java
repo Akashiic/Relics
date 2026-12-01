@@ -61,6 +61,7 @@ public class ClientProxy extends CommonProxy {
         FMLCommonHandler.instance().bus().register(trails);
         MinecraftForge.EVENT_BUS.register(trails);
 
+        MinecraftForge.EVENT_BUS.register(new it.hurts.sskirillss.relics.api.tooltip.TooltipImages.Events());
         MinecraftForge.EVENT_BUS.register(new WornRelicsLayer());
         MinecraftForge.EVENT_BUS.register(new ActiveAbilitiesLayer());
         MinecraftForge.EVENT_BUS.register(new PiglinMaskTeethLayer());

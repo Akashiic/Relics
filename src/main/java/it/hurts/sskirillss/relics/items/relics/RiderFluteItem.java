@@ -65,9 +65,11 @@ import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
 import it.hurts.sskirillss.relics.utils.SlotContext;
 
+import it.hurts.sskirillss.relics.api.tooltip.TooltipImages;
+import javax.annotation.Nullable;
 import java.util.*;
 
-public class RiderFluteItem extends RelicItem {
+public class RiderFluteItem extends RelicItem implements TooltipImages.Provider {
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
         return RelicTemplate.builder()
@@ -572,41 +574,71 @@ public class RiderFluteItem extends RelicItem {
         return handled ? InteractionResultHolder.sidedSuccess(stack, false) : InteractionResultHolder.pass(stack);
     }
 
-    /**
-     * Upstream draws the stored mounts in a tooltip component (modern only); here the same lines as text.
-     */
+    /** Upstream's tooltip image: a line per mount slot. */
     @Override
     @SideOnly(Side.CLIENT)
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
-        super.addInformation(stack, player, tooltip, advanced);
-
+    public List<String> getTooltipImageLines(ItemStack stack, @Nullable EntityPlayer player) {
+        var tooltip = new java.util.ArrayList<String>();
         var slots = this.getHorseSlots(stack);
 
         if (slots.isEmpty() || player == null)
-            return;
+            return tooltip;
 
-        var selected = this.getSelectedHorseSlotIndex(stack);
+        // Upstream's tooltip image (ClientRiderFluteTooltip): "[health/max ❤] - name", the heart flashing while the
+        // stored mount regenerates, and a pointer on the selected slot.
+        var ability = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable");
+        var regenerationActive = ability.canPlayerUse(player) && ability.getRankModifierData("regeneration").isEnabled();
+        var selected = Math.max(0, Math.min(slots.size() - 1, this.getSelectedHorseSlotIndex(stack)));
+        var ticks = player.ticksExisted;
 
         for (int i = 0; i < slots.size(); i++) {
             var slot = slots.get(i);
+            var data = slot.entityData();
+            var current = Math.max(0F, data.hasKey("HealF") ? data.getFloat("HealF") : data.getShort("Health"));
+            var max = storedMaxHealth(data);
+
+            if (max <= 0F)
+                max = current > 0F ? current : 1F;
+
+            max = Math.max(1F, max);
+
+            var animate = regenerationActive && !slot.isDeployed() && current < max;
+            var heart = animate && ticks % 30 <= 15 ? EnumChatFormatting.RED : animate ? EnumChatFormatting.DARK_RED : EnumChatFormatting.RED;
             var line = new StringBuilder();
 
-            line.append(EnumChatFormatting.GRAY).append(EnumChatFormatting.BOLD).append(i == slots.size() - 1 ? "\u2517\u2501" : "\u2523\u2501").append(EnumChatFormatting.RESET).append(EnumChatFormatting.GRAY);
-            line.append(this.getSlotName(player.worldObj, slot).getString());
-
-            if (slot.isStored()) {
-                var horse = this.decodeHorse(slot, player.worldObj);
-
-                if (horse != null)
-                    line.append(" ").append(EnumChatFormatting.RED).append(String.format("%.1f/%.1f", horse.getHealth(), horse.getMaxHealth()));
-            }
+            line.append(EnumChatFormatting.RED).append('[').append(formatHealth(current)).append('/').append(formatHealth(max)).append(' ');
+            line.append(heart).append('\u2764');
+            line.append(EnumChatFormatting.RED).append("] ");
+            line.append(EnumChatFormatting.GRAY).append("- ").append(this.getSlotName(player.worldObj, slot).getString());
 
             if (i == selected)
-                line.append(player.ticksExisted % 30 <= 15 ? EnumChatFormatting.WHITE : EnumChatFormatting.GOLD).append(" \u25c0");
+                line.append(ticks % 30 <= 15 ? EnumChatFormatting.WHITE : EnumChatFormatting.GOLD).append(" \u25c0");
 
             tooltip.add(line.toString());
         }
+
+        return tooltip;
+    }
+
+    /** The stored mount's base max health, from its saved attributes; 0 when they do not say. */
+    private static float storedMaxHealth(NBTTagCompound data) {
+        var attributes = data.getTagList("Attributes", 10);
+
+        for (var i = 0; i < attributes.tagCount(); i++) {
+            var attribute = attributes.getCompoundTagAt(i);
+
+            if ("generic.maxHealth".equals(attribute.getString("Name")))
+                return (float) attribute.getDouble("Base");
+        }
+
+        return 0F;
+    }
+
+    private static String formatHealth(float value) {
+        if (Math.abs(value - Math.round(value)) < 0.05F)
+            return String.valueOf(Math.round(value));
+
+        return String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 
     @Override

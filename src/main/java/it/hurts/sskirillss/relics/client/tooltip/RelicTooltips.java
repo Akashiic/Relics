@@ -2,6 +2,7 @@ package it.hurts.sskirillss.relics.client.tooltip;
 
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.api.tooltip.TooltipImages;
 import it.hurts.sskirillss.relics.client.style.base.RelicStyle;
 import it.hurts.sskirillss.relics.init.RelicsRelicStyles;
 import it.hurts.sskirillss.relics.octolib.util.OctoColor;
@@ -264,14 +265,25 @@ public final class RelicTooltips {
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glDisable(GL11.GL_DEPTH_TEST);
 
+        var image = TooltipImages.getImage(stack);
         var width = 0;
+        var height = -2;
 
-        for (var line : lines)
-            width = Math.max(width, font.getStringWidth(line));
+        // A tooltip image's marker line takes the image's size (vanilla lines are 10 high, the name 12).
+        for (var i = 0; i < lines.size(); i++) {
+            var line = lines.get(i);
+            var isImage = image != null && TooltipImages.isMarker(line);
+
+            width = Math.max(width, isImage ? image.width() : font.getStringWidth(line));
+            height += isImage ? image.height() : i == 0 ? 12 : 10;
+        }
+
+        // A lone name is 8 high, as vanilla has it.
+        if (lines.size() == 1)
+            height = 8;
 
         var x = mouseX + 12;
         var y = mouseY - 12;
-        var height = 8 + (lines.size() > 1 ? 2 + (lines.size() - 1) * 10 : 0);
 
         if (x + width > screenWidth)
             x -= 28 + width;
@@ -296,6 +308,18 @@ public final class RelicTooltips {
 
         for (var i = 0; i < lines.size(); i++) {
             var line = lines.get(i);
+
+            if (image != null && TooltipImages.isMarker(line)) {
+                GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
+
+                image.draw(x, lineY);
+
+                GL11.glPopAttrib();
+
+                lineY += image.height();
+
+                continue;
+            }
 
             // With RGB text the first line already carries the gradient (RelicNameGradient).
             if (i == 0 && nameColors != null && !hasRgbText())

@@ -9,6 +9,7 @@ import com.slprime.chromatictooltips.event.TitleEnricherEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.api.tooltip.TooltipImages;
 import it.hurts.sskirillss.relics.init.RelicsRelicStyles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.Item;
@@ -44,8 +45,64 @@ public final class ChromaticTooltipsCompat {
     }
 
     public static void init() {
+        com.slprime.chromatictooltips.TooltipRegistry.addLineConverter(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(TooltipImages.MARKER)), (matcher, context) -> {
+            var image = TooltipImages.getImage(context == null ? null : context.getItem());
+
+            // An empty component rather than null: ChromaticTooltips adds whatever comes back.
+            return new ImageComponent(image != null ? image : EMPTY_IMAGE);
+        });
+
         MinecraftForge.EVENT_BUS.register(new ChromaticTooltipsCompat.Events());
         cpw.mods.fml.common.FMLCommonHandler.instance().bus().register(new ChromaticTooltipsCompat.TickEvents());
+    }
+
+    private static final TooltipImages.Image EMPTY_IMAGE = new TooltipImages.Image() {
+        @Override
+        public int width() {
+            return 0;
+        }
+
+        @Override
+        public int height() {
+            return 0;
+        }
+
+        @Override
+        public void draw(int x, int y) {
+        }
+    };
+
+    /** A tooltip image's drawn part as a ChromaticTooltips component (upstream's tooltip images). */
+    private static final class ImageComponent implements com.slprime.chromatictooltips.api.ITooltipComponent {
+        private final TooltipImages.Image image;
+
+        private ImageComponent(TooltipImages.Image image) {
+            this.image = image;
+        }
+
+        @Override
+        public int getWidth() {
+            return image.width();
+        }
+
+        @Override
+        public int getHeight() {
+            return image.height();
+        }
+
+        @Override
+        public int getSpacing() {
+            return 0;
+        }
+
+        @Override
+        public void draw(int x, int y, int width, com.slprime.chromatictooltips.api.TooltipContext context) {
+            org.lwjgl.opengl.GL11.glPushAttrib(org.lwjgl.opengl.GL11.GL_ENABLE_BIT | org.lwjgl.opengl.GL11.GL_COLOR_BUFFER_BIT | org.lwjgl.opengl.GL11.GL_CURRENT_BIT);
+
+            image.draw(x, y);
+
+            org.lwjgl.opengl.GL11.glPopAttrib();
+        }
     }
 
     /** ChromaticTooltips picks a theme before the title event: the themes are checked every second as well. */

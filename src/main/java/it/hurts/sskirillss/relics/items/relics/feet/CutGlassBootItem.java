@@ -58,13 +58,16 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.IFluidBlock;
 import net.minecraftforge.fluids.IFluidContainerItem;
 
+import it.hurts.sskirillss.relics.api.tooltip.TooltipImages;
+import it.hurts.sskirillss.relics.client.tooltip.FluidFlaskImage;
+import javax.annotation.Nullable;
 import java.util.*;
 
 /**
  * Cut Glass Boot: stores fluids picked up from source blocks, places them back, walks on the fluids it holds and gets
  * faster over them. On 1.7.10 its tank is a Forge {@link IFluidContainerItem}; the stored list is drawn as tooltip text.
  */
-public class CutGlassBootItem extends WearableRelicItem implements IFluidContainerItem {
+public class CutGlassBootItem extends WearableRelicItem implements IFluidContainerItem, TooltipImages.Provider {
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
         return RelicTemplate.builder()
@@ -484,23 +487,16 @@ public class CutGlassBootItem extends WearableRelicItem implements IFluidContain
         return fluid.getLocalizedName(new FluidStack(fluid, 1000));
     }
 
-    /**
-     * Upstream draws a fluid bar in a tooltip component (modern only); here the same lines as text.
-     */
+    /** Upstream's tooltip image: the flask, then a line per stored fluid. */
     @Override
     @SideOnly(Side.CLIENT)
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    public void addInformation(ItemStack stack, EntityPlayer player, List tooltip, boolean advanced) {
-        super.addInformation(stack, player, tooltip, advanced);
-
+    public List<String> getTooltipImageLines(ItemStack stack, @Nullable EntityPlayer player) {
+        var lines = new ArrayList<String>();
         var list = new ArrayList<>(this.getFluidEntries(player, stack).values());
-
-        if (list.isEmpty())
-            return;
-
         var selected = this.getSelectedFluidIndex(player, stack);
+        var ticks = player == null ? 0 : player.ticksExisted;
 
-        tooltip.add(EnumChatFormatting.AQUA + "" + this.getTotalAmount(player, stack) + " / " + this.getMaxCapacity(player, stack) + " mB");
+        lines.add(TooltipImages.MARKER);
 
         for (int i = 0; i < list.size(); i++) {
             var entry = list.get(i);
@@ -509,16 +505,30 @@ public class CutGlassBootItem extends WearableRelicItem implements IFluidContain
             if (fluid == Fluids.EMPTY)
                 continue;
 
-            var line = EnumChatFormatting.GRAY + "" + EnumChatFormatting.BOLD + (i == list.size() - 1 ? "┗━" : "┣━") + EnumChatFormatting.RESET + EnumChatFormatting.GRAY + fluidName(fluid) + ": " + entry.getAmount() + " mB";
+            var line = EnumChatFormatting.GRAY + "" + EnumChatFormatting.BOLD + (i == list.size() - 1 ? "\u2517\u2501" : "\u2523\u2501") + EnumChatFormatting.RESET + EnumChatFormatting.GRAY + fluidName(fluid) + ": " + entry.getAmount() + " mB";
 
-            if (i == selected) {
-                var ticks = player == null ? 0 : player.ticksExisted;
+            if (i == selected)
+                line += (ticks % 30 <= 15 ? EnumChatFormatting.WHITE : EnumChatFormatting.GOLD) + " \u25c0";
 
-                line += (ticks % 30 <= 15 ? EnumChatFormatting.WHITE : EnumChatFormatting.GOLD) + " ◀";
-            }
-
-            tooltip.add(line);
+            lines.add(line);
         }
+
+        return lines;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public TooltipImages.Image getTooltipImage(ItemStack stack) {
+        var entries = new ArrayList<FluidFlaskImage.Entry>();
+
+        for (var entry : this.getFluidEntries(null, stack).values()) {
+            var fluid = Fluids.byName(entry.getFluid());
+
+            if (fluid != Fluids.EMPTY && entry.getAmount() > 0)
+                entries.add(new FluidFlaskImage.Entry(fluid, entry.getAmount()));
+        }
+
+        return new FluidFlaskImage(entries, this.getMaxCapacity(null, stack));
     }
 
     // IFluidContainerItem: the Forge 1.7.10 tank (upstream's CutGlassBootFluidHandler). The selected fluid is the tank.
