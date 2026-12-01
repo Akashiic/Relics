@@ -166,6 +166,16 @@ The frame is a strip of animation frames (160 wide, 64 per frame) stepped by its
 2026-12-01 (the screenshots match frames 27, 1, 9 and 19 a second apart). It is uploaded straight from the image
 (`TooltipParticles.bindFrame`): through the texture manager TEOF gave it a quarter of its resolution.
 
+3D hand models (upstream's `*_3d` models under `neoforge:separate_transforms`): `client/model/JsonItemModel` loads
+the JSON model (parents, elements, face UVs, element rotations, display transforms) and `JsonItemRenderer` draws it in
+the hand while the inventory, the ground and frames keep the icon. The placement is worked out, not tuned: what 1.7.10
+applies for a flat held item after the hand (`RenderPlayer#renderEquippedItems`, `ItemRenderer#renderItemInFirstPerson`,
+`ForgeHooksClient#renderEquippedItem`) is undone, then modern's (`ItemInHandLayer`, `ItemInHandRenderer`) and the
+model's display are applied. A flat icon put through both chains lands on the same spot (center within 0.1 block);
+modern holds items more upright than 1.7.10, and the models follow modern. First person seen in game on 2026-12-01
+(chorus staff, shield, sphere, satchel, flute, clot). In third person TEOF's 3D Futura Engine model places held items
+in its own hands; on the vanilla body it is still to be checked.
+
 Tooltip images (upstream's `Item#getTooltipImage`, missing in 1.7.10): `api/tooltip/TooltipImages`. An item lists the
 image's lines, which go right under the name (where NeoForge puts the image); the drawn part is a marker line that
 ChromaticTooltips turns into a component (`TooltipRegistry.addLineConverter`) and the tooltip Relics draws reserves.
