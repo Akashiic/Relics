@@ -30,3 +30,4 @@ forge*changelog.txt
 /config/
 /saves/
 /crash-reports/
+__pycache__/
