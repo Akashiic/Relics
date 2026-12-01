@@ -8,6 +8,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -38,6 +39,7 @@ public final class TooltipParticles {
     private static final ResourceLocation PIXEL = new ResourceLocation(Relics.MODID, "textures/gui/description/general/particles/pixel.png");
 
     private static final Map<ResourceLocation, Optional<BufferedImage>> FRAMES = new HashMap<>();
+    private static final Map<ResourceLocation, Integer> FRAME_TEXTURES = new HashMap<>();
     private static final List<Particle> PARTICLES = new ArrayList<>();
     private static final Random RANDOM = new Random();
 
@@ -147,6 +149,61 @@ public final class TooltipParticles {
 
     static void clearFrameCache() {
         FRAMES.clear();
+
+        for (var id : FRAME_TEXTURES.values())
+            if (id > 0)
+                GL11.glDeleteTextures(id);
+
+        FRAME_TEXTURES.clear();
+    }
+
+    /**
+     * Binds the frame image as a texture of its own, uploaded straight from the file at full resolution with
+     * nearest filtering. Through the texture manager it came out at a quarter of its resolution in TEOF (a mod
+     * scales big textures down), so the frame looked blurred; false when the image cannot be read.
+     */
+    static boolean bindFrame(ResourceLocation frame) {
+        var id = FRAME_TEXTURES.computeIfAbsent(frame, TooltipParticles::uploadFrame);
+
+        if (id <= 0)
+            return false;
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+
+        return true;
+    }
+
+    private static int uploadFrame(ResourceLocation frame) {
+        var image = FRAMES.computeIfAbsent(frame, TooltipParticles::loadFrame).orElse(null);
+
+        if (image == null)
+            return 0;
+
+        var width = image.getWidth();
+        var height = image.getHeight();
+        var pixels = image.getRGB(0, 0, width, height, null, 0, width);
+        var buffer = org.lwjgl.BufferUtils.createByteBuffer(width * height * 4);
+
+        for (var pixel : pixels)
+            buffer.put((byte) (pixel >> 16)).put((byte) (pixel >> 8)).put((byte) pixel).put((byte) (pixel >>> 24));
+
+        buffer.flip();
+
+        var id = GL11.glGenTextures();
+
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, id);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, width, height, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer);
+
+        return id;
     }
 
     private static int getSpawnCount(int width) {

@@ -391,7 +391,9 @@ public final class RelicTooltips {
 
         TooltipParticles.render(stack, frameTexture, offset, x, y, width, height, borderStart, borderEnd);
 
-        MC.getTextureManager().bindTexture(frameTexture);
+        if (!TooltipParticles.bindFrame(frameTexture))
+            MC.getTextureManager().bindTexture(frameTexture);
+
         GL11.glColor4f(1F, 1F, 1F, 1F);
 
         blit(x - CORNER_WIDTH / 2 - CORNER_MARGIN, y - CORNER_HEIGHT / 2 - CORNER_MARGIN, 0, offset, CORNER_WIDTH, CORNER_HEIGHT, texWidth, texHeight);
