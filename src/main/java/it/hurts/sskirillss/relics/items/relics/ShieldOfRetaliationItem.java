@@ -240,7 +240,7 @@ public class ShieldOfRetaliationItem extends RelicItem {
     }
 
     private static boolean isParryStack(EntityPlayer player, ItemStack stack) {
-        return player.isUsingItem() && player.getItemInUse() == stack;
+        return player.isUsingItem() && player.itemInUse == stack;
     }
 
     private static void finishParry(EntityPlayer player, ItemStack stack, boolean evaluateMiss) {

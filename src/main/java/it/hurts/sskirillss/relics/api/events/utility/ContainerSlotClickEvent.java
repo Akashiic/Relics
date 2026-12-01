@@ -56,7 +56,7 @@ public class ContainerSlotClickEvent extends PlayerEvent {
         var slot = (Slot) container.inventorySlots.get(index);
         var carried = player.inventory.getItemStack();
 
-        if (slot instanceof net.minecraft.inventory.SlotCrafting || !slot.func_111238_b())
+        if (slot instanceof net.minecraft.inventory.SlotCrafting)
             return false;
 
         if (type == ClickType.THROW ? !slot.canTakeStack(player) : !container.func_94530_a(carried, slot))

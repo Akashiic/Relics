@@ -363,7 +363,7 @@ public class MidnightMantleItem extends WearableRelicItem {
 
         var newMoonPhase = 4;
         var selectedPhase = mode.equals("new_moon") ? newMoonPhase : 0;
-        var currentPhase = level.getMoonPhase();
+        var currentPhase = level.provider.getMoonPhase(level.getWorldInfo().getWorldTime());
 
         var directDistance = Math.abs(currentPhase - selectedPhase);
         var wrappedDistance = 8 - directDistance;

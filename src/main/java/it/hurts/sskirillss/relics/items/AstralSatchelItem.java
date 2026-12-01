@@ -627,7 +627,7 @@ public class AstralSatchelItem extends RelicItem {
     public static boolean quickClick(EntityPlayer player, Container menu, Slot slot, ClickAction action, boolean apply) {
         var carried = player.inventory.getItemStack();
 
-        if (slot instanceof SlotCrafting || !slot.func_111238_b() || !slot.canTakeStack(player) || !menu.func_94530_a(carried, slot))
+        if (slot instanceof SlotCrafting || !slot.canTakeStack(player) || !menu.func_94530_a(carried, slot))
             return false;
 
         var stored = slot.getStack();

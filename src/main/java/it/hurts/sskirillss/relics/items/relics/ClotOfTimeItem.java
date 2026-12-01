@@ -375,7 +375,7 @@ public class ClotOfTimeItem extends RelicItem {
             return super.getIconIndex(stack);
 
         var player = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
-        var using = player != null && player.getItemInUse() == stack;
+        var using = player != null && player.itemInUse == stack;
         var cooldown = RelicsDataComponents.CLOT_OF_TIME_COOLDOWN.getOrDefault(stack, 0);
         var path = RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of());
         var enabled = using || (cooldown <= 0 && path.size() >= 2);
@@ -472,10 +472,10 @@ public class ClotOfTimeItem extends RelicItem {
             if (!(event.getEntity() instanceof EntityPlayer player) || player.worldObj.isRemote)
                 return;
 
-            if (!(player.isUsingItem() && player.getItemInUse().getItem() instanceof ClotOfTimeItem relic))
+            if (!(player.isUsingItem() && player.itemInUse.getItem() instanceof ClotOfTimeItem relic))
                 return;
 
-            var ability = relic.getRelicData(player, player.getItemInUse()).getAbilitiesData().getAbilityData("rewind");
+            var ability = relic.getRelicData(player, player.itemInUse).getAbilitiesData().getAbilityData("rewind");
 
             if (!ability.canPlayerUse(player) || !ability.getRankModifierData("invulnerability").isEnabled())
                 return;
@@ -491,7 +491,7 @@ public class ClotOfTimeItem extends RelicItem {
             var usingSlot = -1;
             var currentDimension = dimensionOf(player.worldObj);
 
-            if (player.isUsingItem() && player.getItemInUse().getItem() instanceof ClotOfTimeItem)
+            if (player.isUsingItem() && player.itemInUse.getItem() instanceof ClotOfTimeItem)
                 usingSlot = player.inventory.currentItem;
 
             PathPointData pointToAppend = null;
@@ -628,13 +628,13 @@ public class ClotOfTimeItem extends RelicItem {
             if (player == null || minecraft.isGamePaused())
                 return;
 
-            if (!(player.isUsingItem() && player.getItemInUse().getItem() instanceof ClotOfTimeItem item))
+            if (!(player.isUsingItem() && player.itemInUse.getItem() instanceof ClotOfTimeItem item))
                 return;
 
             if (player.getItemInUseDuration() <= 1)
                 return;
 
-            var stack = player.getItemInUse();
+            var stack = player.itemInUse;
             var path = RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of());
 
             if (path.size() < 2)

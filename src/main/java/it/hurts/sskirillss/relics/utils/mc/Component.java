@@ -38,10 +38,11 @@ public abstract class Component {
     }
 
     /**
-     * Converts a vanilla component (e.g. an entity display name) keeping its text and legacy style.
+     * Converts a vanilla component (e.g. an entity display name) keeping its text (its style is not carried over: the vanilla call for it exists only on the client).
      */
     public static MutableComponent fromVanilla(IChatComponent vanilla) {
-        return literal(vanilla.getFormattedText());
+        // getFormattedText is client-only in 1.7.10: the server would crash on it.
+        return literal(vanilla.getUnformattedText());
     }
 
     public abstract Style getStyle();
