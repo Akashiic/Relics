@@ -170,7 +170,8 @@ Tooltip images (upstream's `Item#getTooltipImage`, missing in 1.7.10): `api/tool
 image's lines, which go right under the name (where NeoForge puts the image); the drawn part is a marker line that
 ChromaticTooltips turns into a component (`TooltipRegistry.addLineConverter`) and the tooltip Relics draws reserves.
 The Cut Glass Boot's flask (fluid textures, animated, under `flask.png`) and the Rider Flute's mount list
-(`[health/max ❤] - name`, the heart flashing while a stored mount heals) use it. To be checked in game.
+(`[health/max ❤] - name`, the heart flashing while a stored mount heals) use it. The flask was seen in game on
+2026-12-01 (empty, and with water and lava, animated); the flute with stored mounts is still to be checked.
 
 Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
 (`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
