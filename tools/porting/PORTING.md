@@ -108,7 +108,7 @@ registered; the server boots with them on Crucible and every mixin below is appl
 |---|---|
 | Chef Hat | worn model on the vanilla biped and on 3D Futura Engine's head bone |
 | Roller Skate, Springy Boot | server-side movement from `KnownMovement` (server player motion is ~0) |
-| Cut Glass Boot | Forge `IFluidContainerItem` tank; fluids walkable (`BlockFluidCollisionMixin`); fluid list as tooltip text |
+| Cut Glass Boot | Forge `IFluidContainerItem` tank; fluids walkable (`BlockFluidCollisionMixin`); the flask tooltip image (`FluidFlaskImage`) |
 | Experience Disperser, Hunting Belt, Pet Bone | - |
 | Reflective Necklace | shared `AbstractNecklaceRenderer` (pendant swing from the cape chase fields) |
 | Piglin Mask | no piglins: Zombie Pigmen keep calm (`PigZombieNeutralityMixin`), defend (legion) and barter thrown gold ingots and golden teeth for the 1.16 table in 1.7.10 items (`PiglinBarterLoot`) |
@@ -161,6 +161,16 @@ Relics draws the tooltip itself (`GuiScreenRelicTooltipMixin`, to be checked). C
 compile-only stubs in `src/main/java/com/slprime`, excluded from every jar. Seen in game on 2026-11-30 (TEOF): colors,
 frame, gradient name and slot icons. The three registry-name lines under the name come from the pack (dirt has them
 too).
+
+The frame is a strip of animation frames (160 wide, 64 per frame) stepped by its `.mcmeta`; seen animating in game on
+2026-12-01 (the screenshots match frames 27, 1, 9 and 19 a second apart). It is uploaded straight from the image
+(`TooltipParticles.bindFrame`): through the texture manager TEOF gave it a quarter of its resolution.
+
+Tooltip images (upstream's `Item#getTooltipImage`, missing in 1.7.10): `api/tooltip/TooltipImages`. An item lists the
+image's lines, which go right under the name (where NeoForge puts the image); the drawn part is a marker line that
+ChromaticTooltips turns into a component (`TooltipRegistry.addLineConverter`) and the tooltip Relics draws reserves.
+The Cut Glass Boot's flask (fluid textures, animated, under `flask.png`) and the Rider Flute's mount list
+(`[health/max ❤] - name`, the heart flashing while a stored mount heals) use it. To be checked in game.
 
 Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
 (`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
