@@ -83,6 +83,7 @@ public final class ChromaticTooltipsCompat {
             var colors = RelicTooltips.getColors(stack);
 
             breathe(stack.getItem());
+            refreshNextFrame();
 
             RelicTooltips.drawFrame(stack, event.x + PADDING, event.y + PADDING, event.width - PADDING * 2, event.height - PADDING * 2, colors[0], colors[1]);
         }
@@ -224,6 +225,31 @@ public final class ChromaticTooltipsCompat {
         }
 
         return result;
+    }
+
+    private static Object cache;
+    private static Field cacheHash;
+
+    /**
+     * Makes ChromaticTooltips rebuild the shown relic tooltip on its next frame (it keeps the old context, so its
+     * animations go on): the name's colour wave and the hold bar change every frame, as upstream's tooltip, which is
+     * built every frame.
+     */
+    private static void refreshNextFrame() {
+        try {
+            if (cacheHash == null) {
+                var field = Class.forName("com.slprime.chromatictooltips.TooltipHandler").getDeclaredField("tooltipCache");
+
+                field.setAccessible(true);
+
+                cache = field.get(null);
+                cacheHash = field(cache.getClass(), "hashCode");
+            }
+
+            cacheHash.setInt(cache, 0);
+        } catch (Throwable ignored) {
+            cacheHash = null;
+        }
     }
 
     /** The original's border breathing, applied to the live colors of the relic's theme. */

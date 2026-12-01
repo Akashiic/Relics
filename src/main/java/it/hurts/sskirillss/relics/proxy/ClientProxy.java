@@ -51,6 +51,7 @@ public class ClientProxy extends CommonProxy {
         ClientRenderRegistry.registerDescriptionCategories();
         ClientRenderRegistry.registerPostEffects();
         ClientRenderRegistry.registerStyles();
+        it.hurts.sskirillss.relics.client.model.RelicItemModels.register();
 
         if (cpw.mods.fml.common.Loader.isModLoaded("chromatictooltips"))
             it.hurts.sskirillss.relics.client.tooltip.ChromaticTooltipsCompat.init();
