@@ -13,14 +13,12 @@ import java.util.function.Function;
  * keep the flat icon (upstream's {@code neoforge:separate_transforms} models: the 3D model as {@code base}, the 2D one
  * for {@code gui}, {@code ground} and {@code fixed}).
  *
- * <p>1.7.10 places a held item as its flat {@code item/generated} icon; the model's own display transform replaces
- * that: the generated display is undone and the model's applied, both about the icon's center.
+ * <p>The model lands exactly where modern Minecraft puts it: what 1.7.10 applied for a flat held item after the hand
+ * (read from {@code RenderPlayer#renderEquippedItems}, {@code ItemRenderer#renderItemInFirstPerson} and
+ * {@code ForgeHooksClient#renderEquippedItem}) is undone, then what modern applies after the same hand
+ * ({@code ItemInHandLayer}, {@code ItemInHandRenderer}) and the model's display transform are applied.
  */
 public class JsonItemRenderer implements IItemRenderer {
-    /** Vanilla {@code item/generated} display transforms, which 1.7.10's held-item placement corresponds to. */
-    private static final JsonItemModel.Transform GENERATED_THIRD_PERSON = new JsonItemModel.Transform(new float[]{0F, 3F, 1F}, new float[]{0F, 0F, 0F}, new float[]{0.55F, 0.55F, 0.55F});
-    private static final JsonItemModel.Transform GENERATED_FIRST_PERSON = new JsonItemModel.Transform(new float[]{1.13F, 3.2F, 1.13F}, new float[]{0F, -90F, 25F}, new float[]{0.68F, 0.68F, 0.68F});
-
     private final Function<ItemStack, ResourceLocation> model;
 
     public JsonItemRenderer(Function<ItemStack, ResourceLocation> model) {
@@ -52,10 +50,27 @@ public class JsonItemRenderer implements IItemRenderer {
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
         GL11.glDisable(GL11.GL_CULL_FACE);
 
-        // The center of the flat icon 1.7.10 would draw (0..1 square, 1/16 thick behind z = 0).
-        GL11.glTranslatef(0.5F, 0.5F, -0.03125F);
+        undoFlatItem();
 
-        (firstPerson ? GENERATED_FIRST_PERSON : GENERATED_THIRD_PERSON).applyInverse();
+        if (firstPerson) {
+            // 1.7.10: arm offset, rotate 45 Y, swing, scale 0.4, (block pose), flat item. Modern: arm offset, rotate
+            // 45 Y, swing, rotate -45 Y, display. The block pose stays, on the model.
+            GL11.glScalef(2.5F, 2.5F, 2.5F);
+            GL11.glRotatef(-45F, 0F, 1F, 0F);
+        } else {
+            // 1.7.10, after the arm: translate (-1, 7, 1)/16, then a plain item's placement. Modern, after the arm:
+            // rotate -90 X, 180 Y, translate (1, 2, -10)/16.
+            GL11.glRotatef(-20F, 0F, 0F, 1F);
+            GL11.glRotatef(90F, 1F, 0F, 0F);
+            GL11.glRotatef(-60F, 0F, 0F, 1F);
+            GL11.glScalef(1F / 0.375F, 1F / 0.375F, 1F / 0.375F);
+            GL11.glTranslatef(-0.25F, -0.1875F, 0.1875F);
+            GL11.glTranslatef(0.0625F, -0.4375F, -0.0625F);
+
+            GL11.glRotatef(-90F, 1F, 0F, 0F);
+            GL11.glRotatef(180F, 0F, 1F, 0F);
+            GL11.glTranslatef(0.0625F, 0.125F, -0.625F);
+        }
 
         if (display != null)
             display.apply();
@@ -67,5 +82,17 @@ public class JsonItemRenderer implements IItemRenderer {
         GL11.glEnable(GL11.GL_CULL_FACE);
         GL11.glDisable(GL12.GL_RESCALE_NORMAL);
         GL11.glPopMatrix();
+    }
+
+    /**
+     * The inverse of what {@code ForgeHooksClient#renderEquippedItem} applies before a custom renderer: translate
+     * (0, -0.3, 0), scale 1.5, rotate 50 Y and 335 Z, translate (-0.9375, -0.0625, 0).
+     */
+    private static void undoFlatItem() {
+        GL11.glTranslatef(0.9375F, 0.0625F, 0F);
+        GL11.glRotatef(-335F, 0F, 0F, 1F);
+        GL11.glRotatef(-50F, 0F, 1F, 0F);
+        GL11.glScalef(1F / 1.5F, 1F / 1.5F, 1F / 1.5F);
+        GL11.glTranslatef(0F, 0.3F, 0F);
     }
 }

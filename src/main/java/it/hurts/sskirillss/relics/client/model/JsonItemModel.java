@@ -176,15 +176,6 @@ public final class JsonItemModel {
             GL11.glRotatef(rotation[2], 0F, 0F, 1F);
             GL11.glScalef(scale[0], scale[1], scale[2]);
         }
-
-        /** The inverse of {@link #apply}. */
-        public void applyInverse() {
-            GL11.glScalef(1F / scale[0], 1F / scale[1], 1F / scale[2]);
-            GL11.glRotatef(-rotation[2], 0F, 0F, 1F);
-            GL11.glRotatef(-rotation[1], 0F, 1F, 0F);
-            GL11.glRotatef(-rotation[0], 1F, 0F, 0F);
-            GL11.glTranslatef(-translation[0] / 16F, -translation[1] / 16F, -translation[2] / 16F);
-        }
     }
 
     private static final class Element {
