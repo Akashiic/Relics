@@ -192,7 +192,30 @@ Pending (in this order):
 
 1. In-game check of the chromatic aberration and Seven Deadly Sins post effects (same pipeline as the Glitch one,
    which was seen) and of Tremor's shaking.
-2. In-game verification of chest loot and of every relic above (none of their abilities has been played yet).
+2. In-game verification of chest loot and of the relics not yet played (see below).
+
+Abilities played in game on 2026-12-19 (TEOF client, Crucible server copy, relics maxed with `/relics relic maximize`):
+
+* `/relics` (upstream's command as a `CommandBase`, permission level 2, on the held relic): `relic maximize` shows
+  level 35, MAX, 100% quality and five stars on the description screen.
+* Chorus Staff: the blink carries about 30 blocks.
+* Roller Skate: sprinting speeds up from about 5.6 to 9 and then 14.5 blocks a second.
+* Springy Boot: a sneak jump throws back and up (about 19 blocks back, 5 up); a 14-block drop does no harm.
+* Cut Glass Boot: right-clicking water fills the tank, and the wearer walks on water (only on fluids it holds).
+* Leafy Mantle: sneaking on leaves sinks into them and gives the camouflage effect.
+* Glitchy Mantle: equipping no longer kicks the player (a client-only `setRotationYawHead` was called on the
+  server); phase walks through a three-high stone wall. Standing on air kicked with "Flying is not enabled": the
+  server's fly check looks at block materials, so the mantle now resets it while it holds the player up (to be
+  checked again).
+
+The side scan (`tools/porting/sideonly_scan.py <dev jar>`, about 10 minutes) follows class hierarchies now: a
+client-only method reached through a subclass (the illusion's `setRotationYawHead`) was missed before. Its last run
+found `getItemInUseDuration` in the Clot of Time's server cooldown (now `EntityUtils.getItemInUseDuration`); the
+other hits are in client-only callers.
+
+Not played yet: Kinetic Belt, Jellyfish and Reflective Necklaces, Ghostly and Midnight Mantles' abilities, Hunting
+Belt, Experience Disperser, Sphere, Chef Hat, Piglin Mask, Shield, Clot of Time's rewind, Rider Flute with a mount,
+Ring of Sins, Pet Bone.
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 

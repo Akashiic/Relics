@@ -21,12 +21,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityLivingBaseHooksMixin {
     // Forge (client, dev, plain Forge servers): the health change is in damageEntity.
 
-    @ModifyVariable(method = "damageEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;getHealth()F", ordinal = 0), argsOnly = true, require = 0)
+    // Right after the absorption took its share, before the "anything left for the health?" check: NeoForge fires
+    // LivingDamageEvent.Pre there too, so a hit the absorption swallows whole still fires it (Reflective Necklace).
+
+    @ModifyVariable(method = "damageEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;setAbsorptionAmount(F)V", ordinal = 0, shift = At.Shift.AFTER), argsOnly = true, require = 0)
     private float relics$damagePre(float damage, DamageSource source, float argument) {
         return DamageEventHooks.firePre((EntityLivingBase) (Object) this, source, damage);
     }
 
-    @Inject(method = "damageEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;setHealth(F)V", shift = At.Shift.AFTER), require = 0)
+    @Inject(method = "damageEntity", at = @At("RETURN"), require = 0)
     private void relics$damagePost(DamageSource source, float damage, CallbackInfo ci) {
         DamageEventHooks.firePost((EntityLivingBase) (Object) this, source, damage);
     }
@@ -35,13 +38,13 @@ public abstract class EntityLivingBaseHooksMixin {
     // the health change. That method only exists there, so it is named as it is at runtime (SRG names, not remapped).
 
     @ModifyVariable(method = "damageEntity_CB(Lnet/minecraft/util/DamageSource;F)Z", remap = false,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;func_110143_aJ()F", ordinal = 0, remap = false), argsOnly = true, require = 0)
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;func_110149_m(F)V", ordinal = 0, shift = At.Shift.AFTER, remap = false), argsOnly = true, require = 0)
     private float relics$damagePreCrucible(float damage, DamageSource source, float argument) {
         return DamageEventHooks.firePre((EntityLivingBase) (Object) this, source, damage);
     }
 
     @Inject(method = "damageEntity_CB(Lnet/minecraft/util/DamageSource;F)Z", remap = false,
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/EntityLivingBase;func_70606_j(F)V", shift = At.Shift.AFTER, remap = false), require = 0)
+            at = @At("RETURN"), require = 0)
     private void relics$damagePostCrucible(DamageSource source, float damage, CallbackInfoReturnable<Boolean> cir) {
         DamageEventHooks.firePost((EntityLivingBase) (Object) this, source, damage);
     }

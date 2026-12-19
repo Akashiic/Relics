@@ -15,12 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(EntityPlayer.class)
 public abstract class EntityPlayerDamageMixin {
-    @ModifyVariable(method = "damageEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/EntityPlayer;getHealth()F", ordinal = 0), argsOnly = true, require = 0)
+    @ModifyVariable(method = "damageEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/EntityPlayer;setAbsorptionAmount(F)V", ordinal = 0, shift = At.Shift.AFTER), argsOnly = true, require = 0)
     private float relics$damagePre(float damage, DamageSource source, float argument) {
         return DamageEventHooks.firePre((EntityPlayer) (Object) this, source, damage);
     }
 
-    @Inject(method = "damageEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/EntityPlayer;setHealth(F)V", shift = At.Shift.AFTER), require = 0)
+    @Inject(method = "damageEntity", at = @At("RETURN"), require = 0)
     private void relics$damagePost(DamageSource source, float damage, CallbackInfo ci) {
         DamageEventHooks.firePost((EntityPlayer) (Object) this, source, damage);
     }
