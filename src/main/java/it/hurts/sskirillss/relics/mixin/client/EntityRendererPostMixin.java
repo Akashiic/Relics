@@ -20,6 +20,16 @@ public abstract class EntityRendererPostMixin {
         PostEffects.render(PostEffect.Stage.LEVEL, partialTicks);
     }
 
+    /**
+     * DragonAPI (ChromatiCraft's library, in TEOF) turns the world call above into a static call to its own hook, so
+     * the injection above finds nothing there; this one follows the call where DragonAPI moved it. Only one of the two
+     * can match.
+     */
+    @Inject(method = "updateCameraAndRender", at = @At(value = "INVOKE", target = "LReika/DragonAPI/ASM/ASMCallsClient;onRenderWorld(Lnet/minecraft/client/renderer/EntityRenderer;FJ)V", shift = At.Shift.AFTER, remap = false), require = 0)
+    private void relics$renderLevelPostEffectsDragonApi(float partialTicks, CallbackInfo ci) {
+        PostEffects.render(PostEffect.Stage.LEVEL, partialTicks);
+    }
+
     @Inject(method = "renderWorld", at = @At("HEAD"))
     private void relics$beginGlitchMask(float partialTicks, long finishTimeNano, CallbackInfo ci) {
         it.hurts.sskirillss.relics.client.post_effects.misc.EntityGlitchMask.beginFrame();
