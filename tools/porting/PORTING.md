@@ -239,15 +239,24 @@ other hits are in client-only callers.
   share).
 * Hunting Belt: a tamed wolf near the wearer takes 10% off a hit (5 to 4.5); the wolf's bites hit four times as
   hard (two bites, 25.8 damage on a zombie); a wolf that dies drops a Pet Bone (20 health to collect, an empty bar).
-  It also dropped two wolf pelts from Witching Gadgets, which would let a pet be killed for pelts and revived again
-  and again: the belt now clears the pet's drops at the lowest priority, after other mods add theirs (to be checked
-  in game). Collecting the bone's health by killing mobs and reviving the wolf are still to be checked.
+  It also dropped two wolf pelts from Witching Gadgets (added to the drop list) and a wolf hide from Blood Arsenal
+  (spawned straight into the world during the drops event), which would let a pet be killed for loot and revived
+  again and again: the pet's drops are captured from the first handler of the event on and cleared after the last
+  one; four wolves killed after that dropped only their bone. A bone filled by killing zombies (20 of 20) revived
+  the wolf, tamed, with 20 health.
+* Shield of Retaliation: a 6-damage hit taken while raising it was blocked whole (one block, 6 damage blocked); a
+  hit on a shield not raised in time took 75% more (4 to 7). Projectile capture and the stun are still to be checked.
+* Sphere of Self Sacrifice: a sacrifice costs 6.6 magic damage (6 in TEOF, which lowers magic damage elsewhere) and
+  heals 13.2 over 10 seconds; salvation cut a 15-damage hit to 6.6; crouching and using it with two charges sent two
+  projectiles at a cow (13.2 damage). Those projectiles' statistics were lost at first: after a right click with an
+  item that has no use duration, 1.7.10's server puts a copy of the held stack in the slot, so what a relic writes
+  later to the stack it was used with went to a stack no longer in the inventory. A relic now stays in its slot as
+  it is (`NetHandlerPlayServerUseMixin`, as on 1.21.1), and the salvo's statistics are kept.
 
 Testing notes: Bukkit's `give` gives 64 of an item whatever its stack size (`minecraft:give` gives one); the server's
 clear-lag plugin removes summoned mobs within a minute; its zombies kill an unarmoured player in seconds.
 
-Not played yet: Sphere, Chef Hat, Piglin Mask, Shield, Clot of Time's rewind, Rider Flute with a mount, Ring of Sins,
-the Pet Bone's revival.
+Not played yet: Chef Hat, Piglin Mask, Clot of Time's rewind, Rider Flute with a mount, Ring of Sins.
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
