@@ -89,7 +89,7 @@ Minecraft sources finds them (`python3 tools/porting/sideonly_scan.py build/libs
 | `level.damageSources()` | `utils/mc/DamageSources` |
 | `BlockState`, `Direction` | `utils/mc/BlockState`, `Direction` |
 | OctoLib trails | `octolib/particle/trail` |
-| camera shakes, chromatic aberration | `dev/shake`, `dev/chromatic_aberration` (the post shader itself is still to be ported) |
+| camera shakes, chromatic aberration | `dev/shake`, `dev/chromatic_aberration`; the post shaders are GLSL 120 copies in `shaders/legacy`, run by `client/post_effects/PostEffects` |
 
 ## Kunftig
 
@@ -120,7 +120,7 @@ registered; the server boots with them on Crucible and every mixin below is appl
 | Clot of Time | 1.7.10 item use; the client keeps the use while the key is held (each stack change is a new item to it) and sends the release; a path that crosses dimensions stops at the crossing |
 | Midnight Mantle | moon phase icons; `dragonRays`/`lightning` render types; the night sky drawn after `RenderGlobal#renderSky` (`RenderGlobalSkyMixin`, optional hooks), vanilla stars hidden while worn |
 | Shield of Retaliation | `ProjectileCompat` for 1.7.10's projectile kinds; captured projectiles held by placing them each tick; cooldown on the stack |
-| Ring of the Seven Deadly Sins | cursed through Baubles `canUnequip`; greed via `EnchantmentHelperGreedMixin` and drop events; lust via `EntityAIMateLustMixin` + `EntityJoinWorldEvent` (also Crucible); the sins post effect is not ported |
+| Ring of the Seven Deadly Sins | cursed through Baubles `canUnequip`; greed via `EnchantmentHelperGreedMixin` and drop events; lust via `EntityAIMateLustMixin` + `EntityJoinWorldEvent` (also Crucible); the hurt timer counts down in the worn tick too (upstream's Curios calls `inventoryTick` on worn stacks) |
 | Rider Flute | horses/donkeys/mules and saddled pigs; capture through `EntityInteractEvent` |
 | Astral Satchel | main inventory only (no off hand); reach 3 blocks; `note.pling` for the chime; entering by `onItemRightClick`, use and attack read from `MouseEvent`; the world is replaced in `EntityRenderer#renderWorld` (`EntityRendererAstralMixin`); entries drawn by the dropped-item renderer, not fog-tinted; nebula and void shaders as GLSL 120 copies in `shaders/legacy` (`GlslProgram`), without them a plain background and a cut at half transition; texts translated from upstream's Russian to English and Portuguese |
 | Glitchy Mantle | air and phase collision (`BlockGlitchCollisionMixin`), no push out of blocks on the client (`EntityPlayerSPPhaseMixin`); the illusion is drawn by its own renderer (owner's skin on a biped, not the copied pose) |
@@ -197,8 +197,8 @@ in TEOF and another mod rewrites the input read in `onLivingUpdate` (a hook ther
 
 Pending (in this order):
 
-1. In-game check of the chromatic aberration and Seven Deadly Sins post effects (same pipeline as the Glitch one,
-   which was seen) and of Tremor's shaking.
+1. In-game check of Tremor's hand shaking, of the entity glitch (a world-stage effect, like the chromatic aberration)
+   and of the Shield's and Chorus Staff's aberration (same effect as the satchel's, too short to catch on the test client).
 2. In-game verification of chest loot and of the relics not yet played (see below).
 
 Abilities played in game on 2026-12-19 (TEOF client, Crucible server copy, relics maxed with `/relics relic maximize`):
@@ -285,13 +285,21 @@ other hits are in client-only callers.
   every attribute was 2% lower (gluttony); two cows fed wheat gave six calves at once one time and one calf the next
   (lust's extra offspring is random). Greed: ten cows killed with a sword dropped 131 leather and beef (about 14 a
   cow, a looting level near 13) and one dropped nothing (nullified_tables 1); ten diamond ores broken gave 59
-  diamonds (fortune).
+  diamonds (fortune). Trying to take the ring out of its slot in survival hurt the player and counted an unequip
+  attempt, and the screen went red and grey for a moment (the sins effect, drawn over the open screen as upstream
+  does). Before the fix that day the hurt timer never counted down while the ring was worn, so it hurt once only.
+* Screen effects: the chromatic aberration was seen on entering and leaving the Astral Satchel's space (colour fringes
+  on the world and the held item, the HUD untouched). It had never been drawn in TEOF: DragonAPI turns the world call
+  in `EntityRenderer#updateCameraAndRender` into a call to `ASMCallsClient.onRenderWorld`, where the world-stage
+  hook could not find it (`EntityRendererPostMixin` now hooks both; seen in the loaded class). The Shield's release
+  shook the camera (one arrow caught and sent back).
 
 Testing notes: Bukkit's `give` gives 64 of an item whatever its stack size (`minecraft:give` gives one); the server's
 clear-lag plugin removes summoned mobs within a minute; its zombies kill an unarmoured player in seconds. `NoAI` does not exist in 1.7.10: a summoned mob always moves and attacks.
 
 Every relic has now been played at least once, and every ability above has been seen working in TEOF. What is
-left to be checked is written as such above (the Ghostly fog on a GPU, the tooltip with ChromaticTooltips).
+left to be checked is written as such above (the Ghostly fog on a GPU, the tooltip without ChromaticTooltips, the
+pending list).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
