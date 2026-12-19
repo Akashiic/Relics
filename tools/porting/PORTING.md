@@ -138,7 +138,13 @@ any inventory (`DescriptionHandler`); the research fog is upstream's reveal shad
 (`RevealMask`, tested); the screens' z offsets are kept inside the 1.7.10 GUI depth range (-1000..1000).
 Verified in game on 2026-11-30: the relic page, the ability page (unknown abilities in the alien font), the research
 minigame (fog, links, completing the Chorus Staff's constellation, progress saved on the server) and the unlocked
-ability page afterwards. The synergy page, upgrades, rerolls and resets are still to be checked.
+ability page afterwards. Verified on 2026-12-19, on the Kinetic Belt with the Jellyfish Necklace: the synergy page
+(locked card with the number of conditions while only one relic is worn, unlocked with both; the mode arrows switch
+Electric Arc off and on and save it; the description and targeting tabs, a targeting toggle kept after reopening);
+reset (level 10 to 0, points given back, 0.1 level of experience, quality lowered); upgrade (three levels for six
+points); reroll (at maximum quality it asks for Shift to be held, then rolled the stats from 10/10/10 to 8/6/10).
+Two bugs fixed that day and seen fixed in game: the inventory key did not close a screen (it was compared with the
+GLFW code instead of the LWJGL one), and the buttons' tooltips were drawn under the RELICS logo.
 
 Astral Satchel verified in game on 2026-11-30: research, entering (void sweep), the astral space (nebula, stars,
 sphere, motes), dropping items into it (thrown, counted, merged into the aimed entry), the aimed entry's tooltip,
@@ -285,8 +291,7 @@ Testing notes: Bukkit's `give` gives 64 of an item whatever its stack size (`min
 clear-lag plugin removes summoned mobs within a minute; its zombies kill an unarmoured player in seconds. `NoAI` does not exist in 1.7.10: a summoned mob always moves and attacks.
 
 Every relic has now been played at least once, and every ability above has been seen working in TEOF. What is
-left to be checked is written as such above (the Ghostly fog on a GPU, the screens' synergy page, upgrades, rerolls
-and resets, the tooltip with ChromaticTooltips).
+left to be checked is written as such above (the Ghostly fog on a GPU, the tooltip with ChromaticTooltips).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
