@@ -253,10 +253,27 @@ other hits are in client-only callers.
   later to the stack it was used with went to a stack no longer in the inventory. A relic now stays in its slot as
   it is (`NetHandlerPlayServerUseMixin`, as on 1.21.1), and the salvo's statistics are kept.
 
-Testing notes: Bukkit's `give` gives 64 of an item whatever its stack size (`minecraft:give` gives one); the server's
-clear-lag plugin removes summoned mobs within a minute; its zombies kill an unarmoured player in seconds.
+* Chef Hat: six cows killed with a sword dropped three meatballs, cooked at rank 5; eating one healed 7 (to full
+  health), counted in its statistics. A meatball, like upstream's, is only eaten when hungry.
+* Piglin Mask: a hit on a zombie sent a calm pigman after it (legion). Five gold ingots dropped at a pigman were
+  taken at once (pocket) and paid back with 253 items at the maximum level (up to 12 trades an ingot, as upstream).
+  Six cows killed dropped five golden teeth, picked up for the frenzy. Neutrality: the mixin is applied, but in
+  TEOF a hit pigman's pack stays calm even without the mask (DragonAPI's aggro events), so it changes nothing there.
 
-Not played yet: Chef Hat, Piglin Mask, Clot of Time's rewind, Rider Flute with a mount, Ring of Sins.
+* Clot of Time: after a walk of ten blocks, holding it took the player back along the path to where it began.
+  Invulnerability and the health rewind are still to be checked.
+* Rider Flute: a tamed horse was stored by clicking it, and also by using the flute while riding it; using it again
+  brought the horse back with its health (53). Regeneration and resistance of a stored mount are still to be
+  checked.
+* Ring of the Seven Deadly Sins, at the maximum level: after standing still, a 100-damage hit did nothing (sloth); a
+  punch from two blocks above a 300-health zombie counted pride, envy and wrath (a damage window); with hunger low
+  every attribute was 2% lower (gluttony); two cows fed wheat gave six calves at once one time and one calf the next
+  (lust's extra offspring is random). Greed is still to be checked.
+
+Testing notes: Bukkit's `give` gives 64 of an item whatever its stack size (`minecraft:give` gives one); the server's
+clear-lag plugin removes summoned mobs within a minute; its zombies kill an unarmoured player in seconds. `NoAI` does not exist in 1.7.10: a summoned mob always moves and attacks.
+
+Every relic has now been played at least once; what is left is listed as "still to be checked" above.
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
