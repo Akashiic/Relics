@@ -81,6 +81,10 @@ public abstract class RelicsParticleFX extends EntityFX {
         float uz = rotXZ * cos - rotYZ * sin;
 
         tessellator.startDrawingQuads();
+        // Angelica (TEOF) hands particles a capturing tessellator and batches their quads under the layer's texture;
+        // a rolled quad it can't decode is replayed into the layer and drawn with particles.png (each puff showed the
+        // whole sheet). A normal makes it let this quad through as drawn, with this texture; vanilla ignores it here.
+        tessellator.setNormal(0F, 1F, 0F);
         tessellator.setBrightness(getBrightnessForRender(partialTicks));
         tessellator.setColorRGBA_F(particleRed, particleGreen, particleBlue, particleAlpha);
         tessellator.addVertexWithUV(x - (rx + ux) * size, y - (ry + uy) * size, z - (rz + uz) * size, 1, 1);

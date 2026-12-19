@@ -37,6 +37,7 @@ import it.hurts.sskirillss.relics.init.RelicsAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
@@ -566,7 +567,9 @@ public class GhostlyMantleItem extends WearableRelicItem {
             }
         }
 
-        @SubscribeEvent
+        // First among the death handlers: a death this cancels never happened, so graves, backups and stats in
+        // other mods must not see it (TEOF's OpenBlocks stored a post-mortem inventory for it).
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onLivingDeath(LivingDeathEvent event) {
             var target = event.entityLiving;
 

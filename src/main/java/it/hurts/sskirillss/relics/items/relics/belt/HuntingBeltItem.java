@@ -35,6 +35,7 @@ import net.minecraft.entity.IEntityOwnable;
 import it.hurts.sskirillss.relics.init.RelicsAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
@@ -301,7 +302,9 @@ public class HuntingBeltItem extends WearableRelicItem {
             }
         }
 
-        @SubscribeEvent
+        // Lowest: other mods add their own drops (TEOF gives wolf pelts); a pet that leaves a bone to be revived drops
+        // nothing, or it could be killed and revived for loot again and again.
+        @SubscribeEvent(priority = EventPriority.LOWEST)
         public static void onLivingDrops(LivingDropsEvent event) {
             var entity = event.entityLiving;
 
