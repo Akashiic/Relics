@@ -19,7 +19,8 @@
     "common.BlockGlitchCollisionMixin",
     "common.WeightedRandomChestContentMixin",
     "common.ChestGenHooksCategoryMixin",
-    "common.ContainerSlotClickMixin"
+    "common.ContainerSlotClickMixin",
+    "common.NetHandlerPlayServerUseMixin"
   ],
   "client": [
     "client.EntityPlayerSPMovementInputMixin",

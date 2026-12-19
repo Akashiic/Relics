@@ -302,13 +302,24 @@ public class HuntingBeltItem extends WearableRelicItem {
             }
         }
 
-        // Lowest: other mods add their own drops (TEOF gives wolf pelts); a pet that leaves a bone to be revived drops
-        // nothing, or it could be killed and revived for loot again and again.
-        @SubscribeEvent(priority = EventPriority.LOWEST)
+        // A pet that leaves a bone to be revived drops nothing, or it could be killed and revived for loot again and
+        // again. Other mods add drops of their own during this event (Witching Gadgets' pelts in the list, Blood
+        // Arsenal's wolf hide straight into the world): drops are captured from the first handler on, so both land in
+        // the list, and the list is cleared after the last one.
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void onLivingDropsStart(LivingDropsEvent event) {
+            var entity = event.entityLiving;
+
+            if (EntityUtils.persistentData(entity).getBoolean(BONE_DROP_TAG))
+                entity.captureDrops = true;
+        }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
         public static void onLivingDrops(LivingDropsEvent event) {
             var entity = event.entityLiving;
 
             if (EntityUtils.persistentData(entity).getBoolean(BONE_DROP_TAG)) {
+                entity.captureDrops = false;
                 event.drops.clear();
 
                 EntityUtils.persistentData(entity).removeTag(BONE_DROP_TAG);
