@@ -337,6 +337,10 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem {
     public void curioTick(SlotContext slotContext, ItemStack stack) {
         var entity = slotContext.entity();
 
+        // Upstream counts the timer down in inventoryTick, which Curios also calls for worn stacks; 1.7.10's onUpdate
+        // only runs in the main inventory, so a worn ring kept it and never hurt (or turned the screen red) again.
+        this.tickHurtTimer(stack);
+
         if (entity instanceof EntityPlayer player && !player.worldObj.isRemote) {
             if (this.getRelicData(player, stack).getAbilitiesData().getAbilityData("gluttony").canPlayerUse(player)) {
                 var foodLevel = player.getFoodStats().getFoodLevel();
@@ -407,6 +411,10 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem {
     public void onUpdate(ItemStack stack, World level, Entity entity, int slotId, boolean isSelected) {
         super.onUpdate(stack, level, entity, slotId, isSelected);
 
+        this.tickHurtTimer(stack);
+    }
+
+    private void tickHurtTimer(ItemStack stack) {
         var timer = this.getHurtTimer(stack);
 
         if (timer > 0)
