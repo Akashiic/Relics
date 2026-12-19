@@ -205,15 +205,29 @@ Abilities played in game on 2026-12-19 (TEOF client, Crucible server copy, relic
 * Leafy Mantle: sneaking on leaves sinks into them and gives the camouflage effect.
 * Glitchy Mantle: equipping no longer kicks the player (a client-only `setRotationYawHead` was called on the
   server); phase walks through a three-high stone wall. Standing on air kicked with "Flying is not enabled": the
-  server's fly check looks at block materials, so the mantle now resets it while it holds the player up (to be
-  checked again).
+  server's fly check looks at block materials, so the mantle now resets it while it holds the player up: walking
+  100 blocks on air and standing still until the forced fall no longer kick. Sneaking sinks through blocks, as
+  upstream (into a cave at y -38 in TEOF's deep world).
+* Kinetic Belt: holding jump in the air glides down at about 5 blocks a second (gravity 0.08 -> 0.008) and lands
+  without damage. Its "slots" ability (extra charm slots, also the Hunting Belt's) does nothing yet: Baubles
+  Expanded's slots are fixed at startup and TEOF uses all 20.
+* Jellyfish Necklace: in water the max health goes from 20 to 50 and heals about a heart a second; out of water the
+  extra health becomes absorption (retention). Touching a mob paralyses it, throws it back and sends arcs (at the
+  maximum level they kill a 500-health zombie in two seconds).
+* Reflective Necklace: no orbs came out while the wearer had absorption hearts: the damage events fired only when
+  health was lost. They fire now right after the absorption, as NeoForge's `actuallyHurt` does (on Forge in
+  `damageEntity`, on Crucible in `damageEntity_CB`), with `Post` at the method's returns. Seen since: each hit makes
+  an orb, and hitting a cow sends them into it (9 to 1.5 health, stunned, then bouncing on).
+
+Mobs can't be tested at the spawn: TEOF's WorldGuard region `spawn` (x -117..188, z -193..169) denies mob spawning,
+which removes summoned mobs too. The mob tests use a platform at x 295-310, y 120, z 295-315.
 
 The side scan (`tools/porting/sideonly_scan.py <dev jar>`, about 10 minutes) follows class hierarchies now: a
 client-only method reached through a subclass (the illusion's `setRotationYawHead`) was missed before. Its last run
 found `getItemInUseDuration` in the Clot of Time's server cooldown (now `EntityUtils.getItemInUseDuration`); the
 other hits are in client-only callers.
 
-Not played yet: Kinetic Belt, Jellyfish and Reflective Necklaces, Ghostly and Midnight Mantles' abilities, Hunting
+Not played yet: Ghostly and Midnight Mantles' abilities, Hunting
 Belt, Experience Disperser, Sphere, Chef Hat, Piglin Mask, Shield, Clot of Time's rewind, Rider Flute with a mount,
 Ring of Sins, Pet Bone.
 
