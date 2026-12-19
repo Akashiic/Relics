@@ -1,15 +1,14 @@
 package it.hurts.sskirillss.relics.client.screen.utils;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Style;
+import net.minecraft.util.ResourceLocation;
+import java.util.Random;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -20,7 +19,7 @@ public class ScreenUtils {
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.setShaderTexture(0, texture);
 
-        Minecraft.getInstance().getTextureManager().bindForSetup(texture);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 
         int texSize = 19;
         int cornerSize = 9;
@@ -37,13 +36,13 @@ public class ScreenUtils {
     }
 
     public static void drawCenteredString(GuiGraphics guiGraphics, Font font, Component text, int x, int y, int color, boolean dropShadow) {
-        FormattedCharSequence sequence = text.getVisualOrderText();
+        Component sequence = text.getVisualOrderText();
 
         guiGraphics.drawString(font, sequence, x - font.width(sequence) / 2, y, color, dropShadow);
     }
 
     public static void drawCenteredString(GuiGraphics guiGraphics, Font font, Component text, float x, float y, int color, boolean dropShadow) {
-        FormattedCharSequence sequence = text.getVisualOrderText();
+        Component sequence = text.getVisualOrderText();
 
         guiGraphics.drawString(font, sequence, x - font.width(sequence) / 2F, y, color, dropShadow);
     }
@@ -52,16 +51,12 @@ public class ScreenUtils {
         guiGraphics.drawString(font, text, x - font.width(text) / 2, y, color, dropShadow);
     }
 
-    public static void drawCenteredString(GuiGraphics guiGraphics, Font font, FormattedCharSequence text, int x, int y, int color, boolean dropShadow) {
-        guiGraphics.drawString(font, text, x - font.width(text) / 2, y, color, dropShadow);
-    }
-
     public static boolean isHovered(int x, int y, int width, int height, int mouseX, int mouseY) {
         return (mouseX >= x && mouseX <= x + width) && (mouseY >= y && mouseY <= y + height);
     }
 
-    public static final ResourceLocation ALT_FONT = ResourceLocation.withDefaultNamespace("alt");
-    public static final ResourceLocation ILLAGER_ALT_FONT = ResourceLocation.withDefaultNamespace("illageralt");
+    public static final ResourceLocation ALT_FONT = new ResourceLocation("alt");
+    public static final ResourceLocation ILLAGER_ALT_FONT = new ResourceLocation("illageralt");
 
     public static MutableComponent illageriate(MutableComponent input, double percentage, long seed) {
         return stylizeWithReplacement(input, percentage, Style.EMPTY.withFont(ILLAGER_ALT_FONT), seed);
@@ -80,7 +75,7 @@ public class ScreenUtils {
     }
 
     public static MutableComponent stylizeWithReplacement(MutableComponent input, double percentage, Style style, long seed) {
-        RandomSource random = RandomSource.create(seed);
+        Random random = new Random(seed);
 
         String text = input.getString();
 
@@ -105,7 +100,7 @@ public class ScreenUtils {
     }
 
     public static MutableComponent randomizeAllCharacters(MutableComponent input, long seed) {
-        var random = RandomSource.create(seed);
+        var random = new Random(seed);
         var text = input.getString();
         var englishLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".chars()
                 .mapToObj(c -> (char) c)
@@ -123,7 +118,7 @@ public class ScreenUtils {
     }
 
     public static MutableComponent stylize(MutableComponent input, double percentage, Style style, long seed) {
-        RandomSource random = RandomSource.create(seed);
+        Random random = new Random(seed);
 
         String text = input.getString();
         int length = text.length();

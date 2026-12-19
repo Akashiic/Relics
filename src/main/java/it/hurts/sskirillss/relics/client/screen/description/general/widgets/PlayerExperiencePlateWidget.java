@@ -8,12 +8,12 @@ import it.hurts.sskirillss.relics.client.screen.utils.misc.ProgressPath;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,11 +37,11 @@ public class PlayerExperiencePlateWidget extends AbstractPlateWidget {
     public void onTick() {
         super.onTick();
 
-        if (minecraft.player == null)
+        if (minecraft.thePlayer == null)
             return;
 
-        var level = minecraft.player.experienceLevel;
-        var progress = minecraft.player.experienceProgress;
+        var level = minecraft.thePlayer.experienceLevel;
+        var progress = minecraft.thePlayer.experience;
 
         if (lastLevel < 0)
             progressEffect.snap(progress);
@@ -63,7 +63,7 @@ public class PlayerExperiencePlateWidget extends AbstractPlateWidget {
             pendingProgress = null;
         }
 
-        progressEffect.tick(getScreen(), minecraft.player.getRandom(), getX() + 1, getY() + height - 3, 1F, 1F);
+        progressEffect.tick(getScreen(), minecraft.thePlayer.getRNG(), getX() + 1, getY() + height - 3, 1F, 1F);
     }
 
     @Override
@@ -84,7 +84,7 @@ public class PlayerExperiencePlateWidget extends AbstractPlateWidget {
                 .texSize(BAR_WIDTH, BAR_HEIGHT)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .color(brightness, brightness, brightness, 1F)
-                .patternSize((int) Math.ceil(BAR_WIDTH * progressEffect.progressOr(minecraft.player.experienceProgress, pPartialTick)), BAR_HEIGHT)
+                .patternSize((int) Math.ceil(BAR_WIDTH * progressEffect.progressOr(minecraft.thePlayer.experience, pPartialTick)), BAR_HEIGHT)
                 .end();
 
         poseStack.popPose();
@@ -92,16 +92,16 @@ public class PlayerExperiencePlateWidget extends AbstractPlateWidget {
 
     @Override
     public List<MutableComponent> getHoverTooltip() {
-        var experience = EntityUtils.getPlayerTotalExperience(minecraft.player);
+        var experience = EntityUtils.getPlayerTotalExperience(minecraft.thePlayer);
 
         var entries = new ArrayList<MutableComponent>();
 
-        entries.add(Component.literal("").append(Component.translatable("relics.description.researching.general.player_experience.title_1").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" ").append(Component.translatable("relics.description.researching.general.player_experience.title_2", experience, EntityUtils.getLevelFromTotalExperience(experience))));
+        entries.add(Component.literal("").append(Component.translatable("relics.description.researching.general.player_experience.title_1").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" ").append(Component.translatable("relics.description.researching.general.player_experience.title_2", experience, EntityUtils.getLevelFromTotalExperience(experience))));
 
         entries.add(Component.literal(" "));
 
         if (Screen.hasShiftDown())
-            entries.add(Component.translatable("relics.description.researching.general.player_experience.extra_info").withStyle(ChatFormatting.ITALIC));
+            entries.add(Component.translatable("relics.description.researching.general.player_experience.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));
 
@@ -110,6 +110,6 @@ public class PlayerExperiencePlateWidget extends AbstractPlateWidget {
 
     @Override
     public String getValue(ItemStack stack) {
-        return String.valueOf(minecraft.player.experienceLevel);
+        return String.valueOf(minecraft.thePlayer.experienceLevel);
     }
 }

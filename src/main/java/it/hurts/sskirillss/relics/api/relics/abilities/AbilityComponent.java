@@ -1,7 +1,7 @@
 package it.hurts.sskirillss.relics.api.relics.abilities;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.hurts.sskirillss.relics.misc.codec.Codec;
+import it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder;
 import it.hurts.sskirillss.relics.api.relics.LockComponent;
 import it.hurts.sskirillss.relics.api.relics.RankModifierComponent;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticComponent;

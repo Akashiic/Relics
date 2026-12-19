@@ -1,32 +1,35 @@
 package it.hurts.sskirillss.relics.entities;
 
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.DamageSources;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.S2CSetEntityMotion;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import net.minecraft.nbt.NBTTagCompound;
+import it.hurts.sskirillss.relics.utils.mc.NbtUtils;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.Entity;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.entities.compat.MoverType;
+import it.hurts.sskirillss.relics.entities.compat.ModernProjectile;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraft.init.Blocks;
+import it.hurts.sskirillss.relics.utils.mc.BlockState;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 
-public class ShockwaveBlockEntity extends Projectile {
+public class ShockwaveBlockEntity extends ModernProjectile {
     private static final EntityDataAccessor<BlockState> BLOCK_STATE = SynchedEntityData.defineId(ShockwaveBlockEntity.class, EntityDataSerializers.BLOCK_STATE);
     private static final EntityDataAccessor<BlockPos> CENTER = SynchedEntityData.defineId(ShockwaveBlockEntity.class, EntityDataSerializers.BLOCK_POS);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(ShockwaveBlockEntity.class, EntityDataSerializers.FLOAT);
@@ -35,52 +38,59 @@ public class ShockwaveBlockEntity extends Projectile {
 
     @Getter
     @Setter
-    private ItemStack stack = ItemStack.EMPTY;
+    private ItemStack stack = null;
 
     public BlockState getBlockState() {
-        return this.getEntityData().get(BLOCK_STATE);
+        return this.entityData().get(BLOCK_STATE);
     }
 
     public void setBlockState(BlockState state) {
-        this.getEntityData().set(BLOCK_STATE, state);
+        this.entityData().set(BLOCK_STATE, state);
     }
 
     public BlockPos getCenter() {
-        return this.getEntityData().get(CENTER);
+        return this.entityData().get(CENTER);
     }
 
     public void setCenter(BlockPos center) {
-        this.getEntityData().set(CENTER, center);
+        this.entityData().set(CENTER, center);
     }
 
     public float getDamage() {
-        return this.getEntityData().get(DAMAGE);
+        return this.entityData().get(DAMAGE);
     }
 
     public void setDamage(float damage) {
-        this.getEntityData().set(DAMAGE, damage);
+        this.entityData().set(DAMAGE, damage);
     }
 
     public int getStun() {
-        return this.getEntityData().get(STUN);
+        return this.entityData().get(STUN);
     }
 
     public void setStun(int stun) {
-        this.getEntityData().set(STUN, stun);
+        this.entityData().set(STUN, stun);
     }
 
     public float getKnockback() {
-        return this.getEntityData().get(KNOCKBACK);
+        return this.entityData().get(KNOCKBACK);
     }
 
     public void setKnockback(float knockback) {
-        this.getEntityData().set(KNOCKBACK, knockback);
+        this.entityData().set(KNOCKBACK, knockback);
     }
 
-    public ShockwaveBlockEntity(EntityType<? extends ShockwaveBlockEntity> pEntityType, Level level) {
+    public ShockwaveBlockEntity(World world) {
+
+        this(RelicsEntities.SHOCKWAVE_BLOCK.get(), world);
+
+    }
+
+
+    public ShockwaveBlockEntity(EntityType<? extends ShockwaveBlockEntity> pEntityType, World level) {
         super(pEntityType, level);
 
-        this.noPhysics = true;
+        this.noClip = true;
     }
 
     @Override
@@ -91,48 +101,48 @@ public class ShockwaveBlockEntity extends Projectile {
 
         this.move(MoverType.SELF, this.getDeltaMovement());
 
-        if (this.tickCount >= 20)
+        if (this.ticksExisted >= 20)
             this.discard();
 
-        if (!this.level().isClientSide())
+        if (!this.worldObj.isRemote)
             processTargets();
     }
 
     public void processTargets() {
-        var level = this.level();
+        var level = this.worldObj;
         var center = this.getCenter().getCenter();
 
         var owner = this.getOwner();
 
-        for (var entity : level.getEntitiesOfClass(Entity.class, this.getBoundingBox(), entity -> !(entity instanceof ShockwaveBlockEntity) && (owner == null || !owner.getStringUUID().equals(entity.getStringUUID())))) {
-            var motion = entity.position().add(0F, 1F, 0F).subtract(center).normalize().scale(this.getKnockback());
+        for (var entity : WorldUtils.getEntitiesOfClass(level, Entity.class, this.getBoundingBox(), entity -> !(entity instanceof ShockwaveBlockEntity) && (owner == null || !owner.getUniqueID().toString().equals(entity.getUniqueID().toString())))) {
+            var motion = Vec3.position(entity).add(0F, 1F, 0F).subtract(center).normalize().scale(this.getKnockback());
 
-            if (entity instanceof LivingEntity livingEntity) {
-                if (!(owner instanceof LivingEntity livingOwner) || !TargetingUtils.canHarm(livingOwner, livingEntity, this.getStack(), "bounce"))
+            if (entity instanceof EntityLivingBase livingEntity) {
+                if (!(owner instanceof EntityLivingBase livingOwner) || !TargetingUtils.canHarm(livingOwner, livingEntity, this.getStack(), "bounce"))
                     continue;
 
-                if (entity instanceof ServerPlayer player)
-                    NetworkHandler.sendToClient(new S2CSetEntityMotion(entity.getId(), motion.toVector3f()), player);
+                if (entity instanceof EntityPlayerMP player)
+                    NetworkHandler.sendToClient(new S2CSetEntityMotion(entity.getEntityId(), motion.toVector3f()), player);
                 else
-                    entity.setDeltaMovement(motion);
+                    Vec3.setDeltaMovement(entity, motion);
 
                 var damage = this.getDamage();
 
-                if (TargetingUtils.hurtEnemy(livingEntity, level.damageSources().explosion(livingOwner, this), damage, this.getStack(), "bounce")) {
+                if (TargetingUtils.hurtEnemy(livingEntity, DamageSources.explosion(livingOwner, this), damage, this.getStack(), "bounce")) {
                     var stun = this.getStun();
 
                     if (stun > 0)
-                        TargetingUtils.addHarmfulEffect(livingEntity, new MobEffectInstance(RelicsMobEffects.STUN, stun, 0, false, false), livingOwner, this.getStack(), "bounce");
+                        TargetingUtils.addHarmfulEffect(livingEntity, Effects.instance(RelicsMobEffects.STUN, stun, 0, false, false), livingOwner, this.getStack(), "bounce");
                 }
             } else {
-                entity.setDeltaMovement(motion);
+                Vec3.setDeltaMovement(entity, motion);
             }
         }
     }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(BLOCK_STATE, Blocks.AIR.defaultBlockState());
+        builder.define(BLOCK_STATE, BlockState.defaultOf(Blocks.air));
         builder.define(CENTER, BlockPos.ZERO);
         builder.define(DAMAGE, 0F);
         builder.define(STUN, 0);
@@ -140,25 +150,25 @@ public class ShockwaveBlockEntity extends Projectile {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setBlockState(NbtUtils.readBlockState(this.getCommandSenderWorld().holderLookup(Registries.BLOCK), tag.getCompound("block_state")));
+        this.setBlockState(NbtUtils.readBlockState(tag.getCompoundTag("block_state")));
         this.setCenter(NbtUtils.readBlockPos(tag, "center").orElse(BlockPos.ZERO));
         this.setDamage(tag.getFloat("damage"));
-        this.setStun(tag.getInt("stun"));
+        this.setStun(tag.getInteger("stun"));
         this.setKnockback(tag.getFloat("knockback"));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
-        tag.put("block_state", NbtUtils.writeBlockState(this.getBlockState()));
-        tag.put("center", NbtUtils.writeBlockPos(this.getCenter()));
-        tag.putFloat("damage", this.getDamage());
-        tag.putInt("stun", this.getStun());
-        tag.putFloat("knockback", this.getKnockback());
+        tag.setTag("block_state", NbtUtils.writeBlockState(this.getBlockState()));
+        tag.setTag("center", NbtUtils.writeBlockPos(this.getCenter()));
+        tag.setFloat("damage", this.getDamage());
+        tag.setInteger("stun", this.getStun());
+        tag.setFloat("knockback", this.getKnockback());
     }
 
     @Override

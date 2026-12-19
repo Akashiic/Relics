@@ -1,231 +1,253 @@
 package it.hurts.sskirillss.relics.utils;
 
-import com.google.common.collect.Lists;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+
+import baubles.api.BaublesApi;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttribute;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.IMob;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.util.ResourceLocation;
 
 import javax.annotation.Nullable;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class EntityUtils {
-    public static void moveTowardsPosition(Entity entity, Vec3 targetPos, double speed) {
-        Vec3 motion = targetPos.subtract(entity.position()).normalize().scale(speed);
-
-        entity.setDeltaMovement(motion.x, motion.y, motion.z);
+    /**
+     * {@code EntityPlayer#getItemInUseDuration} on both sides: the vanilla method is client-only in 1.7.10.
+     */
+    public static int getItemInUseDuration(EntityPlayer player) {
+        return player.isUsingItem() ? player.itemInUse.getMaxItemUseDuration() - player.itemInUseCount : 0;
     }
 
-    public static int getSlotWithItem(Player player, Item item) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); ++i)
-            if (player.getInventory().getItem(i).getItem() == item)
+    public static void moveTowardsPosition(Entity entity, Vec3 targetPos, double speed) {
+        Vec3 motion = targetPos.subtract(Vec3.position(entity)).normalize().scale(speed);
+
+        Vec3.setDeltaMovement(entity, motion);
+    }
+
+    public static int getSlotWithItem(EntityPlayer player, Item item) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); ++i) {
+            var stack = player.inventory.getStackInSlot(i);
+
+            if (stack != null && stack.getItem() == item)
                 return i;
+        }
 
         return -1;
     }
 
-    public static List<Integer> getSlotsWithItem(Player player, Item item) {
-        List<Integer> list = Lists.newArrayList();
+    public static List<Integer> getSlotsWithItem(EntityPlayer player, Item item) {
+        List<Integer> list = new ArrayList<>();
 
-        for (int i = 0; i < player.getInventory().getContainerSize(); ++i)
-            if (player.getInventory().getItem(i).getItem() == item) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); ++i) {
+            var stack = player.inventory.getStackInSlot(i);
+
+            if (stack != null && stack.getItem() == item)
                 list.add(i);
-
-                if (i == player.getInventory().getContainerSize())
-                    return list;
-            }
+        }
 
         return list;
     }
 
-    public static List<ItemStack> findItemsInInventory(Player player, Item item) {
-        List<ItemStack> list = Lists.newArrayList();
+    public static List<ItemStack> findItemsInInventory(EntityPlayer player, Item item) {
+        List<ItemStack> list = new ArrayList<>();
 
-        for (int i = 0; i < player.getInventory().getContainerSize(); ++i) {
-            var stack = player.getInventory().getItem(i);
+        for (int i = 0; i < player.inventory.getSizeInventory(); ++i) {
+            var stack = player.inventory.getStackInSlot(i);
 
-            if (stack.getItem() == item)
+            if (stack != null && stack.getItem() == item)
                 list.add(stack);
         }
 
         return list;
     }
 
-    public static void addItem(Player player, ItemStack stack) {
-        if (player.addItem(stack))
+    public static void addItem(EntityPlayer player, ItemStack stack) {
+        if (player.inventory.addItemStackToInventory(stack) && stack.stackSize <= 0)
             return;
 
-        Level level = player.getCommandSenderWorld();
-        RandomSource random = level.getRandom();
+        var world = player.worldObj;
+        var random = world.rand;
+        var drop = new EntityItem(world, player.posX, player.boundingBox.minY, player.posZ, stack);
 
-        ItemEntity drop = new ItemEntity(level, player.getX(), player.getY(), player.getZ(), stack);
+        drop.motionX = MathUtils.randomFloat(random) * 0.15F;
+        drop.motionY = 0.1F + random.nextFloat() * 0.2F;
+        drop.motionZ = MathUtils.randomFloat(random) * 0.15F;
+        drop.delayBeforeCanPickup = 20;
 
-        drop.setDeltaMovement(
-                MathUtils.randomFloat(random) * 0.15F,
-                0.1F + random.nextFloat() * 0.2F,
-                MathUtils.randomFloat(random) * 0.15F
-        );
-        drop.setPickUpDelay(20);
-
-        level.addFreshEntity(drop);
+        world.spawnEntityInWorld(drop);
     }
 
-    public static EntityHitResult rayTraceEntity(Entity shooter, Predicate<? super Entity> filter, double distance) {
-        Level world = shooter.level();
+    /**
+     * Closest entity intersected by the shooter's look ray within {@code distance} (modern {@code ProjectileUtil} logic).
+     */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    public static MovingObjectPosition rayTraceEntity(Entity shooter, Predicate<? super Entity> filter, double distance) {
+        var world = shooter.worldObj;
+        var view = Vec3.viewVector(shooter);
+        var startVec = Vec3.eyePosition(shooter);
+        var endVec = startVec.add(view.scale(distance));
 
-        Vec3 startVec = shooter.getEyePosition(1.0F);
-        Vec3 endVec = shooter.getEyePosition(1.0F).add(shooter.getViewVector(1.0F).scale(distance));
-
-        double d0 = distance * distance;
+        double best = distance * distance;
 
         Entity entity = null;
-        Vec3 vector3d = null;
+        Vec3 hit = null;
 
-        for (Entity entity1 : world.getEntities(shooter, shooter.getBoundingBox()
-                .expandTowards(shooter.getViewVector(1.0F).scale(distance * distance)).inflate(1.0D), filter)) {
-            AABB axisalignedbb = entity1.getBoundingBox().inflate(entity1.getPickRadius());
-            Optional<Vec3> optional = axisalignedbb.clip(startVec, endVec);
+        var search = shooter.boundingBox.addCoord(view.x * distance, view.y * distance, view.z * distance).expand(1D, 1D, 1D);
 
-            if (axisalignedbb.contains(startVec)) {
-                if (d0 >= 0.0D) {
-                    entity = entity1;
-                    vector3d = optional.orElse(startVec);
+        for (Entity candidate : (List<Entity>) world.getEntitiesWithinAABBExcludingEntity(shooter, search)) {
+            if (!candidate.canBeCollidedWith() || !filter.test(candidate))
+                continue;
 
-                    d0 = 0.0D;
+            float border = candidate.getCollisionBorderSize();
+            AxisAlignedBB box = candidate.boundingBox.expand(border, border, border);
+            MovingObjectPosition intercept = box.calculateIntercept(startVec.toVanilla(), endVec.toVanilla());
+
+            if (box.isVecInside(startVec.toVanilla())) {
+                if (best >= 0D) {
+                    entity = candidate;
+                    hit = intercept == null ? startVec : Vec3.of(intercept.hitVec);
+                    best = 0D;
                 }
-            } else if (optional.isPresent()) {
-                Vec3 vector3d1 = optional.get();
+            } else if (intercept != null) {
+                var point = Vec3.of(intercept.hitVec);
+                double sqr = startVec.distanceToSqr(point);
 
-                double d1 = startVec.distanceToSqr(vector3d1);
-
-                if (d1 < d0 || d0 == 0.0D) {
-                    if (entity1.getRootVehicle() == shooter.getRootVehicle() && !entity1.canRiderInteract()) {
-                        if (d0 == 0.0D) {
-                            entity = entity1;
-                            vector3d = vector3d1;
+                if (sqr < best || best == 0D) {
+                    if (candidate == shooter.ridingEntity && !candidate.canRiderInteract()) {
+                        if (best == 0D) {
+                            entity = candidate;
+                            hit = point;
                         }
                     } else {
-                        entity = entity1;
-                        vector3d = vector3d1;
-
-                        d0 = d1;
+                        entity = candidate;
+                        hit = point;
+                        best = sqr;
                     }
                 }
             }
         }
 
-        return entity == null ? null : new EntityHitResult(entity, vector3d);
+        if (entity == null)
+            return null;
+
+        var result = new MovingObjectPosition(entity);
+
+        result.hitVec = hit.toVanilla();
+
+        return result;
     }
 
-    public static ResourceLocation getAttributeId(SlotContext slotContext, ItemStack stack, Attribute attribute) {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath()
-                + "_" + BuiltInRegistries.ATTRIBUTE.getKey(attribute).getPath()
+    // ------------------------------------------------------------------------------------------ attributes
+
+    /**
+     * Stable modifier UUID derived from a modern-style modifier id (1.7.10 modifiers are keyed by UUID).
+     */
+    public static UUID getAttributeUUID(ResourceLocation id) {
+        return UUID.nameUUIDFromBytes(id.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static ResourceLocation getAttributeId(SlotContext slotContext, ItemStack stack, IAttribute attribute) {
+        return new ResourceLocation(Relics.MODID, ItemUtils.getId(stack).getResourcePath()
+                + "_" + attribute.getAttributeUnlocalizedName()
                 + "_" + slotContext.identifier()
                 + "_" + slotContext.index());
     }
 
-    public static ResourceLocation getAttributeId(SlotContext slotContext, ItemStack stack, Attribute attribute, String tag) {
+    public static ResourceLocation getAttributeId(SlotContext slotContext, ItemStack stack, IAttribute attribute, String tag) {
         var id = getAttributeId(slotContext, stack, attribute);
 
-        return id.withSuffix("_" + tag);
+        return new ResourceLocation(id.getResourceDomain(), id.getResourcePath() + "_" + tag);
     }
 
-    public static boolean hasAttribute(LivingEntity entity, Holder<Attribute> attributeHolder, ResourceLocation id) {
-        var instance = entity.getAttribute(attributeHolder);
+    public static boolean hasAttribute(EntityLivingBase entity, IAttribute attribute, ResourceLocation id) {
+        var instance = RelicsAttributes.instance(entity, attribute);
 
-        return instance != null && instance.hasModifier(id);
+        return instance != null && instance.getModifier(getAttributeUUID(id)) != null;
     }
 
-    public static boolean hasAttribute(SlotContext slotContext, ItemStack stack, Holder<Attribute> attributeHolder) {
-        return hasAttribute(slotContext.entity(), attributeHolder, getAttributeId(slotContext, stack, attributeHolder.value()));
+    public static boolean hasAttribute(SlotContext slotContext, ItemStack stack, IAttribute attribute) {
+        return hasAttribute(slotContext.entity(), attribute, getAttributeId(slotContext, stack, attribute));
     }
 
-    public static void applyAttribute(LivingEntity entity, Holder<Attribute> attributeHolder, float value, AttributeModifier.Operation operation, ResourceLocation id) {
-        var instance = entity.getAttribute(attributeHolder);
+    public static void applyAttribute(EntityLivingBase entity, IAttribute attribute, float value, RelicAttributeModifier.Operation operation, ResourceLocation id) {
+        var instance = RelicsAttributes.instance(entity, attribute);
 
-        if (hasAttribute(entity, attributeHolder, id))
+        if (instance == null || hasAttribute(entity, attribute, id))
             return;
 
-        instance.addTransientModifier(new AttributeModifier(id, value, operation));
+        instance.applyModifier(new AttributeModifier(getAttributeUUID(id), id.toString(), value, operation.getId()).setSaved(false));
     }
 
-    public static void applyAttribute(SlotContext slotContext, ItemStack stack, Holder<Attribute> attributeHolder, float value, AttributeModifier.Operation operation) {
-        applyAttribute(slotContext.entity(), attributeHolder, value, operation, getAttributeId(slotContext, stack, attributeHolder.value()));
+    public static void applyAttribute(SlotContext slotContext, ItemStack stack, IAttribute attribute, float value, RelicAttributeModifier.Operation operation) {
+        applyAttribute(slotContext.entity(), attribute, value, operation, getAttributeId(slotContext, stack, attribute));
     }
 
-    public static void removeAttribute(LivingEntity entity, Holder<Attribute> attributeHolder, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation operation, ResourceLocation id) {
-        var instance = entity.getAttribute(attributeHolder);
+    public static void removeAttribute(EntityLivingBase entity, IAttribute attribute, RelicAttributeModifier.Operation operation, ResourceLocation id) {
+        var instance = RelicsAttributes.instance(entity, attribute);
 
-        if (!hasAttribute(entity, attributeHolder, id))
+        if (instance == null)
             return;
 
-        instance.removeModifier(new AttributeModifier(id, instance.getValue(), operation));
+        var existing = instance.getModifier(getAttributeUUID(id));
+
+        if (existing != null)
+            instance.removeModifier(existing);
     }
 
-    public static void removeAttribute(SlotContext slotContext, ItemStack stack, Holder<Attribute> attributeHolder, AttributeModifier.Operation operation) {
-        removeAttribute(slotContext.entity(), attributeHolder, operation, getAttributeId(slotContext, stack, attributeHolder.value()));
+    public static void removeAttribute(SlotContext slotContext, ItemStack stack, IAttribute attribute, RelicAttributeModifier.Operation operation) {
+        removeAttribute(slotContext.entity(), attribute, operation, getAttributeId(slotContext, stack, attribute));
     }
 
-    public static void resetAttribute(LivingEntity entity, Holder<Attribute> attributeHolder, float value, AttributeModifier.Operation operation, ResourceLocation id) {
-        var attribute = entity.getAttribute(attributeHolder);
+    public static void resetAttribute(EntityLivingBase entity, IAttribute attribute, float value, RelicAttributeModifier.Operation operation, ResourceLocation id) {
+        var instance = RelicsAttributes.instance(entity, attribute);
 
-        if (attribute == null)
+        if (instance == null)
             return;
 
-        var existing = attribute.getModifier(id);
+        var existing = instance.getModifier(getAttributeUUID(id));
 
-        if (existing != null && existing.amount() == value && existing.operation() == operation)
+        if (existing != null && existing.getAmount() == value && existing.getOperation() == operation.getId())
             return;
 
-        EntityUtils.removeAttribute(entity, attributeHolder, operation, id);
-        EntityUtils.applyAttribute(entity, attributeHolder, value, operation, id);
+        removeAttribute(entity, attribute, operation, id);
+        applyAttribute(entity, attribute, value, operation, id);
     }
 
-    public static void resetAttribute(SlotContext slotContext, ItemStack stack, Holder<Attribute> attributeHolder, float value, AttributeModifier.Operation operation) {
-        resetAttribute(slotContext.entity(), attributeHolder, value, operation, getAttributeId(slotContext, stack, attributeHolder.value()));
+    public static void resetAttribute(SlotContext slotContext, ItemStack stack, IAttribute attribute, float value, RelicAttributeModifier.Operation operation) {
+        resetAttribute(slotContext.entity(), attribute, value, operation, getAttributeId(slotContext, stack, attribute));
     }
 
+    // ------------------------------------------------------------------------------------------ worn relics (Baubles)
+
+    /**
+     * @return the first worn bauble of the given item, or {@code null}
+     */
+    @Nullable
     public static ItemStack findEquippedCurio(Entity entity, Item item) {
-        if (!(entity instanceof Player player))
-            return ItemStack.EMPTY;
+        var list = findEquippedCurios(entity, item);
 
-        return CuriosApi.getCuriosInventory(player)
-                .map(inventory -> {
-                    var equipped = inventory.getEquippedCurios();
-
-                    for (var i = 0; i < equipped.getSlots(); i++) {
-                        var stack = equipped.getStackInSlot(i);
-
-                        if (!stack.isEmpty() && stack.getItem() == item)
-                            return stack;
-                    }
-
-                    return ItemStack.EMPTY;
-                })
-                .orElse(ItemStack.EMPTY);
+        return list.isEmpty() ? null : list.getFirst();
     }
 
     public static List<ItemStack> findEquippedCurios(Entity entity, Item item) {
@@ -233,102 +255,71 @@ public class EntityUtils {
     }
 
     public static List<ItemStack> findEquippedCurios(Entity entity, Item item, Predicate<ItemStack> predicate) {
-        if (!(entity instanceof LivingEntity livingEntity))
-            return List.of();
+        List<ItemStack> result = new ArrayList<>();
 
-        return CuriosApi.getCuriosInventory(livingEntity)
-                .map(inventory -> {
-                    var equipped = inventory.getEquippedCurios();
-                    List<ItemStack> result = new ArrayList<>();
+        if (!(entity instanceof EntityPlayer player))
+            return result;
 
-                    for (var i = 0; i < equipped.getSlots(); i++) {
-                        var stack = equipped.getStackInSlot(i);
+        var baubles = BaublesApi.getBaubles(player);
 
-                        if (!stack.isEmpty() && stack.getItem() == item && predicate.test(stack))
-                            result.add(stack);
-                    }
+        if (baubles == null)
+            return result;
 
-                    return result;
-                })
-                .orElse(List.of());
+        for (var i = 0; i < baubles.getSizeInventory(); i++) {
+            var stack = baubles.getStackInSlot(i);
+
+            if (stack != null && stack.getItem() == item && predicate.test(stack))
+                result.add(stack);
+        }
+
+        return result;
     }
 
+    // ------------------------------------------------------------------------------------------ experience (1.7.10 curve)
+
+    /**
+     * Experience needed to go from {@code level} to {@code level + 1} (1.7.10 {@code EntityPlayer#xpBarCap}).
+     */
     public static long getExperienceForLevel(int level) {
-        return level >= 30 ? 112 + (level - 30) * 9L : level >= 15 ? 37 + (level - 15) * 5 : 7 + level * 2L;
+        return level >= 30 ? 62 + (level - 30) * 7L : level >= 15 ? 17 + (level - 15) * 3L : 17L;
     }
 
     public static long getTotalExperienceForLevel(int level) {
-        if (level <= 0)
-            return 0;
+        long total = 0;
 
-        if (level <= 15)
-            return (long) level * level + 6L * level;
+        for (int i = 0; i < level; i++)
+            total += getExperienceForLevel(i);
 
-        if (level <= 30) {
-            long offset = level - 15;
-
-            return 315 + 37 * offset + (5 * offset * (offset - 1)) / 2;
-        }
-
-        long offset = level - 30;
-
-        return 1395 + 112 * offset + (9 * offset * (offset - 1)) / 2;
+        return total;
     }
 
-    public static long getPlayerTotalExperience(Player player) {
+    public static long getPlayerTotalExperience(EntityPlayer player) {
         var totalExperience = getTotalExperienceForLevel(player.experienceLevel);
 
-        totalExperience += Math.round(player.experienceProgress * getExperienceForLevel(player.experienceLevel));
+        totalExperience += Math.round(player.experience * getExperienceForLevel(player.experienceLevel));
 
         return totalExperience;
     }
 
-    // Blame Mojang, not me!!!
+    /**
+     * Fractional level for a total amount of experience, rounded to one decimal.
+     */
     public static double getLevelFromTotalExperience(long totalXP) {
         if (totalXP <= 0)
             return 0D;
 
-        if (totalXP < 315) {
-            double calculatedLevel = (-6 + Math.sqrt(36 + 4 * totalXP)) / 2.0;
+        int level = 0;
+        long remaining = totalXP;
 
-            int floorLevel = (int) Math.floor(calculatedLevel);
-
-            double xpAtLevel = floorLevel * floorLevel + 6 * floorLevel;
-            double xpNeededForNextLevel = 7 + 2 * floorLevel;
-            double progressWithinLevel = (totalXP - xpAtLevel) / xpNeededForNextLevel;
-
-            return MathUtils.round(floorLevel + progressWithinLevel, 1);
-        } else if (totalXP < 1395) {
-            double xpOffset = totalXP - 315;
-            double discriminant = 34.5 * 34.5 + 4 * 2.5 * xpOffset;
-            double levelOffset = (-34.5 + Math.sqrt(discriminant)) / (2 * 2.5);
-            double calculatedLevel = 15 + levelOffset;
-
-            int floorLevel = (int) Math.floor(calculatedLevel);
-            int offsetInt = floorLevel - 15;
-            long xpAtLevel = 315 + 37L * offsetInt + (int) (2.5 * offsetInt * (offsetInt - 1));
-            long xpNeededForNextLevel = 37 + 5L * offsetInt;
-
-            double progressWithinLevel = (totalXP - xpAtLevel) / (double) xpNeededForNextLevel;
-
-            return MathUtils.round(floorLevel + progressWithinLevel, 1);
-        } else {
-            double xpOffset = totalXP - 1395;
-            double levelOffset = (-107.5 + Math.sqrt(107.5 * 107.5 + 18 * xpOffset)) / 9.0;
-            double calculatedLevel = 30 + levelOffset;
-
-            int floorLevel = (int) Math.floor(calculatedLevel);
-            int offsetInt = floorLevel - 30;
-            long xpAtLevel = 1395 + 112L * offsetInt + (long) (4.5 * offsetInt * (offsetInt - 1));
-            long xpNeededForNextLevel = 112 + 9L * offsetInt;
-
-            double progressWithinLevel = (totalXP - xpAtLevel) / (double) xpNeededForNextLevel;
-
-            return MathUtils.round(floorLevel + progressWithinLevel, 1);
+        while (remaining >= getExperienceForLevel(level)) {
+            remaining -= getExperienceForLevel(level);
+            level++;
         }
+
+        return MathUtils.round(level + remaining / (double) getExperienceForLevel(level), 1);
     }
 
-    public static double calculateExperienceLevelLoss(Player player, long experience) {
+    public static double calculateExperienceLevelLoss(EntityPlayer player, long experience) {
         long totalExperience = getPlayerTotalExperience(player);
         long targetTotalExperience = Math.max(0, totalExperience - experience);
 
@@ -338,53 +329,192 @@ public class EntityUtils {
         return MathUtils.round(currentLevel - newLevel, 1);
     }
 
+    /**
+     * Adds (or, for negative amounts, removes) experience points. Unlike 1.7.10 {@code addExperience},
+     * negative values correctly drop levels (modern {@code giveExperiencePoints} behaviour).
+     */
+    public static void giveExperiencePoints(EntityPlayer player, long amount) {
+        if (amount >= 0) {
+            player.addExperience((int) Math.min(Integer.MAX_VALUE, amount));
+
+            return;
+        }
+
+        long total = Math.max(0, getPlayerTotalExperience(player) + amount);
+        int level = 0;
+        long remaining = total;
+
+        while (remaining >= getExperienceForLevel(level)) {
+            remaining -= getExperienceForLevel(level);
+            level++;
+        }
+
+        player.experienceLevel = level;
+        player.experience = remaining / (float) getExperienceForLevel(level);
+        player.experienceTotal = (int) Math.min(Integer.MAX_VALUE, total);
+    }
+
+    // ------------------------------------------------------------------------------------------ misc
+
     public static boolean isAlliedTo(@Nullable Entity source, @Nullable Entity target) {
         return source == null || target == null || TargetingUtils.areAllied(source, target);
     }
 
-    public static boolean hurt(LivingEntity entity, DamageSource source, float amount) {
-        if (source.getEntity() instanceof LivingEntity sourceEntity && isAlliedTo(sourceEntity, entity))
+    public static boolean hurt(EntityLivingBase entity, DamageSource source, float amount) {
+        if (source.getEntity() instanceof EntityLivingBase sourceEntity && isAlliedTo(sourceEntity, entity))
             return false;
 
-        return entity.hurt(source, amount);
+        return entity.attackEntityFrom(source, amount);
     }
 
-    public static List<ItemStack> getEquippedRelics(LivingEntity entity) {
+    public static List<ItemStack> getEquippedRelics(EntityLivingBase entity) {
         List<ItemStack> items = new ArrayList<>();
 
-        if (!(entity instanceof Player player))
+        if (!(entity instanceof EntityPlayer player))
             return items;
 
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
+            ItemStack stack = player.inventory.getStackInSlot(i);
 
-            if (!(stack.getItem() instanceof IRelicItem))
-                continue;
-
-            items.add(stack);
+            if (stack != null && stack.getItem() instanceof IRelicItem)
+                items.add(stack);
         }
 
-        CuriosApi.getCuriosInventory(player).ifPresent(handler -> {
-            for (int i = 0; i < handler.getEquippedCurios().getSlots(); i++) {
-                ItemStack stack = handler.getEquippedCurios().getStackInSlot(i);
+        var baubles = BaublesApi.getBaubles(player);
 
-                if (!(stack.getItem() instanceof IRelicItem))
-                    continue;
+        if (baubles != null) {
+            for (int i = 0; i < baubles.getSizeInventory(); i++) {
+                ItemStack stack = baubles.getStackInSlot(i);
 
-                items.add(stack);
+                if (stack != null && stack.getItem() instanceof IRelicItem)
+                    items.add(stack);
             }
-        });
+        }
 
         return items;
     }
 
-    public static <T extends LivingEntity> Stream<T> gatherPotentialTargets(Entity seeker, Class<T> type, double radius) {
-        return seeker.getCommandSenderWorld().getEntitiesOfClass(type, seeker.getBoundingBox().inflate(radius)).stream()
-                .filter(entity -> !(entity instanceof ArmorStand)
-                        && !entity.isDeadOrDying()
-                        && entity.hasLineOfSight(seeker)
-                        && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(entity))
-                .sorted(Comparator.comparingInt((T entity) -> (entity instanceof Player || entity instanceof Monster) ? 0 : (entity instanceof NeutralMob ? 1 : 2))
-                        .thenComparing(entity -> seeker.position().distanceTo(entity.position())));
+    @SuppressWarnings("unchecked")
+    public static <T extends EntityLivingBase> Stream<T> gatherPotentialTargets(Entity seeker, Class<T> type, double radius) {
+        var seekerPos = Vec3.position(seeker);
+
+        return ((List<T>) seeker.worldObj.getEntitiesWithinAABB(type, seeker.boundingBox.expand(radius, radius, radius))).stream()
+                .filter(entity -> entity.isEntityAlive()
+                        && entity.canEntityBeSeen(seeker)
+                        && !(entity instanceof EntityPlayer player && player.capabilities.isCreativeMode))
+                .sorted(Comparator.comparingInt((T entity) -> (entity instanceof EntityPlayer || entity instanceof IMob) ? 0 : 2)
+                        .thenComparing(entity -> seekerPos.distanceTo(Vec3.position(entity))));
+    }
+
+    // ------------------------------------------------------------------------------------------ modern entity bits
+
+    /**
+     * Modern {@code mob.getTarget() == target ? mob.setTarget(null)}: 1.7.10 mobs keep their target in two places, the
+     * AI target and, for creatures, the old {@code entityToAttack}. Whether the mob was after that target.
+     */
+    public static boolean forgetTarget(net.minecraft.entity.EntityLiving mob, net.minecraft.entity.Entity target) {
+        var targeted = false;
+
+        if (mob.getAttackTarget() == target) {
+            mob.setAttackTarget(null);
+            targeted = true;
+        }
+
+        if (mob instanceof net.minecraft.entity.EntityCreature creature && creature.getEntityToAttack() == target) {
+            creature.setTarget(null);
+            targeted = true;
+        }
+
+        return targeted;
+    }
+
+    /**
+     * Modern {@code LivingEntity#getMaxAbsorption}. 1.7.10 caps absorption nowhere: the Absorption effect sets the amount
+     * directly. So the cap is the relics' {@code MAX_ABSORPTION} attribute plus what an active Absorption effect gives
+     * (4 per level), which keeps golden apples whole when a relic clamps absorption to it.
+     */
+    public static float getMaxAbsorption(net.minecraft.entity.EntityLivingBase entity) {
+        var instance = it.hurts.sskirillss.relics.init.RelicsAttributes.instance(entity, it.hurts.sskirillss.relics.init.RelicsAttributes.MAX_ABSORPTION);
+        var max = instance == null ? 0D : instance.getAttributeValue();
+        var effect = entity.getActivePotionEffect(net.minecraft.potion.Potion.field_76444_x);
+
+        if (effect != null)
+            max += 4D * (effect.getAmplifier() + 1);
+
+        return (float) max;
+    }
+
+    /**
+     * Modern {@code Entity#isInRain}.
+     */
+    public static boolean isInRain(net.minecraft.entity.Entity entity) {
+        // Rain falling on the entity's feet or head block (1.7.10's Entity#isWet test without the water).
+        return entity.worldObj.canLightningStrikeAt(net.minecraft.util.MathHelper.floor_double(entity.posX), net.minecraft.util.MathHelper.floor_double(entity.boundingBox.minY), net.minecraft.util.MathHelper.floor_double(entity.posZ))
+                || entity.worldObj.canLightningStrikeAt(net.minecraft.util.MathHelper.floor_double(entity.posX), net.minecraft.util.MathHelper.floor_double(entity.boundingBox.minY + entity.height), net.minecraft.util.MathHelper.floor_double(entity.posZ));
+    }
+
+    /**
+     * Modern {@code Entity#isInLiquid}: in water or lava.
+     */
+    public static boolean isInLiquid(net.minecraft.entity.Entity entity) {
+        return entity.isInWater() || entity.handleLavaMovement();
+    }
+
+    /**
+     * Modern {@code getRemainingFireTicks}.
+     */
+    public static int getFireTicks(net.minecraft.entity.Entity entity) {
+        return entity.fire;
+    }
+
+    /**
+     * Modern {@code setRemainingFireTicks}.
+     */
+    public static void setFireTicks(net.minecraft.entity.Entity entity, int ticks) {
+        entity.fire = ticks;
+    }
+
+    /**
+     * Every stack worn in Baubles (modern Curios {@code getEquippedCurios()}), without empty slots.
+     */
+    public static List<ItemStack> getWornStacks(EntityLivingBase entity) {
+        var result = new java.util.ArrayList<ItemStack>();
+
+        if (entity instanceof EntityPlayer player) {
+            var inventory = baubles.api.BaublesApi.getBaubles(player);
+
+            if (inventory != null)
+                for (int i = 0; i < inventory.getSizeInventory(); i++) {
+                    var stack = inventory.getStackInSlot(i);
+
+                    if (stack != null)
+                        result.add(stack);
+                }
+        }
+
+        return result;
+    }
+
+    /**
+     * Modern {@code getHandSlots()}: 1.7.10 has one held item.
+     */
+    public static List<ItemStack> getHandSlots(EntityLivingBase entity) {
+        var held = entity.getHeldItem();
+
+        return held == null ? java.util.Collections.emptyList() : java.util.Collections.singletonList(held);
+    }
+
+    /**
+     * Modern {@code getPersistentData()}: Forge 1.7.10 keeps it as the entity's custom NBT.
+     */
+    public static net.minecraft.nbt.NBTTagCompound persistentData(net.minecraft.entity.Entity entity) {
+        return entity.getEntityData();
+    }
+
+    /**
+     * Modern {@code spawnAtLocation(stack)}: drops the stack where the entity stands.
+     */
+    public static net.minecraft.entity.item.EntityItem spawnAtLocation(net.minecraft.entity.Entity entity, ItemStack stack) {
+        return stack == null ? null : entity.entityDropItem(stack, 0F);
     }
 }

@@ -1,24 +1,26 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.particles;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.description.general.particles.base.ParticleData;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import java.util.Random;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 
 public class ExperienceParticleData extends ParticleData {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/particles/pixel.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(Relics.MODID, "textures/gui/description/general/particles/pixel.png");
 
     public ExperienceParticleData(Color color, float xStart, float yStart, float scale, int lifeTime) {
         super(TEXTURE, color, xStart, yStart, scale, lifeTime);
@@ -28,12 +30,12 @@ public class ExperienceParticleData extends ParticleData {
     public void tick(Screen screen) {
         super.tick(screen);
 
-        LocalPlayer player = screen.getMinecraft().player;
+        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
 
         if (player == null)
             return;
 
-        RandomSource random = player.getRandom();
+        Random random = player.getRNG();
 
         setX((float) (getX() + (Math.sin(getLifeTime() * 0.15F) * (0.1F + (random.nextFloat() * 0.5F)))));
         setY(getY() - 0.35F);

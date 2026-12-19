@@ -1,9 +1,5 @@
 package it.hurts.sskirillss.relics.client.renderer.sky;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import com.mojang.math.Axis;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.init.RelicsItems;
@@ -11,23 +7,16 @@ import it.hurts.sskirillss.relics.items.relics.back.MidnightMantleItem;
 import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.research.StarData;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
-import net.minecraft.client.Camera;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.DimensionSpecialEffects;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
-import net.minecraft.world.level.material.FogType;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
-import org.joml.Matrix4f;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.potion.Potion;
+import net.minecraft.util.ResourceLocation;
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -35,16 +24,27 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.stream.IntStream;
 
-@EventBusSubscriber(value = Dist.CLIENT)
+
+
+/**
+ * The Midnight Mantle's night sky: while it is worn, the sky is tinted by the moon phase, the vanilla stars give way
+ * to six layers of coloured, twinkling stars, and the constellations of the relics' researches are drawn and erased
+ * one after another.
+ *
+ * <p>1.7.10 adaptations: drawn at the end of {@code RenderGlobal#renderSky} ({@code RenderGlobalSkyMixin}), whose
+ * modelview holds the camera rotation; the night comes from {@code World#getSunBrightness}; the sky is hidden in
+ * water, lava and blindness.
+ */
 public class MidnightMantleSkyRenderer {
     private static final List<ResourceLocation> STAR_TEXTURES = IntStream.range(0, 6)
-            .mapToObj(index -> ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/sky/star_" + index + ".png"))
+            .mapToObj(index -> new ResourceLocation(Relics.MODID, "textures/sky/star_" + index + ".png"))
             .toList();
     private static final ResourceLocation CONSTELLATION_STAR_TEXTURE = STAR_TEXTURES.get(5);
 
-    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Minecraft MC = Minecraft.getMinecraft();
 
     private static final Tone NEW_MOON_TINT = new Tone(0.10F, 0.42F, 0.92F);
     private static final Tone FULL_MOON_TINT = new Tone(0.42F, 0.12F, 0.82F);
@@ -84,28 +84,28 @@ public class MidnightMantleSkyRenderer {
     private float currentTintAlpha;
     private float currentStarAlpha;
 
-    @SubscribeEvent
-    public static void onRenderLevelStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY || MC.player == null || MC.level == null)
+    /**
+     * Called at the end of the vanilla sky.
+     */
+    public static void renderAfterSky(float partialTick) {
+        if (MC.thePlayer == null || MC.theWorld == null)
             return;
 
-        var stacks = EntityUtils.findEquippedCurios(MC.player, RelicsItems.MIDNIGHT_MANTLE.get());
+        var stacks = EntityUtils.findEquippedCurios(MC.thePlayer, RelicsItems.MIDNIGHT_MANTLE.get());
 
-        INSTANCE.render(event, stacks);
+        INSTANCE.render(partialTick, stacks);
     }
 
     public static boolean shouldSuppressVanillaStars() {
-        if (MC.player == null || MC.level == null || !hasNormalSky())
+        if (MC.thePlayer == null || MC.theWorld == null || !hasNormalSky())
             return false;
 
-        return !EntityUtils.findEquippedCurios(MC.player, RelicsItems.MIDNIGHT_MANTLE.get()).isEmpty()
+        return !EntityUtils.findEquippedCurios(MC.thePlayer, RelicsItems.MIDNIGHT_MANTLE.get()).isEmpty()
                 || INSTANCE.currentStarAlpha > 0.003F;
     }
 
     private static boolean hasNormalSky() {
-        return MC.level != null
-                && MC.level.dimensionType().hasSkyLight()
-                && MC.level.effects().skyType() == DimensionSpecialEffects.SkyType.NORMAL;
+        return MC.theWorld != null && MC.theWorld.provider.isSurfaceWorld() && !MC.theWorld.provider.hasNoSky;
     }
 
     private void initialise() {
@@ -125,43 +125,49 @@ public class MidnightMantleSkyRenderer {
         constellationStride = findStride(constellations.size());
     }
 
-    public void render(RenderLevelStageEvent event, List<ItemStack> stacks) {
+    private long lastFrame;
+
+    public void render(float partialTick, List<ItemStack> stacks) {
         initialise();
 
-        var matrices = new PoseStack();
+        var renderTime = MC.theWorld.getTotalWorldTime() + (double) partialTick;
+        var skyAngle = MC.theWorld.getCelestialAngle(partialTick) * 360F;
+        var now = System.nanoTime();
+        // Upstream fades by the real time elapsed, in ticks.
+        var realtimeTicks = lastFrame == 0L ? 1F : Math.min(20F, (now - lastFrame) / 50_000_000F);
 
-        matrices.mulPose(event.getModelViewMatrix());
+        lastFrame = now;
 
-        var deltaTracker = event.getPartialTick();
-        var partialTick = deltaTracker.getGameTimeDeltaPartialTick(false);
-        var renderTime = MC.level.getGameTime() + (double) partialTick;
-        var skyAngle = MC.level.getTimeOfDay(partialTick) * 360F;
-        var fadeSpeed = 1F - (float) Math.pow(1F - FADE_RATE_PER_TICK, deltaTracker.getRealtimeDeltaTicks());
+        var fadeSpeed = 1F - (float) Math.pow(1F - FADE_RATE_PER_TICK, realtimeTicks);
 
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glDepthMask(false);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glDisable(GL11.GL_FOG);
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glShadeModel(GL11.GL_SMOOTH);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-        var skyOcclusion = hasNormalSky() ? getSkyOcclusion(event.getCamera()) : 0F;
+        var skyOcclusion = hasNormalSky() ? getSkyOcclusion() : 0F;
         var visibility = getVisibility(partialTick) * skyOcclusion;
         var equipped = !stacks.isEmpty();
-        var newMoon = equipped && isNewMoon(stacks.getFirst());
+        var newMoon = equipped && isNewMoon(stacks.get(0));
         var targetTint = !equipped ? currentTint : newMoon ? NEW_MOON_TINT : FULL_MOON_TINT;
 
         updateTint(targetTint, equipped ? visibility * TINT_ALPHA : 0F, fadeSpeed);
         updateStarAlpha(equipped ? skyOcclusion : 0F, fadeSpeed);
 
         if (currentTintAlpha > 0.003F)
-            renderSkyDome(matrices, renderTime, currentTint, currentTintAlpha);
+            renderSkyDome(renderTime, currentTint, currentTintAlpha);
 
         if (currentStarAlpha > 0.003F && equipped && visibility > 0)
-            renderStars(matrices, renderTime, skyAngle, newMoon ? NEW_MOON_STARS : FULL_MOON_STARS, visibility * currentStarAlpha);
+            renderStars(renderTime, skyAngle, newMoon ? NEW_MOON_STARS : FULL_MOON_STARS, visibility * currentStarAlpha);
 
-        RenderSystem.depthMask(true);
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        GL11.glDepthMask(true);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
+        GL11.glPopAttrib();
     }
 
     private void updateTint(Tone target, float targetAlpha, float speed) {
@@ -179,20 +185,22 @@ public class MidnightMantleSkyRenderer {
     }
 
     private float getVisibility(float partialTick) {
-        var night = Mth.clamp((1F - MC.level.getSkyDarken(partialTick)) * 1.65F, 0F, 1F);
-        var weather = 1F - MC.level.getRainLevel(partialTick) * 0.65F;
+        var night = Mth.clamp((1F - MC.theWorld.getSunBrightness(partialTick)) * 1.65F, 0F, 1F);
+        var weather = 1F - MC.theWorld.getRainStrength(partialTick) * 0.65F;
 
-        return Mth.clamp((MC.level.dimensionType().hasSkyLight() ? night : 1F) * weather, 0F, 1F);
+        return Mth.clamp((MC.theWorld.provider.hasNoSky ? 1F : night) * weather, 0F, 1F);
     }
 
-    private float getSkyOcclusion(Camera camera) {
-        var fogType = camera.getFluidInCamera();
+    private float getSkyOcclusion() {
+        var viewer = MC.renderViewEntity;
 
-        if (fogType == FogType.LAVA || fogType == FogType.POWDER_SNOW || fogType == FogType.WATER)
+        if (viewer == null)
+            return 1F;
+
+        if (viewer.isInsideOfMaterial(Material.water) || viewer.isInsideOfMaterial(Material.lava))
             return 0F;
 
-        if (camera.getEntity() instanceof LivingEntity entity
-                && (entity.hasEffect(MobEffects.BLINDNESS) || entity.hasEffect(MobEffects.DARKNESS)))
+        if (viewer instanceof EntityLivingBase entity && entity.isPotionActive(Potion.blindness))
             return 0F;
 
         return 1F;
@@ -200,18 +208,17 @@ public class MidnightMantleSkyRenderer {
 
     private boolean isNewMoon(ItemStack stack) {
         return "new_moon".equals(((MidnightMantleItem) stack.getItem())
-                .getRelicData(MC.player, stack)
+                .getRelicData(MC.thePlayer, stack)
                 .getAbilitiesData()
                 .getAbilityData("phase")
                 .getMode());
     }
 
-    private void renderSkyDome(PoseStack matrices, double renderTime, Tone tone, float alpha) {
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.disableCull();
+    private void renderSkyDome(double renderTime, Tone tone, float alpha) {
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_CULL_FACE);
 
-        var matrix = matrices.last().pose();
-        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var buffer = begin();
 
         for (var stack = 0; stack < SKY_DOME_STACKS; stack++) {
             var lowerElevation = getDomeElevation(stack);
@@ -221,64 +228,62 @@ public class MidnightMantleSkyRenderer {
                 var leftAzimuth = slice * Mth.TWO_PI / SKY_DOME_SLICES;
                 var rightAzimuth = (slice + 1) * Mth.TWO_PI / SKY_DOME_SLICES;
 
-                addDomeVertex(buffer, matrix, lowerElevation, leftAzimuth, renderTime, tone, alpha);
-                addDomeVertex(buffer, matrix, lowerElevation, rightAzimuth, renderTime, tone, alpha);
-                addDomeVertex(buffer, matrix, upperElevation, rightAzimuth, renderTime, tone, alpha);
-                addDomeVertex(buffer, matrix, upperElevation, leftAzimuth, renderTime, tone, alpha);
+                addDomeVertex(buffer, lowerElevation, leftAzimuth, renderTime, tone, alpha);
+                addDomeVertex(buffer, lowerElevation, rightAzimuth, renderTime, tone, alpha);
+                addDomeVertex(buffer, upperElevation, rightAzimuth, renderTime, tone, alpha);
+                addDomeVertex(buffer, upperElevation, leftAzimuth, renderTime, tone, alpha);
             }
         }
 
-        draw(buffer);
+        buffer.draw();
 
-        RenderSystem.enableCull();
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
     }
 
     private float getDomeElevation(int stack) {
         return Mth.lerp(stack / (float) SKY_DOME_STACKS, SKY_DOME_MIN_ELEVATION, Mth.HALF_PI);
     }
 
-    private void addDomeVertex(BufferBuilder buffer, Matrix4f matrix, float elevation, float azimuth, double renderTime, Tone tone, float alpha) {
+    private void addDomeVertex(Tessellator buffer, float elevation, float azimuth, double renderTime, Tone tone, float alpha) {
         var height = Mth.sin(elevation);
         var horizontal = Mth.cos(elevation);
         var glow = (float) Math.exp(-Math.max(height, 0F) * 3.2F);
         var drift = 0.85F + 0.15F * wave(renderTime, 0.01F, azimuth * 3F);
         var vertexAlpha = Mth.clamp(alpha * (0.55F + 2.1F * glow) * drift, 0F, 0.6F);
 
-        buffer.addVertex(matrix, horizontal * Mth.cos(azimuth) * SKY_RADIUS, height * SKY_RADIUS, horizontal * Mth.sin(azimuth) * SKY_RADIUS)
-                .setColor(
-                        Mth.lerp(glow, tone.red() * 0.6F, tone.red() + (1F - tone.red()) * 0.3F),
-                        Mth.lerp(glow, tone.green() * 0.6F, tone.green() + (1F - tone.green()) * 0.3F),
-                        Mth.lerp(glow, tone.blue() * 0.6F, tone.blue() + (1F - tone.blue()) * 0.3F),
-                        vertexAlpha);
+        buffer.setColorRGBA_F(
+                Mth.lerp(glow, tone.red() * 0.6F, tone.red() + (1F - tone.red()) * 0.3F),
+                Mth.lerp(glow, tone.green() * 0.6F, tone.green() + (1F - tone.green()) * 0.3F),
+                Mth.lerp(glow, tone.blue() * 0.6F, tone.blue() + (1F - tone.blue()) * 0.3F),
+                vertexAlpha);
+        buffer.addVertex(horizontal * Mth.cos(azimuth) * SKY_RADIUS, height * SKY_RADIUS, horizontal * Mth.sin(azimuth) * SKY_RADIUS);
     }
 
-    private void renderStars(PoseStack matrices, double renderTime, float skyAngle, StarColor color, float alpha) {
-        matrices.pushPose();
-        matrices.mulPose(Axis.YP.rotationDegrees(-90F));
-        matrices.mulPose(Axis.XP.rotationDegrees(skyAngle));
-
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-
-        var matrix = matrices.last().pose();
+    private void renderStars(double renderTime, float skyAngle, StarColor color, float alpha) {
+        GL11.glPushMatrix();
+        GL11.glRotatef(-90F, 0F, 1F, 0F);
+        GL11.glRotatef(skyAngle, 1F, 0F, 0F);
 
         for (var layer : starLayers) {
             var tone = layer.secondary() ? color.secondary() : color.primary();
-            var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
-            RenderSystem.setShaderTexture(0, layer.texture());
+            MC.getTextureManager().bindTexture(layer.texture());
+
+            var buffer = begin();
 
             for (var star : layer.stars())
-                addStar(buffer, matrix, star, renderTime, layer.spin(), tone, alpha * layer.alpha());
+                addStar(buffer, star, renderTime, layer.spin(), tone, alpha * layer.alpha());
 
-            draw(buffer);
+            buffer.draw();
         }
 
-        renderConstellations(matrices, renderTime, color, alpha);
+        renderConstellations(renderTime, color, alpha);
 
-        matrices.popPose();
+        GL11.glPopMatrix();
     }
 
-    private void renderConstellations(PoseStack matrices, double renderTime, StarColor color, float alpha) {
+    private void renderConstellations(double renderTime, StarColor color, float alpha) {
         if (constellations.isEmpty())
             return;
 
@@ -308,36 +313,36 @@ public class MidnightMantleSkyRenderer {
                 continue;
 
             if (constellationAlpha > 0.003F)
-                renderConstellation(matrices, getConstellationShape(slotIndex, generation), renderTime, age, erase, color, constellationAlpha);
+                renderConstellation(getConstellationShape(slotIndex, generation), renderTime, age, erase, color, constellationAlpha);
         }
     }
 
-    private void renderConstellation(PoseStack matrices, ConstellationShape shape, double renderTime, float age, float erase, StarColor color, float alpha) {
-        var matrix = matrices.last().pose();
+    private void renderConstellation(ConstellationShape shape, double renderTime, float age, float erase, StarColor color, float alpha) {
         var lineCount = shape.lines().size();
         var drawProgress = Mth.clamp(age / CONSTELLATION_DRAW_TICKS, 0F, 1F) * lineCount;
         var eraseProgress = erase * lineCount;
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.disableCull();
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_CULL_FACE);
 
-        var lineBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var lineBuffer = begin();
 
         for (var i = 0; i < lineCount; i++) {
             var revealed = Mth.clamp(drawProgress - i, 0F, 1F);
             var erased = Mth.clamp(eraseProgress - i, 0F, 1F);
 
             if (revealed > 0F && erased < 1F)
-                addConstellationLine(lineBuffer, matrix, shape.lines().get(i), erased, revealed, renderTime, color, alpha * 0.95F);
+                addConstellationLine(lineBuffer, shape.lines().get(i), erased, revealed, renderTime, color, alpha * 0.95F);
         }
 
-        draw(lineBuffer);
+        lineBuffer.draw();
 
-        RenderSystem.enableCull();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, CONSTELLATION_STAR_TEXTURE);
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
 
-        var starBuffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        MC.getTextureManager().bindTexture(CONSTELLATION_STAR_TEXTURE);
+
+        var starBuffer = begin();
 
         for (var i = 0; i < shape.stars().size(); i++) {
             var appeared = Mth.clamp((drawProgress - shape.arrivals()[i]) / CONSTELLATION_REVEAL_SPAN + 1F, 0F, 1F);
@@ -345,10 +350,10 @@ public class MidnightMantleSkyRenderer {
             var reveal = Math.min(appeared, remaining);
 
             if (reveal > 0F)
-                addStar(starBuffer, matrix, shape.stars().get(i), renderTime, CONSTELLATION_STAR_SPIN, color.secondary(), alpha * reveal);
+                addStar(starBuffer, shape.stars().get(i), renderTime, CONSTELLATION_STAR_SPIN, color.secondary(), alpha * reveal);
         }
 
-        draw(starBuffer);
+        starBuffer.draw();
     }
 
     private ConstellationShape getConstellationShape(int slotIndex, long generation) {
@@ -375,8 +380,8 @@ public class MidnightMantleSkyRenderer {
         var normalX = Mth.cos(angle) * horizontal;
         var normalZ = Mth.sin(angle) * horizontal;
 
-        var patternOffset = new LegacyRandomSource(53791L + slotIndex * 104729L + generation * 130363L).nextInt(10000);
-        var random = new LegacyRandomSource(constellation.seed() * 31L + patternOffset);
+        var patternOffset = new Random(53791L + slotIndex * 104729L + generation * 130363L).nextInt(10000);
+        var random = new Random(constellation.seed() * 31L + patternOffset);
 
         var tangentLength = Mth.sqrt(normalX * normalX + normalZ * normalZ);
         var tangentX = tangentLength < 0.001F ? 1F : normalZ / tangentLength;
@@ -421,11 +426,11 @@ public class MidnightMantleSkyRenderer {
     private List<Constellation> collectConstellations() {
         var result = new ArrayList<Constellation>();
 
-        for (var item : BuiltInRegistries.ITEM) {
-            if (!(item instanceof IRelicItem relic))
+        for (var object : Item.itemRegistry) {
+            if (!(object instanceof IRelicItem relic))
                 continue;
 
-            var itemKey = BuiltInRegistries.ITEM.getKey(item).toString();
+            var itemKey = String.valueOf(Item.itemRegistry.getNameForObject(object));
 
             for (var abilityEntry : relic.getDefaultRelicTemplate().getAbilities().getAbilities().entrySet()) {
                 var research = abilityEntry.getValue().getResearchTemplate();
@@ -496,7 +501,7 @@ public class MidnightMantleSkyRenderer {
     }
 
     private List<Star> makeStars(float minSize, float maxSize, int count, long seed) {
-        var random = new LegacyRandomSource(seed);
+        var random = new Random(seed);
         var stars = new ArrayList<Star>();
 
         for (var i = 0; i < count; ++i) {
@@ -531,14 +536,15 @@ public class MidnightMantleSkyRenderer {
         return (float) Math.sin(time * speed + offset);
     }
 
-    private static void draw(BufferBuilder buffer) {
-        var mesh = buffer.build();
+    private static Tessellator begin() {
+        var tessellator = Tessellator.instance;
 
-        if (mesh != null)
-            BufferUploader.drawWithShader(mesh);
+        tessellator.startDrawingQuads();
+
+        return tessellator;
     }
 
-    private void addStar(BufferBuilder buffer, Matrix4f matrix, Star star, double renderTime, float spinSpeed, Tone tone, float alpha) {
+    private void addStar(Tessellator buffer, Star star, double renderTime, float spinSpeed, Tone tone, float alpha) {
         var pulse = 0.5F + 0.5F * wave(renderTime, star.pulseSpeed(), star.pulseOffset());
         var alphaPulse = 0.78F + 0.22F * wave(renderTime, star.pulseSpeed() * 1.17F, star.pulseOffset() + 1.4F);
 
@@ -560,16 +566,16 @@ public class MidnightMantleSkyRenderer {
             var lifted = rotatedX * star.sinPitch();
             var depth = -rotatedX * star.cosPitch();
 
-            buffer.addVertex(matrix,
-                            star.x() + depth * star.sinYaw() - rotatedY * star.cosYaw(),
-                            star.y() + lifted,
-                            star.z() + rotatedY * star.sinYaw() + depth * star.cosYaw())
-                    .setUv((index >> 1) & 1, ((index + 1) >> 1) & 1)
-                    .setColor(red, green, blue, vertexAlpha);
+            buffer.setColorRGBA_F(red, green, blue, vertexAlpha);
+            buffer.addVertexWithUV(
+                    star.x() + depth * star.sinYaw() - rotatedY * star.cosYaw(),
+                    star.y() + lifted,
+                    star.z() + rotatedY * star.sinYaw() + depth * star.cosYaw(),
+                    (index >> 1) & 1, ((index + 1) >> 1) & 1);
         }
     }
 
-    private void addConstellationLine(BufferBuilder buffer, Matrix4f matrix, ConstellationLine line, float startDelta, float endDelta, double renderTime, StarColor color, float alpha) {
+    private void addConstellationLine(Tessellator buffer, ConstellationLine line, float startDelta, float endDelta, double renderTime, StarColor color, float alpha) {
         var fromX = Mth.lerp(startDelta, line.from().x(), line.to().x());
         var fromY = Mth.lerp(startDelta, line.from().y(), line.to().y());
         var fromZ = Mth.lerp(startDelta, line.from().z(), line.to().z());
@@ -609,10 +615,13 @@ public class MidnightMantleSkyRenderer {
             var offsetY = sideY * width * side;
             var offsetZ = sideZ * width * side;
 
-            buffer.addVertex(matrix, fromX + offsetX, fromY + offsetY, fromZ + offsetZ).setColor(red, green, blue, tailAlpha);
-            buffer.addVertex(matrix, toX + offsetX, toY + offsetY, toZ + offsetZ).setColor(red, green, blue, tipAlpha);
-            buffer.addVertex(matrix, toX - offsetX, toY - offsetY, toZ - offsetZ).setColor(red, green, blue, tipAlpha);
-            buffer.addVertex(matrix, fromX - offsetX, fromY - offsetY, fromZ - offsetZ).setColor(red, green, blue, tailAlpha);
+            buffer.setColorRGBA_F(red, green, blue, tailAlpha);
+            buffer.addVertex(fromX + offsetX, fromY + offsetY, fromZ + offsetZ);
+            buffer.setColorRGBA_F(red, green, blue, tipAlpha);
+            buffer.addVertex(toX + offsetX, toY + offsetY, toZ + offsetZ);
+            buffer.addVertex(toX - offsetX, toY - offsetY, toZ - offsetZ);
+            buffer.setColorRGBA_F(red, green, blue, tailAlpha);
+            buffer.addVertex(fromX - offsetX, fromY - offsetY, fromZ - offsetZ);
         }
     }
 

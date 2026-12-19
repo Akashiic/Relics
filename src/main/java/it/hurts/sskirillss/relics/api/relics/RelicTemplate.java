@@ -8,7 +8,7 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import net.minecraft.network.chat.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component;
 
 @Data
 @AllArgsConstructor(access = AccessLevel.PRIVATE)

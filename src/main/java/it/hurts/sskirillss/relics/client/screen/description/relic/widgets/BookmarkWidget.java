@@ -1,11 +1,11 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.vertex.PoseStack;
-import it.hurts.octostudios.octolib.client.animation.Tween;
-import it.hurts.octostudios.octolib.client.animation.easing.EaseType;
-import it.hurts.octostudios.octolib.client.animation.easing.TransitionType;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -19,15 +19,14 @@ import it.hurts.sskirillss.relics.utils.data.GUIScissors;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.ChatFormatting;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 import org.lwjgl.opengl.GL11;
 
 import java.util.List;
@@ -65,7 +64,7 @@ public abstract class BookmarkWidget extends AbstractDescriptionWidget implement
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
         var poseStack = guiGraphics.pose();
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
 
         checkTransition();
 
@@ -85,7 +84,7 @@ public abstract class BookmarkWidget extends AbstractDescriptionWidget implement
             var texWidth = 16;
             var patternHeight = 21;
 
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/bookmarks/" + this.getTextureId() + ".png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/bookmarks/" + this.getTextureId() + ".png"), poseStack)
                     .texOff(0, (int) (Math.floor(this.getAnimationSegments() * animationProgress) * patternHeight))
                     .patternSize(texWidth, patternHeight)
                     .anchor(SpriteAnchor.BOTTOM_CENTER)
@@ -113,22 +112,22 @@ public abstract class BookmarkWidget extends AbstractDescriptionWidget implement
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         PoseStack poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
         int maxWidth = 100;
         int renderWidth = 0;
 
         List<MutableComponent> entries = Lists.newArrayList(
-                Component.translatable("relics.description.researching.bookmarks." + this.getId()).withStyle(ChatFormatting.BOLD)
+                Component.translatable("relics.description.researching.bookmarks." + this.getId()).withStyle(EnumChatFormatting.BOLD)
         );
 
         for (MutableComponent entry : entries) {
-            int entryWidth = (minecraft.font.width(entry) + 4) / 2;
+            int entryWidth = (Font.get().width(entry) + 4) / 2;
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         poseStack.pushPose();
@@ -141,8 +140,8 @@ public abstract class BookmarkWidget extends AbstractDescriptionWidget implement
 
         int yOff = 0;
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }
@@ -209,9 +208,9 @@ public abstract class BookmarkWidget extends AbstractDescriptionWidget implement
     }
 
     private int getAnimationSegments() {
-        Minecraft.getInstance().getTextureManager().getTexture(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/bookmarks/" + this.getTextureId() + ".png")).bind();
+        Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation(Relics.MODID, "textures/gui/description/general/bookmarks/" + this.getTextureId() + ".png"));
 
-        var texHeight = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+        var texHeight = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
         var patternHeight = 21;
 
         return (texHeight / patternHeight) - 1;

@@ -1,8 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.description.research.widgets;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -15,11 +15,11 @@ import it.hurts.sskirillss.relics.utils.data.AnimationData;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import net.minecraft.util.ResourceLocation;
+import java.util.Random;
 
 import java.awt.*;
 
@@ -37,7 +37,7 @@ public class StarWidget extends AbstractDescriptionWidget implements ITickingWid
 
     @Override
     public boolean isLocked() {
-        return screen.stack.getItem() instanceof IRelicItem relic && relic.getRelicData(minecraft.player, screen.stack).getAbilitiesData().getAbilityData(screen.ability).getResearchData().isResearched();
+        return screen.stack.getItem() instanceof IRelicItem relic && relic.getRelicData(minecraft.thePlayer, screen.stack).getAbilitiesData().getAbilityData(screen.ability).getResearchData().isResearched();
     }
 
     @Override
@@ -56,7 +56,7 @@ public class StarWidget extends AbstractDescriptionWidget implements ITickingWid
 
         int index = star.getIndex();
 
-        LocalPlayer player = Minecraft.getInstance().player;
+        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
 
         if (player == null)
             return;
@@ -65,7 +65,7 @@ public class StarWidget extends AbstractDescriptionWidget implements ITickingWid
 
         poseStack.pushPose();
 
-        float time = (player.tickCount + pPartialTick + (index * 100F));
+        float time = (player.ticksExisted + pPartialTick + (index * 100F));
 
         {
             poseStack.pushPose();
@@ -96,7 +96,7 @@ public class StarWidget extends AbstractDescriptionWidget implements ITickingWid
                 float x = (float) (radius * Math.cos(currentAngle));
                 float y = (float) (radius * Math.sin(currentAngle));
 
-                GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/research/dot.png"), poseStack)
+                GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/research/dot.png"), poseStack)
                         .pos(x, y)
                         .end();
             }
@@ -118,7 +118,7 @@ public class StarWidget extends AbstractDescriptionWidget implements ITickingWid
             poseStack.translate(getX() + 0.5F + width / 2F, getY() + 0.5F + height / 2F, 0);
             poseStack.mulPose(Axis.ZN.rotationDegrees((time * 0.75F) * (index % 2 == 0 ? 1 : -1)));
 
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/research/star.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/research/star.png"), poseStack)
                     .patternSize(17, 17)
                     .scale((float) (1F + (Math.sin(time * 0.5F) * 0.1F)))
                     .animation(AnimationData.builder()
@@ -140,9 +140,9 @@ public class StarWidget extends AbstractDescriptionWidget implements ITickingWid
 
     @Override
     public void onTick() {
-        RandomSource random = minecraft.player.getRandom();
+        Random random = minecraft.thePlayer.getRNG();
 
-        if (minecraft.player.tickCount % 5 == 0) {
+        if (minecraft.thePlayer.ticksExisted % 5 == 0) {
             ParticleStorage.addParticle(screen, new ResearchParticleData(new Color(100 + random.nextInt(150), random.nextInt(25), 200 + random.nextInt(50)),
                     getX() + random.nextFloat() * width, getY() + random.nextFloat() * height, 1F + (random.nextFloat() * 0.25F), 10 + random.nextInt(30), 0.01F));
         }

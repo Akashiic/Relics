@@ -1,0 +1,43 @@
+{
+  "required": true,
+  "minVersion": "0.8.5-GTNH",
+  "package": "it.hurts.sskirillss.relics.mixin",
+  "refmap": "mixins.relics.refmap.json",
+  "target": "@env(DEFAULT)",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "common.EntityLivingBaseHooksMixin",
+    "common.EntityPlayerDamageMixin",
+    "common.BlockSoulSandMixin",
+    "common.BlockFluidCollisionMixin",
+    "common.PigZombieAccessor",
+    "common.PigZombieNeutralityMixin",
+    "common.EntityLivingBaseKineticMixin",
+    "common.BlockLeavesCollisionMixin",
+    "common.EntityAIMateLustMixin",
+    "common.EnchantmentHelperGreedMixin",
+    "common.BlockGlitchCollisionMixin",
+    "common.WeightedRandomChestContentMixin",
+    "common.ChestGenHooksCategoryMixin",
+    "common.ContainerSlotClickMixin",
+    "common.NetHandlerPlayServerUseMixin"
+  ],
+  "client": [
+    "client.EntityPlayerSPMovementInputMixin",
+    "client.PlayerControllerSlotClickMixin",
+    "client.EntityRendererShakeMixin",
+    "client.EntityPlayerSPPhaseMixin",
+    "client.EntityRendererAstralMixin",
+    "client.EntityClientPlayerMPDropMixin",
+    "client.EntityRendererPostMixin",
+    "client.RenderGlobalSkyMixin",
+    "client.NetHandlerPlayClientEffectMixin",
+    "client.RendererLivingEntityMixin",
+    "client.RenderItemRelicMixin",
+    "client.GuiScreenRelicTooltipMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,6 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.InputConstants;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.description.DescriptionCategories;
@@ -23,23 +25,22 @@ import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.ChatFormatting;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.AbstractButton;
+import it.hurts.sskirillss.relics.client.compat.GuiEventListener;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Style;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.EntityPlayer;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 import java.util.ArrayList;
 
-@OnlyIn(Dist.CLIENT)
+@SideOnly(Side.CLIENT)
 public class AbilityDescriptionScreen extends DescriptionScreen implements ITabbedDescriptionScreen, IPagedDescriptionScreen {
     @Getter
     @Setter
@@ -63,7 +64,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
     @Getter
     private ResetAbilityActionWidget resetButton;
 
-    public AbilityDescriptionScreen(Player player, int container, int slot, Screen screen) {
+    public AbilityDescriptionScreen(EntityPlayer player, int container, int slot, net.minecraft.client.gui.GuiScreen screen) {
         super(player, container, slot, screen);
 
         if (stack.getItem() instanceof IRelicItem relic) {
@@ -91,7 +92,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
         if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
             return;
 
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         var ability = this.getSelectedAbility();
 
@@ -169,7 +170,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
             return;
 
         var ability = this.getSelectedAbility();
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         if (relic.getRelicData(player, this.stack).getAbilitiesData().getAbilityData(ability).isUpgradeEnabled())
             this.upgradeButton = this.addRenderableWidget(new UpgradeAbilityActionWidget(x + 289, y + 63, this));
@@ -184,7 +185,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
             return;
 
         var ability = this.getSelectedAbility();
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability);
         var template = abilityData.getTemplate();
 
@@ -198,7 +199,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
     public void renderBackground(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
         super.renderBackground(guiGraphics, pMouseX, pMouseY, pPartialTick);
 
-        var player = Minecraft.getInstance().player;
+        var player = Minecraft.getMinecraft().thePlayer;
 
         if (this.stack == null || !(this.stack.getItem() instanceof IRelicItem relic) || player == null)
             return;
@@ -217,32 +218,32 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
 
         poseStack.scale(0.75F, 0.75F, 1F);
 
-        var title = Component.translatableWithFallback("relics.description." + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + ".ability." + ability, ability);
+        var title = Component.translatableWithFallback("relics.description." + ItemUtils.getId(stack.getItem()).getResourcePath() + ".ability." + ability, ability);
 
         var modes = template.getModes();
 
         if (!modes.isEmpty())
-            title.append(Component.literal(" [").append(Component.translatable("relics.description." + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + ".ability." + ability + ".mode." + abilityData.getMode())).append(Component.literal("]")));
+            title.append(Component.literal(" [").append(Component.translatable("relics.description." + ItemUtils.getId(stack.getItem()).getResourcePath() + ".ability." + ability + ".mode." + abilityData.getMode())).append(Component.literal("]")));
 
         if (!abilityData.isUnlocked()) {
             title = ScreenUtils.stylizeWithReplacement(title, 1F, Style.EMPTY.withFont(ScreenUtils.ILLAGER_ALT_FONT).withColor(0x9E00B0), ability.length());
 
-            var random = player.getRandom();
+            var random = player.getRNG();
 
             var shakeX = MathUtils.randomFloat(random) * 0.5F;
             var shakeY = MathUtils.randomFloat(random) * 0.5F;
 
             poseStack.translate(shakeX, shakeY, 0F);
         } else
-            title.withStyle(ChatFormatting.BOLD);
+            title.withStyle(EnumChatFormatting.BOLD);
 
-        guiGraphics.drawString(minecraft.font, title.withStyle(ChatFormatting.BOLD), (int) ((x + AbilityToggleWidget.TITLE_X + (abilityData.isUnlocked() ? AbilityToggleWidget.TITLE_OFFSET : 0)) * 1.33F), (int) ((y + 62) * 1.33F), DescriptionUtils.TEXT_COLOR, false);
+        guiGraphics.drawString(Font.get(), title.withStyle(EnumChatFormatting.BOLD), (int) ((x + AbilityToggleWidget.TITLE_X + (abilityData.isUnlocked() ? AbilityToggleWidget.TITLE_OFFSET : 0)) * 1.33F), (int) ((y + 62) * 1.33F), DescriptionUtils.TEXT_COLOR, false);
 
         poseStack.popPose();
 
         poseStack.pushPose();
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/top_background_delimiter.png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/top_background_delimiter.png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .pos(x + 107, y + 70)
                 .end();
@@ -257,7 +258,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
         for (GuiEventListener listener : this.children()) {
             if (listener instanceof AbstractButton button && button.isHovered()
                     && button instanceof IHoverableWidget widget) {
-                guiGraphics.pose().translate(0, 0, 100);
+                guiGraphics.pose().translate(0, 0, 200); // above the logo and the plates (z 100), which drew over it
 
                 widget.onHovered(guiGraphics, pMouseX, pMouseY);
             }
@@ -266,7 +267,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
 
     @Override
     public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers) {
-        if (Minecraft.getInstance().options.keyInventory.isActiveAndMatches(InputConstants.getKey(pKeyCode, pScanCode))) {
+        if (Minecraft.getMinecraft().gameSettings.keyBindInventory.getKeyCode() == pScanCode) { // the LWJGL key (the GLFW one is pKeyCode)
             this.onClose();
 
             return true;
@@ -287,9 +288,9 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
 
     @Override
     public void onClose() {
-        screen.rebuildWidgets();
+        // displayGuiScreen sets the parent up again (initGui).
 
-        Minecraft.getInstance().setScreen(screen);
+        Minecraft.getMinecraft().displayGuiScreen(screen);
     }
 
     @Override

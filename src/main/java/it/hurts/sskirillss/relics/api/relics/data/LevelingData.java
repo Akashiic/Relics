@@ -7,8 +7,8 @@ import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.LevelingComponent;
 import it.hurts.sskirillss.relics.items.relics.base.data.leveling.LevelingTemplate;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.entity.player.EntityPlayer;
+import it.hurts.sskirillss.relics.utils.mc.EventUtils;
 
 import java.util.HashMap;
 
@@ -60,7 +60,7 @@ public class LevelingData {
 
         var event = new RelicLevelChangeEvent(this.getRelicData().getEntity(), this.getRelicData().getStack(), allowedDelta);
 
-        if (NeoForge.EVENT_BUS.post(event).isCanceled() || event.getDelta() == 0)
+        if (EventUtils.post(event).isCanceled() || event.getDelta() == 0)
             return false;
 
         var delta = event.getDelta();
@@ -84,7 +84,7 @@ public class LevelingData {
     }
 
     public boolean addExperience(String ability, String experienceSource, double amount) {
-        var event = NeoForge.EVENT_BUS.post(new RelicExperienceChangeEvent(this.getRelicData().getEntity(), this.getRelicData().getStack(), ability, experienceSource, amount));
+        var event = EventUtils.post(new RelicExperienceChangeEvent(this.getRelicData().getEntity(), this.getRelicData().getStack(), ability, experienceSource, amount));
 
         var delta = event.getDelta();
 
@@ -195,7 +195,7 @@ public class LevelingData {
     public boolean addPoints(int amount) {
         var event = new RelicLevelingPointsChangeEvent(this.getRelicData().getEntity(), this.getRelicData().getStack(), amount);
 
-        if (NeoForge.EVENT_BUS.post(event).isCanceled())
+        if (EventUtils.post(event).isCanceled())
             return false;
 
         var delta = event.getDelta();
@@ -319,17 +319,17 @@ public class LevelingData {
     }
 
     public boolean mayPlayerRankup() {
-        if (!(this.getRelicData().getEntity() instanceof Player player))
+        if (!(this.getRelicData().getEntity() instanceof EntityPlayer player))
             return false;
 
         return mayRankup() && EntityUtils.getPlayerTotalExperience(player) >= getRankupPlayerExperienceCost();
     }
 
     public boolean rankup() {
-        if (!(this.getRelicData().getEntity() instanceof Player player) || !mayPlayerRankup())
+        if (!(this.getRelicData().getEntity() instanceof EntityPlayer player) || !mayPlayerRankup())
             return false;
 
-        player.giveExperiencePoints(-getRankupPlayerExperienceCost());
+        EntityUtils.giveExperiencePoints(player, -getRankupPlayerExperienceCost());
 
         addRank(1);
 

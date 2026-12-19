@@ -1,46 +1,42 @@
 package it.hurts.sskirillss.relics.client.astral;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import it.hurts.sskirillss.relics.Relics;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.util.ResourceLocation;
 import org.joml.Vector3f;
 
+/**
+ * Camera-facing textured quads (stars, sparks); the modelview holds the view and the camera offset.
+ */
 public class AstralSprites {
-    public static final ResourceLocation SPARK = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/particle/spark.png");
+    public static final ResourceLocation SPARK = new ResourceLocation(Relics.MODID, "textures/particle/spark.png");
 
     public static final ResourceLocation[] STARS = {
-            ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/sky/star_0.png"),
-            ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/sky/star_1.png"),
-            ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/sky/star_2.png"),
-            ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/sky/star_3.png"),
-            ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/sky/star_4.png"),
-            ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/sky/star_5.png")
+            new ResourceLocation(Relics.MODID, "textures/sky/star_0.png"),
+            new ResourceLocation(Relics.MODID, "textures/sky/star_1.png"),
+            new ResourceLocation(Relics.MODID, "textures/sky/star_2.png"),
+            new ResourceLocation(Relics.MODID, "textures/sky/star_3.png"),
+            new ResourceLocation(Relics.MODID, "textures/sky/star_4.png"),
+            new ResourceLocation(Relics.MODID, "textures/sky/star_5.png")
     };
 
-    public static BufferBuilder begin(ResourceLocation texture) {
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, texture);
+    public static Tessellator begin(ResourceLocation texture) {
+        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 
-        return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        var tessellator = Tessellator.instance;
+
+        tessellator.startDrawingQuads();
+
+        return tessellator;
     }
 
-    public static void end(BufferBuilder builder) {
-        var mesh = builder.build();
-
-        if (mesh != null)
-            BufferUploader.drawWithShader(mesh);
+    public static void end(Tessellator tessellator) {
+        tessellator.draw();
     }
 
-    public static void quad(VertexConsumer builder, Matrix4f matrix, double x, double y, double z, Vector3f right, Vector3f up, float size, float roll, int rgb, int alpha) {
+    public static void quad(Tessellator builder, double x, double y, double z, Vector3f right, Vector3f up, float size, float roll, int rgb, int alpha) {
         var cos = Mth.cos(roll) * size;
         var sin = Mth.sin(roll) * size;
 
@@ -52,15 +48,12 @@ public class AstralSprites {
         var uy = -right.y * sin + up.y * cos;
         var uz = -right.z * sin + up.z * cos;
 
-        var red = rgb >> 16 & 255;
-        var green = rgb >> 8 & 255;
-        var blue = rgb & 255;
-        var a = Mth.clamp(alpha, 0, 255);
+        builder.setColorRGBA(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, Mth.clamp(alpha, 0, 255));
 
-        builder.addVertex(matrix, (float) x - rx - ux, (float) y - ry - uy, (float) z - rz - uz).setUv(0F, 1F).setColor(red, green, blue, a);
-        builder.addVertex(matrix, (float) x + rx - ux, (float) y + ry - uy, (float) z + rz - uz).setUv(1F, 1F).setColor(red, green, blue, a);
-        builder.addVertex(matrix, (float) x + rx + ux, (float) y + ry + uy, (float) z + rz + uz).setUv(1F, 0F).setColor(red, green, blue, a);
-        builder.addVertex(matrix, (float) x - rx + ux, (float) y - ry + uy, (float) z - rz + uz).setUv(0F, 0F).setColor(red, green, blue, a);
+        builder.addVertexWithUV(x - rx - ux, y - ry - uy, z - rz - uz, 0D, 1D);
+        builder.addVertexWithUV(x + rx - ux, y + ry - uy, z + rz - uz, 1D, 1D);
+        builder.addVertexWithUV(x + rx + ux, y + ry + uy, z + rz + uz, 1D, 0D);
+        builder.addVertexWithUV(x - rx + ux, y - ry + uy, z - rz + uz, 0D, 0D);
     }
 
     public static int mix(int from, int to, float amount) {

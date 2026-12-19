@@ -1,9 +1,9 @@
 package it.hurts.sskirillss.relics.utils;
 
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 import java.awt.*;
 
@@ -16,7 +16,7 @@ public class FlawlessUtils {
         return (c.getAlpha() << 24) | (res.getRed() << 16) | (res.getGreen() << 8) | res.getBlue();
     }
 
-    public static int getColor(LivingEntity entity, ItemStack stack, int color) {
+    public static int getColor(EntityLivingBase entity, ItemStack stack, int color) {
         return getColor(stack.getItem() instanceof IRelicItem relic && relic.getRelicData(entity, stack).isVisuallyFlawless(), color);
     }
 
@@ -47,15 +47,15 @@ public class FlawlessUtils {
         return new Color((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, color.getAlpha());
     }
 
-    public static Color getColor(LivingEntity entity, ItemStack stack, Color color) {
+    public static Color getColor(EntityLivingBase entity, ItemStack stack, Color color) {
         return getColor(stack.getItem() instanceof IRelicItem relic && relic.getRelicData(entity, stack).isVisuallyFlawless(), color);
     }
 
     public static ResourceLocation getTexture(boolean flawless, ResourceLocation location) {
-        return flawless ? ResourceLocation.parse(location.toString().replaceFirst("\\.png$", "_flawless.png")) : location;
+        return flawless ? new ResourceLocation(location.toString().replaceFirst("\\.png$", "_flawless.png")) : location;
     }
 
-    public static ResourceLocation getTexture(LivingEntity entity, ItemStack stack, ResourceLocation location) {
+    public static ResourceLocation getTexture(EntityLivingBase entity, ItemStack stack, ResourceLocation location) {
         return getTexture(stack.getItem() instanceof IRelicItem relic && relic.getRelicData(entity, stack).isVisuallyFlawless(), location);
     }
 }

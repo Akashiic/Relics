@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.api.relics.abilities;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.VisibilityState;
@@ -9,12 +10,11 @@ import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.util.TriPredicate;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.misc.predicate.Predicate3;
 
 import java.util.Map;
 
@@ -23,9 +23,9 @@ import java.util.Map;
 public class ExperienceSourceTemplate {
     private final String id;
 
-    private final Function4<LivingEntity, ItemStack, String, String, VisibilityState> visibilityState;
-    private final Function4<LivingEntity, ItemStack, String, String, MutableComponent> descriptionComponent;
-    private final Function4<LivingEntity, ItemStack, String, String, MutableComponent> conditionComponent;
+    private final Function4<EntityLivingBase, ItemStack, String, String, VisibilityState> visibilityState;
+    private final Function4<EntityLivingBase, ItemStack, String, String, MutableComponent> descriptionComponent;
+    private final Function4<EntityLivingBase, ItemStack, String, String, MutableComponent> conditionComponent;
 
     public static ExperienceSourceTemplateBuilder builder(String id) {
         return new ExperienceSourceTemplateBuilder(id);
@@ -39,9 +39,9 @@ public class ExperienceSourceTemplate {
     public static class ExperienceSourceTemplateBuilder {
         private String id;
 
-        private Function4<LivingEntity, ItemStack, String, String, VisibilityState> visibilityState = (entity, stack, ability, source) -> VisibilityState.VISIBLE;
-        private Function4<LivingEntity, ItemStack, String, String, MutableComponent> descriptionComponent = (entity, stack, ability, source) -> Component.translatable("relics.description." + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + ".ability." + ability + ".experience_source." + source);
-        private Function4<LivingEntity, ItemStack, String, String, MutableComponent> conditionComponent = (entity, stack, ability, source) -> Component.empty();
+        private Function4<EntityLivingBase, ItemStack, String, String, VisibilityState> visibilityState = (entity, stack, ability, source) -> VisibilityState.VISIBLE;
+        private Function4<EntityLivingBase, ItemStack, String, String, MutableComponent> descriptionComponent = (entity, stack, ability, source) -> Component.translatable("relics.description." + ItemUtils.getId(stack.getItem()).getResourcePath() + ".ability." + ability + ".experience_source." + source);
+        private Function4<EntityLivingBase, ItemStack, String, String, MutableComponent> conditionComponent = (entity, stack, ability, source) -> Component.empty();
 
         private ExperienceSourceTemplateBuilder(String id) {
             this.id = id;
@@ -61,7 +61,7 @@ public class ExperienceSourceTemplate {
             return this;
         }
 
-        public ExperienceSourceTemplateBuilder visibilityState(Function4<LivingEntity, ItemStack, String, String, VisibilityState> visibilityState) {
+        public ExperienceSourceTemplateBuilder visibilityState(Function4<EntityLivingBase, ItemStack, String, String, VisibilityState> visibilityState) {
             var prevState = this.visibilityState;
 
             this.visibilityState = (entity, stack, ability, source) -> {

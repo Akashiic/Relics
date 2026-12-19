@@ -1,50 +1,56 @@
 package it.hurts.sskirillss.relics.client.astral;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
-import com.mojang.math.Axis;
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.entity.Render;
+import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.util.glu.Project;
 
+import java.nio.FloatBuffer;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Draws the inside of the satchel in place of the world: the nebula, the stars, the breathing wire sphere and its
+ * nodes, the floating entries with their amounts, the flyers, the motes and a vignette.
+ *
+ * <p>1.7.10 adaptations: entries are drawn as dropped items by the vanilla item renderer (scaled to upstream's
+ * 1.1-block size); they are not tinted by the distance fog, since the item renderer sets its own colors.
+ */
 public class AstralSpaceRenderer {
-    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Minecraft MC = Minecraft.getMinecraft();
 
     private static final float ITEM_SIZE = 1.1F;
+    /** The size the 1.7.10 item renderer gives a dropped item (upstream divides by the ground model's scale). */
+    private static final float GROUND_SCALE = 0.5F;
+    private static final float NEAR = 0.05F;
+    private static final float FAR = 300F;
     private static final int BASE_RINGS = 9;
     private static final int BASE_MERIDIANS = 16;
     private static final int BASE_SEGMENTS = 72;
 
     private static final Map<UUID, ItemVisual> VISUALS = new HashMap<>();
+    private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
 
     private static float lastFrameTime;
+    private static EntityItem dummy;
 
     private static class ItemVisual {
         float hover;
@@ -55,8 +61,10 @@ public class AstralSpaceRenderer {
         }
     }
 
-    public static void render(Matrix4f baseView, Matrix4f projectionMatrix, float partialTick, boolean buffered) {
-        if (MC.player == null || MC.level == null)
+    public static void render(float partialTick, boolean buffered) {
+        var player = MC.thePlayer;
+
+        if (player == null || MC.theWorld == null)
             return;
 
         if (buffered)
@@ -69,92 +77,100 @@ public class AstralSpaceRenderer {
 
         var camera = AstralSpace.getCamera(partialTick);
         var entries = AstralSpace.getEntries();
-        var projection = new Matrix4f(projectionMatrix);
         var zoom = 1F - Mth.clamp(AstralSpace.getSpeed(partialTick) / 0.4F, 0F, 1F) * 0.13F;
+        // Upstream scales the projection's m00 and m11 by the zoom: the same as widening the field of view.
+        var fov = (float) Math.toDegrees(2D * Math.atan(Math.tan(Math.toRadians(MC.gameSettings.fovSetting) / 2D) / zoom));
+        var aspect = (float) MC.displayWidth / Math.max(1, MC.displayHeight);
+        var pitch = player.prevRotationPitch + (player.rotationPitch - player.prevRotationPitch) * partialTick;
+        var yaw = player.prevRotationYaw + (player.rotationYaw - player.prevRotationYaw) * partialTick;
 
-        projection.m00(projection.m00() * zoom);
-        projection.m11(projection.m11() * zoom);
+        var view = new Matrix4f().rotateX((float) Math.toRadians(pitch)).rotateY((float) Math.toRadians(yaw + 180F));
+        var projection = new Matrix4f().perspective((float) Math.toRadians(fov), aspect, NEAR, FAR);
 
-        var view = baseView;
+        GL11.glViewport(0, 0, MC.displayWidth, MC.displayHeight);
 
-        var oldProjection = RenderSystem.getProjectionMatrix();
-        var oldSorting = RenderSystem.getVertexSorting();
-        var modelView = RenderSystem.getModelViewStack();
+        GL11.glMatrixMode(GL11.GL_PROJECTION);
+        GL11.glPushMatrix();
+        GL11.glLoadIdentity();
+        Project.gluPerspective(fov, aspect, NEAR, FAR);
+        GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        GL11.glPushMatrix();
+        GL11.glLoadIdentity();
 
-        RenderSystem.setProjectionMatrix(projection, VertexSorting.DISTANCE_TO_ORIGIN);
+        MATRIX.clear();
+        view.get(MATRIX);
+        GL11.glMultMatrix(MATRIX);
 
-        modelView.pushMatrix();
-        modelView.identity();
+        GL11.glClearColor(0.015F, 0.008F, 0.05F, 1F);
+        GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
 
-        RenderSystem.applyModelViewMatrix();
+        GL11.glDisable(GL11.GL_FOG);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDepthMask(false);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glShadeModel(GL11.GL_SMOOTH);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
 
-        FogRenderer.setupNoFog();
-
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
-        RenderSystem.clearColor(0.015F, 0.008F, 0.05F, 1F);
-        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-        RenderSystem.disableDepthTest();
-        RenderSystem.depthMask(false);
-        RenderSystem.disableCull();
-        RenderSystem.disableBlend();
-
-        AstralStarField.renderDome(view, time, camera);
+        AstralStarField.renderDome(time, camera);
 
         var right = new Vector3f(view.m00(), view.m10(), view.m20());
         var up = new Vector3f(view.m01(), view.m11(), view.m21());
-        var pose = new PoseStack();
 
-        pose.mulPose(view);
-        pose.translate(-camera.x, -camera.y, -camera.z);
+        GL11.glPushMatrix();
+        GL11.glTranslated(-camera.x, -camera.y, -camera.z);
 
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-        AstralStarField.renderStars(pose, right, up, time);
+        AstralStarField.renderStars(right, up, time);
 
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.defaultBlendFunc();
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        GL11.glDepthMask(true);
 
-        var bufferSource = MC.renderBuffers().bufferSource();
         var breath = 1F + 0.015F * Mth.sin(time * 0.9F);
 
-        renderShell(pose, time, camera, breath);
+        renderShell(time, camera, breath);
 
         var aimed = AstralSpace.pick(entries, partialTick);
 
-        renderItems(pose, bufferSource, entries, partialTick, time, delta, aimed, camera, projection, view, buffered);
+        renderItems(entries, partialTick, time, delta, aimed, camera, projection, view, yaw, pitch);
 
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.depthMask(false);
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glDisable(GL11.GL_LIGHTING);
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glDepthMask(false);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
 
-        renderNodes(pose, right, up, time, camera, breath);
+        renderNodes(right, up, time, camera, breath);
 
-        AstralFX.render(pose, right, up, partialTick, time);
+        AstralFX.render(right, up, partialTick, time);
 
-        RenderSystem.depthMask(true);
-        RenderSystem.defaultBlendFunc();
+        GL11.glDepthMask(true);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-        RenderSystem.setProjectionMatrix(new Matrix4f(), VertexSorting.ORTHOGRAPHIC_Z);
+        GL11.glPopMatrix();
 
         renderOverlay();
 
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
+        GL11.glMatrixMode(GL11.GL_PROJECTION);
+        GL11.glPopMatrix();
+        GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        GL11.glPopMatrix();
 
-        if (buffered) {
-            RenderSystem.disableBlend();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        GL11.glEnable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
 
-            MC.getMainRenderTarget().bindWrite(true);
-        }
-
-        modelView.popMatrix();
-
-        RenderSystem.applyModelViewMatrix();
-        RenderSystem.setProjectionMatrix(oldProjection, oldSorting);
-        RenderSystem.defaultBlendFunc();
+        if (buffered)
+            AstralSceneBuffer.unbind();
     }
 
     private static double density() {
@@ -189,11 +205,14 @@ public class AstralSpaceRenderer {
         return Mth.clamp(1.2F - distance / (float) (AstralSpace.getRadius() * 1.3D), 0.18F, 1F);
     }
 
-    private static void renderShell(PoseStack pose, float time, Vec3 camera, float breath) {
+    private static void renderShell(float time, Vec3 camera, float breath) {
         var radius = (float) AstralSpace.getRadius() * breath;
         var rotation = time * 0.03F;
-        var matrix = pose.last().pose();
-        var builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        var builder = Tessellator.instance;
+
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+
+        builder.startDrawingQuads();
 
         for (var ring = 1; ring <= rings(); ring++) {
             var latitude = (float) Math.PI * ring / (rings() + 1) - (float) Math.PI / 2F;
@@ -205,7 +224,7 @@ public class AstralSpaceRenderer {
                 var a1 = rotation + (float) Math.PI * 2F * i / segments();
                 var a2 = rotation + (float) Math.PI * 2F * (i + 1) / segments();
 
-                segment(builder, matrix, Mth.cos(a1) * ringRadius, height, Mth.sin(a1) * ringRadius, Mth.cos(a2) * ringRadius, height, Mth.sin(a2) * ringRadius, base, time, camera, radius);
+                segment(builder, Mth.cos(a1) * ringRadius, height, Mth.sin(a1) * ringRadius, Mth.cos(a2) * ringRadius, height, Mth.sin(a2) * ringRadius, base, time, camera, radius);
             }
         }
 
@@ -216,21 +235,18 @@ public class AstralSpaceRenderer {
                 var l1 = (float) Math.PI * i / (segments() / 2F) - (float) Math.PI / 2F;
                 var l2 = (float) Math.PI * (i + 1) / (segments() / 2F) - (float) Math.PI / 2F;
 
-                segment(builder, matrix,
+                segment(builder,
                         Mth.cos(l1) * Mth.cos(longitude) * radius, Mth.sin(l1) * radius, Mth.cos(l1) * Mth.sin(longitude) * radius,
                         Mth.cos(l2) * Mth.cos(longitude) * radius, Mth.sin(l2) * radius, Mth.cos(l2) * Mth.sin(longitude) * radius, 62, time, camera, radius);
             }
         }
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        builder.draw();
 
-        var mesh = builder.build();
-
-        if (mesh != null)
-            BufferUploader.drawWithShader(mesh);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
     }
 
-    private static void segment(VertexConsumer builder, Matrix4f matrix, float x1, float y1, float z1, float x2, float y2, float z2, int base, float time, Vec3 camera, float radius) {
+    private static void segment(Tessellator builder, float x1, float y1, float z1, float x2, float y2, float z2, int base, float time, Vec3 camera, float radius) {
         var direction = new Vector3f(x2 - x1, y2 - y1, z2 - z1);
         var middle = new Vector3f((x1 + x2) * 0.5F - (float) camera.x, (y1 + y2) * 0.5F - (float) camera.y, (z1 + z2) * 0.5F - (float) camera.z);
         var side = direction.cross(middle, new Vector3f());
@@ -243,10 +259,12 @@ public class AstralSpaceRenderer {
         var first = shade(x1, y1, z1, base, time, camera, radius);
         var second = shade(x2, y2, z2, base, time, camera, radius);
 
-        builder.addVertex(matrix, x1 - side.x, y1 - side.y, z1 - side.z).setColor(first[0] >> 16 & 255, first[0] >> 8 & 255, first[0] & 255, first[1]);
-        builder.addVertex(matrix, x1 + side.x, y1 + side.y, z1 + side.z).setColor(first[0] >> 16 & 255, first[0] >> 8 & 255, first[0] & 255, first[1]);
-        builder.addVertex(matrix, x2 + side.x, y2 + side.y, z2 + side.z).setColor(second[0] >> 16 & 255, second[0] >> 8 & 255, second[0] & 255, second[1]);
-        builder.addVertex(matrix, x2 - side.x, y2 - side.y, z2 - side.z).setColor(second[0] >> 16 & 255, second[0] >> 8 & 255, second[0] & 255, second[1]);
+        builder.setColorRGBA(first[0] >> 16 & 255, first[0] >> 8 & 255, first[0] & 255, first[1]);
+        builder.addVertex(x1 - side.x, y1 - side.y, z1 - side.z);
+        builder.addVertex(x1 + side.x, y1 + side.y, z1 + side.z);
+        builder.setColorRGBA(second[0] >> 16 & 255, second[0] >> 8 & 255, second[0] & 255, second[1]);
+        builder.addVertex(x2 + side.x, y2 + side.y, z2 + side.z);
+        builder.addVertex(x2 - side.x, y2 - side.y, z2 - side.z);
     }
 
     private static int[] shade(float x, float y, float z, int base, float time, Vec3 camera, float radius) {
@@ -259,8 +277,7 @@ public class AstralSpaceRenderer {
         return new int[]{color, Mth.clamp((int) (base * near * pulse * 1.6F), 0, 255)};
     }
 
-    private static void renderNodes(PoseStack pose, Vector3f right, Vector3f up, float time, Vec3 camera, float breath) {
-        var matrix = pose.last().pose();
+    private static void renderNodes(Vector3f right, Vector3f up, float time, Vec3 camera, float breath) {
         var builder = AstralSprites.begin(AstralSprites.SPARK);
         var rotation = time * 0.03F;
         var radius = (float) AstralSpace.getRadius() * breath;
@@ -272,16 +289,44 @@ public class AstralSpaceRenderer {
                 var near = near(point.x, point.y, point.z, camera);
                 var alpha = Mth.clamp((int) (150F * near * 1.6F * (0.5F + 0.5F * pulse)), 0, 255);
 
-                AstralSprites.quad(builder, matrix, point.x, point.y, point.z, right, up, 0.22F + 0.2F * pulse, 0F, 0x7A68FF, alpha);
+                AstralSprites.quad(builder, point.x, point.y, point.z, right, up, 0.22F + 0.2F * pulse, 0F, 0x7A68FF, alpha);
             }
         }
 
         AstralSprites.end(builder);
     }
 
-    private static void renderItems(PoseStack pose, MultiBufferSource.BufferSource bufferSource, List<AstralSatchelItem.Entry> entries, float partialTick, float time, float delta, int aimed, Vec3 camera, Matrix4f projection, Matrix4f view, boolean buffered) {
-        var itemRenderer = MC.getItemRenderer();
-        var radius = (float) AstralSpace.getRadius();
+    private static EntityItem dummy(World world, ItemStack stack) {
+        if (dummy == null || dummy.worldObj != world)
+            dummy = new EntityItem(world, 0D, 0D, 0D, stack);
+
+        var copy = stack.copy();
+
+        copy.stackSize = 1;
+
+        dummy.setEntityItemStack(copy);
+        dummy.age = 0;
+        dummy.hoverStart = 0F;
+
+        return dummy;
+    }
+
+    /**
+     * One item, the way a dropped item is drawn, at the current transform, full bright.
+     */
+    private static void drawItem(ItemStack stack) {
+        var entity = dummy(MC.theWorld, stack);
+        Render render = RenderManager.instance.getEntityRenderObject(entity);
+
+        if (render == null)
+            return;
+
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
+
+        render.doRender(entity, 0D, 0D, 0D, 0F, 0F);
+    }
+
+    private static void renderItems(List<AstralSatchelItem.Entry> entries, float partialTick, float time, float delta, int aimed, Vec3 camera, Matrix4f projection, Matrix4f view, float yaw, float pitch) {
         var viewProjection = new Matrix4f(projection).mul(view);
         var cornerRight = new Vec3(view.m00(), view.m10(), view.m20()).scale(0.55D);
         var cornerUp = new Vec3(view.m01(), view.m11(), view.m21()).scale(0.55D);
@@ -294,7 +339,13 @@ public class AstralSpaceRenderer {
 
         VISUALS.keySet().retainAll(ids);
 
-        Lighting.setupFor3DItems();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_ALPHA_TEST);
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glEnable(org.lwjgl.opengl.GL12.GL_RESCALE_NORMAL);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
+
+        RenderHelper.enableStandardItemLighting();
 
         for (var i = 0; i < entries.size(); i++) {
             var entry = entries.get(i);
@@ -316,13 +367,7 @@ public class AstralSpaceRenderer {
             if (i == aimed)
                 labelPosition = position;
 
-            var fog = Mth.lerp(visual.hover, Mth.clamp(1.15F - distance / (radius * 1.6F), 0F, 1F), 1F);
-            var model = itemRenderer.getModel(entry.stack(), MC.level, null, 0);
-            var groundScale = Math.max(model.getTransforms().ground.scale.x(), 0.1F);
-            var scale = ITEM_SIZE / groundScale * (1F + 0.2F * visual.hover) * birth * AstralMotion.getPulse(id);
-
-            RenderSystem.setShaderColor(Mth.lerp(fog, 0.55F, 1F), Mth.lerp(fog, 0.5F, 1F), Mth.lerp(fog, 0.85F, 1F), 1F);
-
+            var scale = ITEM_SIZE / GROUND_SCALE * (1F + 0.2F * visual.hover) * birth * AstralMotion.getPulse(id);
             var sliding = AstralMotion.getSlideFraction(id, 0F) < 1D;
 
             for (var copy = AstralMotion.getCopies(entry.amount()) - 1; copy >= 0; copy--) {
@@ -331,76 +376,50 @@ public class AstralSpaceRenderer {
                 var spot = sliding && copy > 0 ? position.add(AstralMotion.getPosition(entry, partialTick, lag).subtract(AstralMotion.getPosition(entry, partialTick, 0F))) : position;
                 var copyScale = copy == 0 ? scale : scale * 0.9F;
 
-                pose.pushPose();
-                pose.translate(spot.x + shift.x, spot.y + shift.y, spot.z + shift.z);
-                pose.mulPose(Axis.YP.rotationDegrees(visual.spin + copy * 57F));
-                pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.8F + phase + copy) * 8F));
-                pose.scale(copyScale, copyScale, copyScale);
-                pose.translate(-model.getTransforms().ground.translation.x(), -model.getTransforms().ground.translation.y(), -model.getTransforms().ground.translation.z());
+                GL11.glPushMatrix();
+                GL11.glTranslated(spot.x + shift.x, spot.y + shift.y, spot.z + shift.z);
+                GL11.glRotatef(visual.spin + copy * 57F, 0F, 1F, 0F);
+                GL11.glRotatef(Mth.sin(time * 0.8F + phase + copy) * 8F, 0F, 0F, 1F);
+                GL11.glScalef(copyScale, copyScale, copyScale);
+                // The dropped-item renderer lifts the item by about its own height.
+                GL11.glTranslatef(0F, -0.25F, 0F);
 
-                itemRenderer.renderStatic(entry.stack(), ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, bufferSource, MC.level, 0);
+                drawItem(entry.stack());
 
-                pose.popPose();
+                GL11.glPopMatrix();
             }
 
-            if (entry.amount() > 1) {
-                var text = AstralTooltip.format(entry.amount());
-                var anchor = position.add(cornerRight).subtract(cornerUp);
-                var textScale = 0.035F * birth;
-
-                pose.pushPose();
-                pose.translate(anchor.x, anchor.y, anchor.z);
-                pose.mulPose(new Quaternionf().setFromNormalized(view).conjugate());
-                pose.scale(textScale, -textScale, textScale);
-
-                var textX = -MC.font.width(text);
-                var textY = -MC.font.lineHeight + 1;
-
-                MC.font.drawInBatch(text, textX + 1, textY + 1, 0xFF3F3F3F, false, pose.last().pose(), bufferSource, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
-
-                bufferSource.endBatch();
-
-                MC.font.drawInBatch(text, textX, textY, 0xFFFFFFFF, false, pose.last().pose(), bufferSource, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
-
-                pose.popPose();
-            }
-
-            bufferSource.endBatch();
+            if (entry.amount() > 1)
+                renderAmount(entry.amount(), position.add(cornerRight).subtract(cornerUp), birth, yaw, pitch);
 
             var center = project(position, camera, viewProjection);
             var corner = project(position.add(cornerRight).subtract(cornerUp), camera, viewProjection);
 
             if (i == aimed && center != null && corner != null)
                 labelRadius = Math.abs(corner[0] - center[0]);
-
-            if (buffered)
-                AstralSceneBuffer.bind();
         }
-
-        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
         for (var flyer : AstralMotion.getFlyers()) {
             var progress = AstralMotion.getFlyerProgress(flyer);
             var position = AstralMotion.getFlyerPosition(flyer, partialTick);
-            var model = itemRenderer.getModel(flyer.stack(), MC.level, null, 0);
-            var groundScale = Math.max(model.getTransforms().ground.scale.x(), 0.1F);
-            var scale = ITEM_SIZE / groundScale * Mth.lerp(progress, 1.2F, 0.2F);
+            var scale = ITEM_SIZE / GROUND_SCALE * Mth.lerp(progress, 1.2F, 0.2F);
 
-            pose.pushPose();
-            pose.translate(position.x, position.y, position.z);
-            pose.mulPose(Axis.YP.rotationDegrees(time * 420F));
-            pose.scale(scale, scale, scale);
-            pose.translate(-model.getTransforms().ground.translation.x(), -model.getTransforms().ground.translation.y(), -model.getTransforms().ground.translation.z());
+            GL11.glPushMatrix();
+            GL11.glTranslated(position.x, position.y, position.z);
+            GL11.glRotatef(time * 420F, 0F, 1F, 0F);
+            GL11.glScalef(scale, scale, scale);
+            GL11.glTranslatef(0F, -0.25F, 0F);
 
-            itemRenderer.renderStatic(flyer.stack(), ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, bufferSource, MC.level, 0);
+            drawItem(flyer.stack());
 
-            pose.popPose();
-
-            bufferSource.endBatch();
-
-            if (buffered)
-                AstralSceneBuffer.bind();
+            GL11.glPopMatrix();
         }
+
+        RenderHelper.disableStandardItemLighting();
+
+        GL11.glDisable(org.lwjgl.opengl.GL12.GL_RESCALE_NORMAL);
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
 
         if (aimed >= 0 && aimed < entries.size()) {
             var point = project(labelPosition, camera, viewProjection);
@@ -412,6 +431,41 @@ public class AstralSpaceRenderer {
         } else {
             AstralSpace.fadeLabel(delta * 7F);
         }
+    }
+
+    /**
+     * The amount at the entry's lower right corner, facing the camera and seen through everything.
+     */
+    private static void renderAmount(int amount, Vec3 anchor, float birth, float yaw, float pitch) {
+        var font = MC.fontRenderer;
+        var text = AstralTooltip.format(amount);
+        var textScale = 0.035F * birth;
+
+        GL11.glPushMatrix();
+        GL11.glTranslated(anchor.x, anchor.y, anchor.z);
+        // The inverse of the view rotation (upstream: the conjugate of the view quaternion).
+        GL11.glRotatef(-(yaw + 180F), 0F, 1F, 0F);
+        GL11.glRotatef(-pitch, 1F, 0F, 0F);
+        GL11.glScalef(textScale, -textScale, textScale);
+
+        RenderHelper.disableStandardItemLighting();
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+        var x = -font.getStringWidth(text);
+        var y = -font.FONT_HEIGHT + 1;
+
+        font.drawString(text, x + 1, y + 1, 0xFF3F3F3F);
+        font.drawString(text, x, y, 0xFFFFFFFF);
+
+        GL11.glEnable(GL11.GL_DEPTH_TEST);
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
+        RenderHelper.enableStandardItemLighting();
+
+        GL11.glPopMatrix();
     }
 
     private static Vec3 getClusterOffset(UUID id, int copy) {
@@ -429,35 +483,51 @@ public class AstralSpaceRenderer {
         if (point.w <= 0.01F)
             return null;
 
-        var window = MC.getWindow();
+        var resolution = new ScaledResolution(MC, MC.displayWidth, MC.displayHeight);
 
-        return new float[]{(point.x / point.w * 0.5F + 0.5F) * window.getGuiScaledWidth(), (1F - (point.y / point.w * 0.5F + 0.5F)) * window.getGuiScaledHeight()};
+        return new float[]{(point.x / point.w * 0.5F + 0.5F) * resolution.getScaledWidth(), (1F - (point.y / point.w * 0.5F + 0.5F)) * resolution.getScaledHeight()};
     }
 
     private static void renderOverlay() {
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        GL11.glMatrixMode(GL11.GL_PROJECTION);
+        GL11.glPushMatrix();
+        GL11.glLoadIdentity();
+        GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        GL11.glPushMatrix();
+        GL11.glLoadIdentity();
 
-        var vignette = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        GL11.glDisable(GL11.GL_DEPTH_TEST);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+        var vignette = Tessellator.instance;
         var steps = 40;
         var inner = 0.62F;
         var outer = 1.6F;
+
+        vignette.startDrawingQuads();
 
         for (var i = 0; i < steps; i++) {
             var a1 = (float) Math.PI * 2F * i / steps;
             var a2 = (float) Math.PI * 2F * (i + 1) / steps;
 
-            vignette.addVertex(Mth.cos(a1) * inner, Mth.sin(a1) * inner, -0.5F).setColor(6, 2, 22, 0);
-            vignette.addVertex(Mth.cos(a1) * outer, Mth.sin(a1) * outer, -0.5F).setColor(6, 2, 22, 185);
-            vignette.addVertex(Mth.cos(a2) * outer, Mth.sin(a2) * outer, -0.5F).setColor(6, 2, 22, 185);
-            vignette.addVertex(Mth.cos(a2) * inner, Mth.sin(a2) * inner, -0.5F).setColor(6, 2, 22, 0);
+            vignette.setColorRGBA(6, 2, 22, 0);
+            vignette.addVertex(Mth.cos(a1) * inner, Mth.sin(a1) * inner, -0.5F);
+            vignette.setColorRGBA(6, 2, 22, 185);
+            vignette.addVertex(Mth.cos(a1) * outer, Mth.sin(a1) * outer, -0.5F);
+            vignette.addVertex(Mth.cos(a2) * outer, Mth.sin(a2) * outer, -0.5F);
+            vignette.setColorRGBA(6, 2, 22, 0);
+            vignette.addVertex(Mth.cos(a2) * inner, Mth.sin(a2) * inner, -0.5F);
         }
 
-        var vignetteMesh = vignette.build();
+        vignette.draw();
 
-        if (vignetteMesh != null)
-            BufferUploader.drawWithShader(vignetteMesh);
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+
+        GL11.glMatrixMode(GL11.GL_PROJECTION);
+        GL11.glPopMatrix();
+        GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        GL11.glPopMatrix();
     }
 }

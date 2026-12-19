@@ -1,31 +1,41 @@
 package it.hurts.sskirillss.relics.entities;
 
-import it.hurts.sskirillss.relics.api.relic_containers.RelicContainer;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import it.hurts.sskirillss.relics.entities.compat.ModernEntity;
+import it.hurts.sskirillss.relics.entities.compat.MoverType;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import it.hurts.sskirillss.relics.init.RelicsEntities;
 import it.hurts.sskirillss.relics.init.RelicsRegistries;
-import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.fluids.FluidType;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-public class RelicExperienceOrbEntity extends Entity {
+/**
+ * An orb of relic experience: drifts to the nearest player with a relic that is not at its maximum level, merges with
+ * other orbs up to 10 points, and gives its experience to one such relic (a quarter more to another).
+ *
+ * <p>1.7.10 adaptation: the bounding box keeps one size; upstream grows it with the stage.
+ */
+public class RelicExperienceOrbEntity extends ModernEntity {
     private static final EntityDataAccessor<Integer> EXPERIENCE = SynchedEntityData.defineId(RelicExperienceOrbEntity.class, EntityDataSerializers.INT);
 
-    public RelicExperienceOrbEntity(EntityType<? extends RelicExperienceOrbEntity> type, Level level) {
-        super(type, level);
+    public RelicExperienceOrbEntity(World world) {
+        this(RelicsEntities.RELIC_EXPERIENCE_ORB.get(), world);
+    }
+
+    public RelicExperienceOrbEntity(EntityType<? extends RelicExperienceOrbEntity> type, World world) {
+        super(type, world);
     }
 
     public static int getMaxExperience() {
@@ -33,11 +43,11 @@ public class RelicExperienceOrbEntity extends Entity {
     }
 
     public int getExperience() {
-        return this.getEntityData().get(EXPERIENCE);
+        return this.entityData().get(EXPERIENCE);
     }
 
     public void setExperience(int experience) {
-        this.getEntityData().set(EXPERIENCE, experience);
+        this.entityData().set(EXPERIENCE, experience);
     }
 
     public int getStage() {
@@ -46,13 +56,19 @@ public class RelicExperienceOrbEntity extends Entity {
         return Mth.clamp(getExperience() <= 1 ? 1 : Math.min((getExperience() / (getMaxExperience() / Math.max(1, stages - 1))) + 1, stages), 1, stages);
     }
 
-    private List<ItemStack> getUpgradeableRelics(Player player) {
-        List<ItemStack> relics = new ArrayList<>();
+    private static List<ItemStack> gatherRelics(EntityPlayer player) {
+        var relics = new ArrayList<ItemStack>();
 
-        for (RelicContainer source : RelicsRegistries.RELIC_CONTAINER_REGISTRY.entrySet().stream().map(Map.Entry::getValue).toList())
-            relics.addAll(source.gatherRelics().apply(player).stream().filter(entry -> !((IRelicItem) entry.getItem()).getRelicData(player, entry).isMaxLevel()).toList());
+        for (var source : RelicsRegistries.RELIC_CONTAINER_REGISTRY)
+            for (var stack : source.gatherRelics().apply(player))
+                if (stack != null && stack.getItem() instanceof IRelicItem)
+                    relics.add(stack);
 
         return relics;
+    }
+
+    private static List<ItemStack> getUpgradeableRelics(EntityPlayer player) {
+        return gatherRelics(player).stream().filter(entry -> !((IRelicItem) entry.getItem()).getRelicData(player, entry).isMaxLevel()).toList();
     }
 
     @Override
@@ -62,13 +78,13 @@ public class RelicExperienceOrbEntity extends Entity {
         if (!this.isNoGravity())
             this.setDeltaMovement(this.getDeltaMovement().add(0.0D, -0.03D, 0.0D));
 
-        if (!this.level().noCollision(this.getBoundingBox()))
-            this.moveTowardsClosestSpace(this.getX(), (this.getBoundingBox().minY + this.getBoundingBox().maxY) / 2.0D, this.getZ());
+        // Pushed out of blocks it spawned in, as upstream's moveTowardsClosestSpace.
+        this.func_145771_j(this.posX, (this.boundingBox.minY + this.boundingBox.maxY) / 2.0D, this.posZ);
 
-        if (this.tickCount >= 15) {
+        if (this.ticksExisted >= 15 && !this.worldObj.isRemote) {
             if (this.getExperience() < getMaxExperience()) {
-                for (RelicExperienceOrbEntity orb : this.level().getEntitiesOfClass(RelicExperienceOrbEntity.class, this.getBoundingBox())) {
-                    if (orb.getUUID().equals(this.getUUID()) || orb.isRemoved() || orb.getExperience() >= getMaxExperience())
+                for (var orb : WorldUtils.getEntitiesOfClass(this.worldObj, RelicExperienceOrbEntity.class, this.boundingBox)) {
+                    if (orb == this || orb.isDead || orb.getExperience() >= getMaxExperience())
                         continue;
 
                     int diff = getMaxExperience() - this.getExperience();
@@ -76,7 +92,7 @@ public class RelicExperienceOrbEntity extends Entity {
                     if (orb.getExperience() < diff) {
                         this.setExperience(this.getExperience() + orb.getExperience());
 
-                        orb.discard();
+                        orb.setDead();
                     } else {
                         orb.setExperience(orb.getExperience() - diff);
 
@@ -87,81 +103,85 @@ public class RelicExperienceOrbEntity extends Entity {
 
             double maxDistance = 16;
 
-            Player player = this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), maxDistance, entity -> {
-                Player entry = (Player) entity;
+            EntityPlayer player = null;
+            var closest = maxDistance * maxDistance;
 
-                return !entry.isSpectator() && !getUpgradeableRelics(entry).isEmpty();
-            });
+            for (var entry : WorldUtils.getEntitiesOfClass(this.worldObj, EntityPlayer.class, this.boundingBox.expand(maxDistance, maxDistance, maxDistance))) {
+                var distance = this.getDistanceSqToEntity(entry);
+
+                if (distance < closest && !entry.isDead && !getUpgradeableRelics(entry).isEmpty()) {
+                    closest = distance;
+                    player = entry;
+                }
+            }
 
             if (player != null) {
-                this.setDeltaMovement(this.getDeltaMovement().add(player.position().add(0F, player.getBbHeight() / 2F, 0F).subtract(this.position()).normalize().scale((maxDistance - this.position().distanceTo(player.position())) / (maxDistance * 10))));
+                var target = Vec3.position(player).add(0F, player.height / 2F, 0F);
 
-                if (this.position().distanceTo(player.position()) <= player.getBbWidth() * 1.25F) {
-                    List<ItemStack> upgradeable = getUpgradeableRelics(player);
+                this.setDeltaMovement(this.getDeltaMovement().add(target.subtract(this.position()).normalize().scale((maxDistance - this.position().distanceTo(Vec3.position(player))) / (maxDistance * 10))));
 
-                    if (!upgradeable.isEmpty()) {
-                        ItemStack stack = upgradeable.get(random.nextInt(upgradeable.size()));
-                        IRelicItem relic = (IRelicItem) stack.getItem();
-
-                        var isMaxLevel = relic.getRelicData(player, stack).isMaxLevel();
-
-                        var toSpread = isMaxLevel ? 0 : this.getExperience() * 0.25D;
-
-                        if (!isMaxLevel)
-                            relic.getRelicData(player, stack).getLevelingData().addExperience(this.getExperience());
-
-                        if (toSpread > 0) {
-                            var relics = RelicsRegistries.RELIC_CONTAINER_REGISTRY.entrySet().stream()
-                                    .map(Map.Entry::getValue)
-                                    .flatMap(source -> source.gatherRelics().apply(player).stream())
-                                    .filter(entry -> entry.getItem() instanceof IRelicItem relicItem
-                                            && !relicItem.getRelicData(player, entry).isMaxLevel()
-                                            && !stack.equals(entry))
-                                    .toList();
-
-                            if (!relics.isEmpty()) {
-                                var relicStack = relics.get(player.level().getRandom().nextInt(relics.size()));
-
-                                if (relicStack.getItem() instanceof IRelicItem relicItem)
-                                    relicItem.getRelicData(player, relicStack).getLevelingData().addExperience(toSpread);
-                            }
-                        }
-
-                        this.discard();
-
-                        this.level().playSound(null, this.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.MASTER, 0.5F, 1.25F + this.level().getRandom().nextFloat() * 0.75F);
-                    }
-                }
+                if (this.position().distanceTo(Vec3.position(player)) <= player.width * 1.25F)
+                    this.giveTo(player);
             }
         }
 
         this.move(MoverType.SELF, this.getDeltaMovement());
 
-        float friction = 0.98F;
+        var friction = 0.98F;
 
         if (this.onGround()) {
-            BlockPos pos = getBlockPosBelowThatAffectsMyMovement();
+            var below = this.worldObj.getBlock(MathHelper.floor_double(this.posX), MathHelper.floor_double(this.boundingBox.minY - 0.001D), MathHelper.floor_double(this.posZ));
 
-            friction = this.level().getBlockState(pos).getFriction(this.level(), pos, this) * 0.98F;
+            friction = below.slipperiness * 0.98F;
         }
 
         this.setDeltaMovement(this.getDeltaMovement().multiply(friction, 0.98D, friction));
 
         if (this.onGround())
-            this.setDeltaMovement(this.getDeltaMovement().multiply(1.0D, -0.9D, 1.0D));
+            this.setDeltaMovement(this.getDeltaMovement().multiply(1D, -0.9D, 1D));
 
-        if (this.tickCount >= 1000)
-            this.discard();
+        if (this.ticksExisted >= 1000)
+            this.setDead();
+    }
+
+    private void giveTo(EntityPlayer player) {
+        var upgradeable = getUpgradeableRelics(player);
+
+        if (upgradeable.isEmpty())
+            return;
+
+        var stack = upgradeable.get(this.random.nextInt(upgradeable.size()));
+        var relic = (IRelicItem) stack.getItem();
+
+        relic.getRelicData(player, stack).getLevelingData().addExperience(this.getExperience());
+
+        var toSpread = this.getExperience() * 0.25D;
+
+        if (toSpread > 0) {
+            var others = gatherRelics(player).stream()
+                    .filter(entry -> entry != stack && !((IRelicItem) entry.getItem()).getRelicData(player, entry).isMaxLevel())
+                    .toList();
+
+            if (!others.isEmpty()) {
+                var other = others.get(this.random.nextInt(others.size()));
+
+                ((IRelicItem) other.getItem()).getRelicData(player, other).getLevelingData().addExperience(toSpread);
+            }
+        }
+
+        this.setDead();
+
+        this.worldObj.playSoundAtEntity(this, "random.orb", 0.5F, 1.25F + this.random.nextFloat() * 0.75F);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        setExperience(tag.getInt("experience"));
+    protected void readAdditionalSaveData(NBTTagCompound tag) {
+        this.setExperience(tag.getInteger("experience"));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("experience", getExperience());
+    protected void addAdditionalSaveData(NBTTagCompound tag) {
+        tag.setInteger("experience", this.getExperience());
     }
 
     @Override
@@ -170,54 +190,7 @@ public class RelicExperienceOrbEntity extends Entity {
     }
 
     @Override
-    public BlockPos getBlockPosBelowThatAffectsMyMovement() {
-        return this.getOnPos(0.999F);
-    }
-
-    @Override
-    protected MovementEmission getMovementEmission() {
-        return MovementEmission.NONE;
-    }
-
-    @Override
-    public boolean isAttackable() {
+    public boolean isPushedByFluid() {
         return false;
-    }
-
-    @Override
-    public SoundSource getSoundSource() {
-        return SoundSource.AMBIENT;
-    }
-
-    @Override
-    public boolean isPushedByFluid(FluidType type) {
-        return false;
-    }
-
-    @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> pKey) {
-        if (EXPERIENCE.equals(pKey))
-            this.refreshDimensions();
-
-        super.onSyncedDataUpdated(pKey);
-    }
-
-    @Override
-    public EntityDimensions getDimensions(Pose pPose) {
-        float scale = 0.15F + (getStage() * 0.05F);
-
-        return EntityDimensions.scalable(scale, scale);
-    }
-
-    @Override
-    public boolean shouldRenderAtSqrDistance(double pDistance) {
-        double d0 = this.getBoundingBox().inflate(0.2F).getSize();
-
-        if (Double.isNaN(d0))
-            d0 = 1D;
-
-        d0 *= 64D;
-
-        return pDistance < d0 * d0;
     }
 }

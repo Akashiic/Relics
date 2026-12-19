@@ -1,28 +1,28 @@
 package it.hurts.sskirillss.relics.client.renderer.entities;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import it.hurts.octostudios.octolib.util.OctoColor;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
+import it.hurts.sskirillss.relics.octolib.util.OctoColor;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.models.entities.ConstellationStarModel;
 import it.hurts.sskirillss.relics.entities.relic.midnight_mantle.FallingStarEntity;
 import it.hurts.sskirillss.relics.utils.FlawlessUtils;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import it.hurts.sskirillss.relics.client.compat.model.LightTexture;
+import it.hurts.sskirillss.relics.client.compat.model.MultiBufferSource;
+import it.hurts.sskirillss.relics.client.compat.model.RenderType;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRenderer;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRendererProvider;
+import it.hurts.sskirillss.relics.client.compat.model.OverlayTexture;
+import net.minecraft.util.ResourceLocation;
+import java.util.Random;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 import java.awt.*;
 
-@OnlyIn(Dist.CLIENT)
+@SideOnly(Side.CLIENT)
 public class FallingStarRenderer extends EntityRenderer<FallingStarEntity> {
-    public FallingStarRenderer(Context renderManager) {
+    public FallingStarRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager);
     }
 
@@ -35,9 +35,9 @@ public class FallingStarRenderer extends EntityRenderer<FallingStarEntity> {
 
         new ConstellationStarModel<>().renderToBuffer(poseStack, buffers.getBuffer(RenderType.entityCutout(this.getTextureLocation(entity))), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
 
-        var random = RandomSource.create(432L);
+        var random = new java.util.Random(432L);
         var vertexConsumer = buffers.getBuffer(RenderType.dragonRays());
-        var time = entity.tickCount + partialTicks;
+        var time = entity.ticksExisted + partialTicks;
 
         poseStack.pushPose();
         poseStack.translate(0.0F, 1.1F, 0.0F);
@@ -77,6 +77,6 @@ public class FallingStarRenderer extends EntityRenderer<FallingStarEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(FallingStarEntity entity) {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/entities/constellation_star" + (entity.isFlawless() ? "_flawless" : "") + ".png");
+        return new ResourceLocation(Relics.MODID, "textures/entities/constellation_star" + (entity.isFlawless() ? "_flawless" : "") + ".png");
     }
 }

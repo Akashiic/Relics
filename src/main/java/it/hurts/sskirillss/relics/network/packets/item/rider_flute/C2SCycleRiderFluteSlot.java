@@ -5,11 +5,11 @@ import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.items.relics.RiderFluteItem;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 import java.util.Arrays;
 
@@ -18,7 +18,7 @@ import java.util.Arrays;
 public class C2SCycleRiderFluteSlot implements CustomPacketPayload {
     private final int delta;
 
-    public static final Type<C2SCycleRiderFluteSlot> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "rider_flute/cycle_slot"));
+    public static final Type<C2SCycleRiderFluteSlot> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "rider_flute/cycle_slot"));
 
     public static final StreamCodec<ByteBuf, C2SCycleRiderFluteSlot> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, C2SCycleRiderFluteSlot::getDelta,
@@ -34,8 +34,8 @@ public class C2SCycleRiderFluteSlot implements CustomPacketPayload {
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
-            for (var stack : Arrays.asList(player.getMainHandItem(), player.getOffhandItem())) {
-                if (!(stack.getItem() instanceof RiderFluteItem item))
+            for (var stack : java.util.Collections.singletonList(player.getHeldItem())) {
+                if (!(stack != null && stack.getItem() instanceof RiderFluteItem item))
                     continue;
 
                 if (!item.cycleSelectedHorseSlot(stack, this.getDelta()))

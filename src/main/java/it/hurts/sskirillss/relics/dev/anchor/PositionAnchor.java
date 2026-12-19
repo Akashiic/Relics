@@ -2,8 +2,8 @@ package it.hurts.sskirillss.relics.dev.anchor;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 
 @Data
 @AllArgsConstructor
@@ -16,7 +16,7 @@ public class PositionAnchor extends Anchor {
     }
 
     @Override
-    public Vec3 getPosition(Level level) {
+    public Vec3 getPosition(World level) {
         return this.getPosition();
     }
 }

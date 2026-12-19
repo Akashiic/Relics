@@ -3,9 +3,8 @@ package it.hurts.sskirillss.relics.init;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.scaling_models.ScalingModel;
 import it.hurts.sskirillss.relics.scaling_models.*;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
+import it.hurts.sskirillss.relics.utils.registry.DeferredRegister;
 import java.util.function.Supplier;
 
 public class RelicsScalingModels {
@@ -67,7 +66,7 @@ public class RelicsScalingModels {
      */
     public static final Supplier<ScalingModel> RADICAL = UPGRADE_OPERATIONS.register("radical", RadicalScalingModel::new);
 
-    public static void register(IEventBus bus) {
-        UPGRADE_OPERATIONS.register(bus);
+    public static void register() {
+        UPGRADE_OPERATIONS.register();
     }
 }

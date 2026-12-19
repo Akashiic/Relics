@@ -2,14 +2,11 @@ package it.hurts.sskirillss.relics.dev.shake;
 
 import it.hurts.sskirillss.relics.dev.shake.misc.ShakePacket;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.EntityPlayer;
 
+import net.minecraft.world.World;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -17,8 +14,8 @@ import java.util.UUID;
 public class ShakeManager {
     public static final Map<UUID, Shake> SHAKES = new HashMap<>();
 
-    public static void add(Level level, Shake shake) {
-        if (level.isClientSide()) {
+    public static void add(World level, Shake shake) {
+        if (level.isRemote) {
             SHAKES.put(shake.getUuid(), shake);
 
             return;
@@ -26,16 +23,17 @@ public class ShakeManager {
 
         var vec = shake.getAnchor().getPosition(level);
 
-        NetworkHandler.sendToClientsTrackingChunk(new ShakePacket(shake), (ServerLevel) level, new ChunkPos(new BlockPos((int) vec.x(), (int) vec.y(), (int) vec.z())));
+        // Everyone who can see the spot (vanilla sends to the players tracking its chunk).
+        NetworkHandler.sendToAllAround(new ShakePacket(shake), level.provider.dimensionId, vec.x(), vec.y(), vec.z(), 160D);
     }
 
-    public static void addForPlayer(Player player, Shake shake) {
-        if (player.level().isClientSide()) {
+    public static void addForPlayer(EntityPlayer player, Shake shake) {
+        if (player.worldObj.isRemote) {
             SHAKES.put(shake.getUuid(), shake);
 
             return;
         }
 
-        NetworkHandler.sendToClient(new ShakePacket(shake), (ServerPlayer) player);
+        NetworkHandler.sendToClient(new ShakePacket(shake), (EntityPlayerMP) player);
     }
 }

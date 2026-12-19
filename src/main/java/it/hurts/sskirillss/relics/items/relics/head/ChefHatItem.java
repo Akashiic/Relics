@@ -20,17 +20,20 @@ import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTempla
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.RelicStacks;
 import it.hurts.sskirillss.relics.utils.MathUtils;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantments;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 
 public class ChefHatItem extends WearableRelicItem {
+    @Override
+    public String getCurioSlot() {
+        return "head";
+    }
+
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
         return RelicTemplate.builder()
@@ -91,7 +94,7 @@ public class ChefHatItem extends WearableRelicItem {
                 .build();
     }
 
-    public static double getMeatballConsumptionSpeedMultiplier(LivingEntity entity) {
+    public static double getMeatballConsumptionSpeedMultiplier(EntityLivingBase entity) {
         if (entity == null)
             return 1D;
 
@@ -100,7 +103,7 @@ public class ChefHatItem extends WearableRelicItem {
         return count <= 0 ? 1D : 3D * count;
     }
 
-    public static void onMeatballConsumed(LivingEntity entity, boolean cooked) {
+    public static void onMeatballConsumed(EntityLivingBase entity, boolean cooked) {
         if (entity == null)
             return;
 
@@ -147,22 +150,21 @@ public class ChefHatItem extends WearableRelicItem {
     public static class CommonEvents {
         @SubscribeEvent
         public static void onLivingDeath(LivingDeathEvent event) {
-            var target = event.getEntity();
+            var target = event.entityLiving;
 
-            var source = event.getSource().getEntity() instanceof Player player ? player : null;
+            var source = event.source.getEntity() instanceof EntityPlayer player ? player : null;
 
-            if (source == null && target.getKillCredit() instanceof Player player)
+            if (source == null && target.func_94060_bK() instanceof EntityPlayer player)
                 source = player;
 
-            if (source == null || source.level().isClientSide())
+            if (source == null || source.worldObj.isRemote)
                 return;
 
-            var random = source.getRandom();
-            var fireAspectHolder = source.level().holderLookup(Registries.ENCHANTMENT).getOrThrow(Enchantments.FIRE_ASPECT);
-            var cookedByFireAspect = event.getSource().is(DamageTypeTags.IS_PLAYER_ATTACK)
-                    && source.getMainHandItem().getEnchantmentLevel(fireAspectHolder) > 0;
-            var cookedByFire = target.getRemainingFireTicks() > 0
-                    || event.getSource().is(DamageTypeTags.IS_FIRE)
+            var random = source.getRNG();
+            var cookedByFireAspect = "player".equals(event.source.getDamageType())
+                    && EnchantmentHelper.getFireAspectModifier(source) > 0;
+            var cookedByFire = target.isBurning()
+                    || event.source.isFireDamage()
                     || cookedByFireAspect;
 
             for (var entry : RelicStackingUtils.stacks(source, RelicsItems.CHEF_HAT.get(), "satiety")) {
@@ -179,7 +181,7 @@ public class ChefHatItem extends WearableRelicItem {
                         ? RelicsItems.COOKED_MEATBALL.get()
                         : RelicsItems.RAW_MEATBALL.get();
 
-                target.spawnAtLocation(new ItemStack(item, 1));
+                target.entityDropItem(new ItemStack(item, 1), 0F);
 
                 entry.addExperience("drop", 1);
                 entry.addMetric("meatballs_dropped", 1);

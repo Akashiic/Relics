@@ -1,12 +1,14 @@
 package it.hurts.sskirillss.relics.client.screen.description.synergy.widgets;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import it.hurts.octostudios.octolib.client.animation.Tween;
-import it.hurts.octostudios.octolib.client.animation.easing.EaseType;
-import it.hurts.octostudios.octolib.client.animation.easing.TransitionType;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
+import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.description.DescriptionSubcategories;
@@ -23,18 +25,16 @@ import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Style;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,9 +65,9 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 
     @Override
     public void onPress() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
-        var random = player.getRandom();
+        var random = player.getRNG();
 
         if (!(stack.getItem() instanceof IRelicItem relic))
             return;
@@ -75,7 +75,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
         var synergyData = relic.getRelicData(player, stack).getAbilitiesData().getSynergyData(synergy);
         var isUnlocked = synergyData.isUnlocked();
 
-        SoundManager soundManager = minecraft.getSoundManager();
+        SoundManager soundManager = SoundManager.get();
 
         if (isUnlocked) {
             if (!screen.getSelectedSynergy().equals(synergy)) {
@@ -90,7 +90,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 
                 screen.rebuildWidgets();
 
-                for (var entry : screen.renderables) {
+                for (var entry : screen.getRenderables()) {
                     if (!(entry instanceof SynergyCardWidget card) || !card.synergy.equals(synergy))
                         continue;
                 }
@@ -98,7 +98,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
         } else {
             clickAnimation.play(1.035F, 0.025F, 10, 0.25D);
 
-            soundManager.play(SimpleSoundInstance.forUI(SoundEvents.CHAIN_BREAK, 1F));
+            soundManager.play(SimpleSoundInstance.forUI("random.break", 1F));
         }
     }
 
@@ -109,7 +109,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
 
         if (player == null || !(this.screen.stack.getItem() instanceof IRelicItem relic))
             return;
@@ -135,7 +135,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 
         poseStack.mulPose(Axis.ZP.rotation(clickAnimation.getRotation()));
 
-        var color = (float) (1.05F + (Math.sin((player.tickCount + (synergy.length() * 10)) * 0.2F) * 0.1F));
+        var color = (float) (1.05F + (Math.sin((player.ticksExisted + (synergy.length() * 10)) * 0.2F) * 0.1F));
 
         GUIRenderer.begin(DescriptionTextures.getSynergyCardTexture(stack, synergy), poseStack)
                 .color(color, color, color, 1F)
@@ -156,10 +156,10 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
                     .end();
 
         if (!canUse) {
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/synergy/small_card_frame_progress_slug_inactive.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/synergy/small_card_frame_progress_slug_inactive.png"), poseStack)
                     .end();
 
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/synergy/chains_inactive.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/synergy/chains_inactive.png"), poseStack)
                     .pos(0, 0.5F)
                     .end();
 
@@ -173,9 +173,9 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 
             poseStack.scale(textScale, textScale, textScale);
 
-            var requiredConditionsComponent = Component.literal(String.valueOf(relic.getRelicData(player, stack).getAbilitiesData().getSynergyData(synergy).getTemplate().getRelicConditions().size())).withStyle(ChatFormatting.BOLD);
+            var requiredConditionsComponent = Component.literal(String.valueOf(relic.getRelicData(player, stack).getAbilitiesData().getSynergyData(synergy).getTemplate().getRelicConditions().size())).withStyle(EnumChatFormatting.BOLD);
 
-            guiGraphics.drawString(minecraft.font, requiredConditionsComponent, (-(width / 2) + 19) * 2 - minecraft.font.width(requiredConditionsComponent) / 2, (-(height / 2) + 24) * 2, 0xB7AED9, true);
+            guiGraphics.drawString(Font.get(), requiredConditionsComponent, (-(width / 2) + 19) * 2 - Font.get().width(requiredConditionsComponent) / 2, (-(height / 2) + 24) * 2, 0xB7AED9, true);
 
             poseStack.popPose();
         }
@@ -186,13 +186,13 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
             drawProgressBar(guiGraphics, (-this.width / 2F) + 2, (-this.height / 2F) + 3F, (float) progress);
 
         if (canBeUpgraded) {
-            var title = Component.literal(canUse ? ((int) (progress * 100)) + "%" : "?").withStyle(ChatFormatting.BOLD);
+            var title = Component.literal(canUse ? ((int) (progress * 100)) + "%" : "?").withStyle(EnumChatFormatting.BOLD);
 
             var textScale = 0.5F;
 
             poseStack.scale(textScale, textScale, textScale);
 
-            guiGraphics.drawString(minecraft.font, title, -((width + 1) / 2) - (minecraft.font.width(title) / 2) + 35, (-(height / 2) - 20), canUse ? 0xFFE278 : 0xB7AED9, true);
+            guiGraphics.drawString(Font.get(), title, -((width + 1) / 2) - (Font.get().width(title) / 2) + 35, (-(height / 2) - 20), canUse ? 0xFFE278 : 0xB7AED9, true);
         }
 
         RenderSystem.disableBlend();
@@ -240,7 +240,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
             return;
 
         var renderer = GUIRenderer
-                .begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/synergy/small_card_filler.png"), gui.pose())
+                .begin(new ResourceLocation(Relics.MODID, "textures/gui/description/synergy/small_card_filler.png"), gui.pose())
                 .texSize(atlasWidth, atlasHeight)
                 .anchor(SpriteAnchor.TOP_LEFT);
 
@@ -369,7 +369,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 
     @Override
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.stack;
 
         if (!(stack.getItem() instanceof IRelicItem relic))
@@ -383,12 +383,12 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 
         PoseStack poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
-        var title = Component.translatableWithFallback("relics.description." + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + ".synergy." + synergy, synergy);
+        var title = Component.translatableWithFallback("relics.description." + ItemUtils.getId(stack.getItem()).getResourcePath() + ".synergy." + synergy, synergy);
 
         int maxWidth = 110;
-        int renderWidth = Math.min((minecraft.font.width(title.withStyle(ChatFormatting.BOLD)) / 2) + 4, maxWidth);
+        int renderWidth = Math.min((Font.get().width(title.withStyle(EnumChatFormatting.BOLD)) / 2) + 4, maxWidth);
 
         List<MutableComponent> entries = new ArrayList<>();
 
@@ -401,12 +401,12 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 //        if (level < requiredLevel) {
 //            entries.add(Component.literal(" "));
 //
-//            entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.low_level", Component.literal(String.valueOf(requiredLevel)).withStyle(ChatFormatting.BOLD))));
+//            entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.low_level", Component.literal(String.valueOf(requiredLevel)).withStyle(EnumChatFormatting.BOLD))));
 //        } else {
 //            if (!synergyData.getLockData()) {
 //                entries.add(Component.literal(" "));
 //
-//                entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.ready_to_unlock", Component.literal(String.valueOf(synergyData.getLockData().getMaxUnlocks() - synergyData.getLockData().getUnlocks())).withStyle(ChatFormatting.BOLD))));
+//                entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.ready_to_unlock", Component.literal(String.valueOf(synergyData.getLockData().getMaxUnlocks() - synergyData.getLockData().getUnlocks())).withStyle(EnumChatFormatting.BOLD))));
 //            } else {
 //                if (!synergyData.getResearchData().isResearched()) {
 //                    entries.add(Component.literal(" "));
@@ -421,12 +421,12 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
 //        }
 
         for (MutableComponent entry : entries) {
-            int entryWidth = (minecraft.font.width(entry)) / 2;
+            int entryWidth = (Font.get().width(entry)) / 2;
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 4, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         int height = tooltip.size() * 5;
@@ -446,7 +446,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
         if (!synergyData.isUnlocked()) {
             title = ScreenUtils.stylizeWithReplacement(title, 1F, Style.EMPTY.withFont(ScreenUtils.ILLAGER_ALT_FONT).withColor(0x9E00B0), synergy.length());
 
-            var random = player.getRandom();
+            var random = player.getRNG();
 
             var shakeX = MathUtils.randomFloat(random) * 0.5F;
             var shakeY = MathUtils.randomFloat(random) * 0.5F;
@@ -454,18 +454,18 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
             poseStack.translate(shakeX, shakeY, 0F);
 
         } else
-            title.withStyle(ChatFormatting.BOLD);
+            title.withStyle(EnumChatFormatting.BOLD);
 
-        guiGraphics.drawString(minecraft.font, title, -(minecraft.font.width(title) / 2), ((y + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        guiGraphics.drawString(Font.get(), title, -(Font.get().width(title) / 2), ((y + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
         poseStack.popPose();
 
-        for (FormattedCharSequence entry : tooltip) {
+        for (Component entry : tooltip) {
             poseStack.pushPose();
 
             poseStack.scale(0.5F, 0.5F, 0.5F);
 
-            guiGraphics.drawString(minecraft.font, entry, -(minecraft.font.width(entry) / 2), ((y + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+            guiGraphics.drawString(Font.get(), entry, -(Font.get().width(entry) / 2), ((y + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
 
@@ -476,7 +476,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
     @Override
     public void playDownSound(SoundManager handler) {
         if (!isLocked() && screen.getStack().getItem() instanceof IRelicItem relic
-                && relic.getRelicData(minecraft.player, screen.stack).getAbilitiesData().getSynergyData(synergy).isUnlocked())
+                && relic.getRelicData(minecraft.thePlayer, screen.stack).getAbilitiesData().getSynergyData(synergy).isUnlocked())
             super.playDownSound(handler);
     }
 }

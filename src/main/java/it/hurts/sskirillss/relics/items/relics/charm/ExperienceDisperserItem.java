@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.items.relics.charm;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.events.relic.leveling.RelicExperienceChangeEvent;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
@@ -20,12 +22,12 @@ import it.hurts.sskirillss.relics.items.relics.base.data.loot.misc.LootEntries;
 import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTemplate;
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
-import top.theillusivec4.curios.api.CuriosApi;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import net.minecraftforge.event.entity.player.PlayerPickupXpEvent;
+import it.hurts.sskirillss.relics.utils.curios.CuriosApi;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -89,7 +91,7 @@ public class ExperienceDisperserItem extends WearableRelicItem {
                 .build();
     }
 
-    @EventBusSubscriber(modid = Relics.MODID)
+    @EventBusSubscriber
     public static class CommonEvents {
         @SubscribeEvent
         public static void onRelicExperienceChange(RelicExperienceChangeEvent event) {
@@ -99,7 +101,7 @@ public class ExperienceDisperserItem extends WearableRelicItem {
             if ("dispersion".equals(event.getAbility()) && "trigger".equals(event.getExperienceSource()))
                 return;
 
-            if (!(event.getBearer() instanceof Player player) || player.level().isClientSide())
+            if (!(event.getBearer() instanceof EntityPlayer player) || player.worldObj.isRemote)
                 return;
 
             var relics = getEquippedRelics(player);
@@ -129,10 +131,10 @@ public class ExperienceDisperserItem extends WearableRelicItem {
                 var sourceExcluded = false;
 
                 for (var relicStack : relics) {
-                    if (relicStack.getItem() instanceof ExperienceDisperserItem)
+                    if (relicStack != null && relicStack.getItem() instanceof ExperienceDisperserItem)
                         continue;
 
-                    if (!sourceExcluded && (relicStack == event.getStack() || ItemStack.isSameItemSameComponents(relicStack, event.getStack()))) {
+                    if (!sourceExcluded && (relicStack == event.getStack() || ItemStack.areItemStacksEqual(relicStack, event.getStack()))) {
                         sourceExcluded = true;
                         continue;
                     }
@@ -150,10 +152,10 @@ public class ExperienceDisperserItem extends WearableRelicItem {
                 for (var relicStack : targets) {
                     var transfer = event.getDelta() * ratio;
 
-                    if (entry.rank("same_item") && relicStack.getItem() == event.getStack().getItem())
+                    if (entry.rank("same_item") && ItemUtils.item(relicStack) == event.getStack().getItem())
                         transfer *= 1D + sameItemBonus;
 
-                    if (transfer <= 0D || !(relicStack.getItem() instanceof IRelicItem relic))
+                    if (transfer <= 0D || !(relicStack != null && relicStack.getItem() instanceof IRelicItem relic))
                         continue;
 
                     relic.getRelicData(player, relicStack).getLevelingData().addExperience("dispersion", "trigger", transfer);
@@ -181,14 +183,14 @@ public class ExperienceDisperserItem extends WearableRelicItem {
         }
 
         @SubscribeEvent
-        public static void onPlayerXpPickup(PlayerXpEvent.PickupXp event) {
-            var player = event.getEntity();
-            var orb = event.getOrb();
+        public static void onPlayerXpPickup(PlayerPickupXpEvent event) {
+            var player = event.entityPlayer;
+            var orb = event.orb;
 
-            if (orb.getValue() <= 0)
+            if (orb.xpValue <= 0)
                 return;
 
-            if (player.level().isClientSide())
+            if (player.worldObj.isRemote)
                 return;
 
             var relics = getEquippedRelics(player);
@@ -202,7 +204,7 @@ public class ExperienceDisperserItem extends WearableRelicItem {
                 var targets = new ArrayList<ItemStack>();
 
                 for (var relicStack : relics) {
-                    if (relicStack.getItem() instanceof ExperienceDisperserItem)
+                    if (relicStack != null && relicStack.getItem() instanceof ExperienceDisperserItem)
                         continue;
 
                     if (canReceiveExperience(player, relicStack))
@@ -212,7 +214,7 @@ public class ExperienceDisperserItem extends WearableRelicItem {
                 if (targets.isEmpty())
                     continue;
 
-                var distributed = Math.min(orb.getValue(), (int) Math.floor(orb.getValue() * ratio));
+                var distributed = Math.min(orb.xpValue, (int) Math.floor(orb.xpValue * ratio));
 
                 if (distributed <= 0)
                     continue;
@@ -225,7 +227,7 @@ public class ExperienceDisperserItem extends WearableRelicItem {
                 var triggered = false;
 
                 for (var relicStack : targets) {
-                    if (!(relicStack.getItem() instanceof IRelicItem relic))
+                    if (!(relicStack != null && relicStack.getItem() instanceof IRelicItem relic))
                         continue;
 
                     relic.getRelicData(player, relicStack).getLevelingData().addExperience("dispersion", "trigger", split);
@@ -234,7 +236,7 @@ public class ExperienceDisperserItem extends WearableRelicItem {
                 }
 
                 if (triggered) {
-                    orb.value -= distributed;
+                    orb.xpValue -= distributed;
 
                     var stats = ability.getStatisticData();
                     var convertedMetric = stats.getMetricData("converted_player_experience");
@@ -257,8 +259,8 @@ public class ExperienceDisperserItem extends WearableRelicItem {
             return Math.max(0D, Math.floor(fraction + delta + epsilon));
         }
 
-        private static boolean canReceiveExperience(Player player, ItemStack stack) {
-            if (!(stack.getItem() instanceof IRelicItem relic))
+        private static boolean canReceiveExperience(EntityPlayer player, ItemStack stack) {
+            if (!(stack != null && stack.getItem() instanceof IRelicItem relic))
                 return false;
 
             var data = relic.getRelicData(player, stack);
@@ -266,11 +268,11 @@ public class ExperienceDisperserItem extends WearableRelicItem {
             return !data.isMaxLevel();
         }
 
-        private static List<ItemStack> getEquippedRelics(Player player) {
+        private static List<ItemStack> getEquippedRelics(EntityPlayer player) {
             var relics = new ArrayList<ItemStack>();
 
-            for (var handStack : player.getHandSlots()) {
-                if (handStack.getItem() instanceof IRelicItem)
+            for (var handStack : EntityUtils.getHandSlots(player)) {
+                if (handStack != null && handStack.getItem() instanceof IRelicItem)
                     relics.add(handStack);
             }
 
@@ -278,7 +280,7 @@ public class ExperienceDisperserItem extends WearableRelicItem {
                 for (int i = 0; i < handler.getEquippedCurios().getSlots(); i++) {
                     var stack = handler.getEquippedCurios().getStackInSlot(i);
 
-                    if (stack.getItem() instanceof IRelicItem)
+                    if (stack != null && stack.getItem() instanceof IRelicItem)
                         relics.add(stack);
                 }
             });

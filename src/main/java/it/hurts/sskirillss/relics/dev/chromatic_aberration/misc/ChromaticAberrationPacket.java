@@ -5,20 +5,20 @@ import it.hurts.sskirillss.relics.dev.chromatic_aberration.ChromaticAberration;
 import it.hurts.sskirillss.relics.dev.chromatic_aberration.ChromaticAberrationManager;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import io.netty.buffer.ByteBuf;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 @Data
 @AllArgsConstructor
 public class ChromaticAberrationPacket implements CustomPacketPayload {
     private ChromaticAberration chromaticAberration;
 
-    public static final CustomPacketPayload.Type<ChromaticAberrationPacket> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "chromatic_aberration"));
+    public static final CustomPacketPayload.Type<ChromaticAberrationPacket> TYPE = new CustomPacketPayload.Type<>(new ResourceLocation(Relics.MODID, "chromatic_aberration"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ChromaticAberrationPacket> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<ByteBuf, ChromaticAberrationPacket> STREAM_CODEC = StreamCodec.composite(
             ChromaticAberration.STREAM_CODEC, ChromaticAberrationPacket::getChromaticAberration,
             ChromaticAberrationPacket::new
     );
@@ -29,6 +29,6 @@ public class ChromaticAberrationPacket implements CustomPacketPayload {
     }
 
     public void handle(IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ChromaticAberrationManager.add(ctx.player().level(), this.getChromaticAberration()));
+        ctx.enqueueWork(() -> ChromaticAberrationManager.add(ctx.player().worldObj, this.getChromaticAberration()));
     }
 }

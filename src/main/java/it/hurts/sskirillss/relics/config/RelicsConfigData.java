@@ -1,8 +1,8 @@
 package it.hurts.sskirillss.relics.config;
 
 import com.google.common.collect.Lists;
-import it.hurts.octostudios.octolib.module.config.annotation.Prop;
-import it.hurts.octostudios.octolib.module.config.impl.OctoConfig;
+import it.hurts.sskirillss.relics.octolib.config.annotation.Prop;
+import it.hurts.sskirillss.relics.octolib.config.impl.OctoConfig;
 import lombok.Data;
 
 import java.util.List;

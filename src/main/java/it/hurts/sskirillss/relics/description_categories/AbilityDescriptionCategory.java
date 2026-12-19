@@ -5,8 +5,8 @@ import it.hurts.sskirillss.relics.api.relics.description.DescriptionCategory;
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 public class AbilityDescriptionCategory extends DescriptionCategory {
     public AbilityDescriptionCategory() {
@@ -14,17 +14,17 @@ public class AbilityDescriptionCategory extends DescriptionCategory {
     }
 
     @Override
-    public int getOrder(LivingEntity entity, ItemStack stack) {
+    public int getOrder(EntityLivingBase entity, ItemStack stack) {
         return 2;
     }
 
     @Override
     public DescriptionScreen getScreen(DescriptionScreen source) {
-        return new AbilityDescriptionScreen(Minecraft.getInstance().player, source.container, source.slot, source.screen);
+        return new AbilityDescriptionScreen(Minecraft.getMinecraft().thePlayer, source.container, source.slot, source.screen);
     }
 
     @Override
-    public boolean shouldAppear(LivingEntity entity, ItemStack stack) {
+    public boolean shouldAppear(EntityLivingBase entity, ItemStack stack) {
         var relic = (IRelicItem) stack.getItem();
 
         return !relic.getRelicData(entity, stack).getTemplate().getAbilities().getAbilities().isEmpty();

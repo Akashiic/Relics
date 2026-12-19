@@ -1,8 +1,8 @@
 package it.hurts.sskirillss.relics.api.relics.abilities.activation;
 
+import it.hurts.sskirillss.relics.utils.mc.ByIdMap;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import net.minecraft.util.ByIdMap;
 
 import java.util.function.IntFunction;
 

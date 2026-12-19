@@ -2,12 +2,11 @@ package it.hurts.sskirillss.relics.handlers;
 
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.network.FMLNetworkEvent;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -51,18 +50,12 @@ public class CacheHandler {
 
     }
 
-    @EventBusSubscriber
-    public static class CommonEvents {
-        @SubscribeEvent
-        public static void onServerStopped(ServerStoppedEvent event) {
-            CacheHandler.clearTemplateCache();
-        }
-    }
-
-    @EventBusSubscriber(value = Dist.CLIENT)
+    /**
+     * Cleared on server stop (see {@code Relics#serverStopped}) and on client disconnect.
+     */
     public static class ClientEvents {
         @SubscribeEvent
-        public static void onClientDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+        public void onClientDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
             CacheHandler.clearTemplateCache();
         }
     }

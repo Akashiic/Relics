@@ -1,9 +1,9 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import it.hurts.octostudios.octolib.util.OctoColor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.octolib.util.OctoColor;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import java.util.Random;
 import org.lwjgl.opengl.GL11;
 
 public class ProgressBarEffect {
@@ -98,7 +98,7 @@ public class ProgressBarEffect {
             snap(newTarget);
     }
 
-    public void tick(Screen screen, RandomSource random, float x, float y, float scaleX, float scaleY) {
+    public void tick(Screen screen, Random random, float x, float y, float scaleX, float scaleY) {
         if (!isActive())
             return;
 
@@ -145,13 +145,13 @@ public class ProgressBarEffect {
         return Mth.clamp(1F - (ticks - duration + partialTick) / GLOW_DURATION, 0F, 1F);
     }
 
-    private void emit(Screen screen, RandomSource random, float x, float y, float scaleX, float scaleY, float length, Speed speed) {
+    private void emit(Screen screen, Random random, float x, float y, float scaleX, float scaleY, float length, Speed speed) {
         var point = path.pointAt(length, random);
 
         var warmth = random.nextFloat();
 
-        var bright = palette.brightFrom().lerp(palette.brightTo(), warmth);
-        var visible = palette.visibleFrom().lerp(palette.visibleTo(), warmth);
+        var bright = OctoColor.lerp(palette.brightFrom(), palette.brightTo(), warmth);
+        var visible = OctoColor.lerp(palette.visibleFrom(), palette.visibleTo(), warmth);
 
         var directionX = point.nx() + (random.nextFloat() - 0.5F) * DIRECTION_SPREAD;
         var directionY = point.ny() + (random.nextFloat() - 0.5F) * DIRECTION_SPREAD;

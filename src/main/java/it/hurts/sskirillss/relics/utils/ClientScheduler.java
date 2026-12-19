@@ -1,21 +1,19 @@
 package it.hurts.sskirillss.relics.utils;
 
 import it.hurts.sskirillss.relics.Relics;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import cpw.mods.fml.common.gameevent.TickEvent;
 
+import cpw.mods.fml.common.network.FMLNetworkEvent;
+import net.minecraftforge.event.world.WorldEvent;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedList;
 import java.util.List;
 
-@EventBusSubscriber(modid = Relics.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(side = Side.CLIENT)
 public class ClientScheduler {
     private static final Deque<ScheduledTask> allTasksQueue = new LinkedList<>();
     private static final List<ScheduledTask> allTasks = new ArrayList<>();
@@ -29,7 +27,10 @@ public class ClientScheduler {
     }
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END)
+            return;
+
         while (!allTasksQueue.isEmpty()) {
             var task = allTasksQueue.removeFirst();
 
@@ -40,13 +41,16 @@ public class ClientScheduler {
     }
 
     @SubscribeEvent
-    public static void onLevelUnload(LevelEvent.Unload event) {
+    public static void onLevelUnload(WorldEvent.Unload event) {
+        if (!event.world.isRemote)
+            return;
+
         allTasks.clear();
         allTasksQueue.clear();
     }
 
     @SubscribeEvent
-    public static void onClientDisconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void onClientDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         allTasks.clear();
         allTasksQueue.clear();
     }

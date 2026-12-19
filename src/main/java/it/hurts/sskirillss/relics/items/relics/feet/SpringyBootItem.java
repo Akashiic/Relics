@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.items.relics.feet;
 
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
@@ -25,22 +28,21 @@ import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import it.hurts.sskirillss.relics.utils.WorldUtils;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.minecraft.world.WorldServer;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.mc.ChunkPos;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import org.joml.Vector3f;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 public class SpringyBootItem extends WearableRelicItem {
     @Override
@@ -140,11 +142,11 @@ public class SpringyBootItem extends WearableRelicItem {
     }
 
     public int getBounceCooldown(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.SPRINGY_BOOT_BOUNCE_COOLDOWN, 0);
+        return RelicsDataComponents.SPRINGY_BOOT_BOUNCE_COOLDOWN.getOrDefault(stack, 0);
     }
 
     public void setBounceCooldown(ItemStack stack, int cooldown) {
-        stack.set(RelicsDataComponents.SPRINGY_BOOT_BOUNCE_COOLDOWN, Math.max(0, cooldown));
+        RelicsDataComponents.SPRINGY_BOOT_BOUNCE_COOLDOWN.set(stack, Math.max(0, cooldown));
     }
 
     public void addBounceCooldown(ItemStack stack, int cooldown) {
@@ -152,46 +154,46 @@ public class SpringyBootItem extends WearableRelicItem {
     }
 
     public boolean isLeaped(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.SPRINGY_BOOT_LEAPED, false);
+        return RelicsDataComponents.SPRINGY_BOOT_LEAPED.getOrDefault(stack, false);
     }
 
     public void setLeaped(ItemStack stack, boolean leaped) {
-        stack.set(RelicsDataComponents.SPRINGY_BOOT_LEAPED, leaped);
+        RelicsDataComponents.SPRINGY_BOOT_LEAPED.set(stack, leaped);
     }
 
     public int getLeaps(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.SPRINGY_BOOT_LEAPS, 0);
+        return RelicsDataComponents.SPRINGY_BOOT_LEAPS.getOrDefault(stack, 0);
     }
 
     public void setLeaps(ItemStack stack, int leaps) {
-        stack.set(RelicsDataComponents.SPRINGY_BOOT_LEAPS, Math.max(0, leaps));
+        RelicsDataComponents.SPRINGY_BOOT_LEAPS.set(stack, Math.max(0, leaps));
     }
 
     public void addLeaps(ItemStack stack, int leaps) {
         this.setLeaps(stack, this.getLeaps(stack) + leaps);
     }
 
-    public static void spawnBounceFog(Level level, LivingEntity entity, double radius, int particleCount) {
-        if (level.isClientSide() || !(level instanceof ServerLevel serverLevel))
+    public static void spawnBounceFog(World level, EntityLivingBase entity, double radius, int particleCount) {
+        if (level.isRemote || !(level instanceof WorldServer serverLevel))
             return;
 
-        var random = level.getRandom();
-        var center = entity.blockPosition();
+        var random = level.rand;
+        var center = BlockPos.of(entity);
         var maxOffset = 4;
 
         for (var i = 0; i < particleCount; i++) {
             var angle = random.nextDouble() * Mth.TWO_PI;
             var distance = Math.sqrt(random.nextDouble()) * radius;
-            var x = entity.getX() + Math.cos(angle) * distance;
-            var z = entity.getZ() + Math.sin(angle) * distance;
+            var x = entity.posX + Math.cos(angle) * distance;
+            var z = entity.posZ + Math.sin(angle) * distance;
             var groundY = WorldUtils.findSurfaceY(level, Mth.floor(x), Mth.floor(z), center.getY(), maxOffset);
-            var minAllowedY = Math.max(level.getMinBuildHeight(), center.getY() - maxOffset);
-            var maxAllowedY = Math.min(level.getMaxBuildHeight(), center.getY() + maxOffset);
+            var minAllowedY = Math.max(0, center.getY() - maxOffset);
+            var maxAllowedY = Math.min(level.getHeight(), center.getY() + maxOffset);
 
             if (groundY < minAllowedY || groundY > maxAllowedY)
                 continue;
 
-            var direction = new Vec3(x - entity.getX(), 0D, z - entity.getZ());
+            var direction = new Vec3(x - entity.posX, 0D, z - entity.posZ);
 
             if (direction.lengthSqr() < 0.001D)
                 direction = new Vec3(random.nextDouble() - 0.5D, 0D, random.nextDouble() - 0.5D);
@@ -212,29 +214,29 @@ public class SpringyBootItem extends WearableRelicItem {
         super.curioTick(slotContext, stack);
 
         var entity = slotContext.entity();
-        var level = entity.level();
+        var level = entity.worldObj;
 
-        if (level.isClientSide())
+        if (level.isRemote)
             return;
 
         var cooldown = this.getBounceCooldown(stack);
         var leaped = this.isLeaped(stack);
         var leaps = this.getLeaps(stack);
 
-        if (entity.tickCount % 20 == 0 && (leaped || leaps > 0))
+        if (entity.ticksExisted % 20 == 0 && (leaped || leaps > 0))
             this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("bounce").getStatisticData().getMetricData("bounce_duration").addValue(1);
 
         if (cooldown > 0)
             this.addBounceCooldown(stack, -1);
 
         if (leaped) {
-            if (entity.isInLiquid() || entity.isFallFlying() || (entity instanceof Player player && player.getAbilities().flying)) {
+            if (EntityUtils.isInLiquid(entity) || false || (entity instanceof EntityPlayer player && player.capabilities.isFlying)) {
                 this.setLeaped(stack, false);
                 this.setLeaps(stack, 0);
             }
 
             if (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("bounce").getRankModifierData("disappearance").isEnabled() && leaps <= 0)
-                entity.addEffect(new MobEffectInstance(RelicsMobEffects.VANISHING, 5, 0, false, false));
+                entity.addPotionEffect(Effects.instance(RelicsMobEffects.VANISHING, 5, 0, false, false));
         }
     }
 
@@ -242,10 +244,10 @@ public class SpringyBootItem extends WearableRelicItem {
     public static class CommonEvents {
         @SubscribeEvent
         public static void onLivingJump(LivingEvent.LivingJumpEvent event) {
-            var entity = event.getEntity();
-            var level = entity.level();
+            var entity = event.entityLiving;
+            var level = entity.worldObj;
 
-            if (level.isClientSide())
+            if (level.isRemote)
                 return;
 
             var power = 0D;
@@ -254,7 +256,7 @@ public class SpringyBootItem extends WearableRelicItem {
                 var stack = entry.stack();
                 var relic = (SpringyBootItem) entry.relic();
 
-                if (relic.isLeaped(stack) || relic.getBounceCooldown(stack) > 0 || !entity.isShiftKeyDown())
+                if (relic.isLeaped(stack) || relic.getBounceCooldown(stack) > 0 || !entity.isSneaking())
                     continue;
 
                 power += entry.stat("power");
@@ -266,24 +268,24 @@ public class SpringyBootItem extends WearableRelicItem {
             }
 
             if (power > 0D) {
-                var lookAngle = entity.getLookAngle();
+                var lookAngle = Vec3.viewVector(entity);
 
                 if (lookAngle.y() < 0F)
                     lookAngle = new Vec3(lookAngle.x(), 0F, lookAngle.z());
 
                 var motion = lookAngle.multiply(-1F, 1F, -1F).add(0F, 0.5F, 0F).normalize().scale(power);
 
-                NetworkHandler.sendToClientsTrackingEntityAndSelf(new S2CBounceFromSurface(entity.getId(), motion.toVector3f()), entity);
+                NetworkHandler.sendToClientsTrackingEntityAndSelf(new S2CBounceFromSurface(entity.getEntityId(), motion.toVector3f()), entity);
 
                 SpringyBootItem.spawnBounceFog(level, entity, Math.max(1.1D, power * 0.85D), 12 + Mth.ceil(power * 5D));
 
-                level.playSound(null, entity.blockPosition(), RelicsSounds.SPRING_BOING.get(), SoundSource.MASTER, 5F, 0.5F);
+                WorldUtils.playSound(level, BlockPos.of(entity), RelicsSounds.SPRING_BOING.get(), 5F, 0.5F);
             }
         }
 
         @SubscribeEvent
         public static void onLivingDamage(LivingDamageEvent.Pre event) {
-            if (!(event.getSource().getEntity() instanceof LivingEntity entity))
+            if (!(event.getSource().getEntity() instanceof EntityLivingBase entity))
                 return;
 
             var totalModifier = 0D;

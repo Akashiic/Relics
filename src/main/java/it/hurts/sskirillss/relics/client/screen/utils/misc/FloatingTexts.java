@@ -1,10 +1,10 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -97,7 +97,7 @@ public class FloatingTexts {
             var alpha = Math.max((int) (255 * (1F - progress * progress)), MIN_ALPHA);
             var scale = SCALE * (1F + Mth.lerp(partialTick, entry.popO, entry.pop) * POP_SCALE);
 
-            var component = Component.literal(entry.text).withStyle(ChatFormatting.BOLD);
+            var component = Component.literal(entry.text).withStyle(EnumChatFormatting.BOLD);
 
             poseStack.pushPose();
 

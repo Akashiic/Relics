@@ -1,7 +1,8 @@
 package it.hurts.sskirillss.relics.items.relics;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.misc.codec.Codec;
+import it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -23,33 +24,37 @@ import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.S2CSpawnParticle;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.ParticleUtils;
-import it.hurts.sskirillss.relics.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.WorldServer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.items.compat.InteractionHand;
+import it.hurts.sskirillss.relics.items.compat.InteractionResultHolder;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.EntityUtils;
+import net.minecraft.item.EnumAction;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.WorldServer;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityCreature;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraft.util.IIcon;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingIncomingDamageEvent;
 import org.joml.Vector3f;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -103,7 +108,7 @@ public class ClotOfTimeItem extends RelicItem {
                 .build();
     }
 
-    private int getRememberedTicks(Player player, ItemStack stack) {
+    private int getRememberedTicks(EntityPlayer player, ItemStack stack) {
         var ability = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("rewind");
 
         if (!ability.canPlayerUse(player))
@@ -113,31 +118,31 @@ public class ClotOfTimeItem extends RelicItem {
     }
 
     private int getCooldown(ItemStack stack) {
-        return Math.max(0, stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_COOLDOWN, 0));
+        return Math.max(0, RelicsDataComponents.CLOT_OF_TIME_COOLDOWN.getOrDefault(stack, 0));
     }
 
     private void setCooldown(ItemStack stack, int cooldown) {
         var clamped = Math.max(0, cooldown);
 
-        if (stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_COOLDOWN, 0) != clamped)
-            stack.set(RelicsDataComponents.CLOT_OF_TIME_COOLDOWN, clamped);
+        if (RelicsDataComponents.CLOT_OF_TIME_COOLDOWN.getOrDefault(stack, 0) != clamped)
+            RelicsDataComponents.CLOT_OF_TIME_COOLDOWN.set(stack, clamped);
     }
 
     private static void setRewindCursor(ItemStack stack, double cursor) {
-        if (Double.compare(stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR, -1D), cursor) != 0)
-            stack.set(RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR, cursor);
+        if (Double.compare(RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR.getOrDefault(stack, -1D), cursor) != 0)
+            RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR.set(stack, cursor);
     }
 
     private static void setPath(ItemStack stack, List<PathPointData> path) {
-        if (!stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_PATH, List.<PathPointData>of()).equals(path))
-            stack.set(RelicsDataComponents.CLOT_OF_TIME_PATH, path);
+        if (!RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of()).equals(path))
+            RelicsDataComponents.CLOT_OF_TIME_PATH.set(stack, path);
     }
 
-    private static boolean shouldAppendPoint(Player player, PathPointData lastPoint, String currentDimension) {
-        var lastDimension = lastPoint.dimension().isBlank() ? currentDimension : lastPoint.dimension();
+    private static boolean shouldAppendPoint(EntityPlayer player, PathPointData lastPoint, String currentDimension) {
+        var lastDimension = lastPoint.dimension().isEmpty() ? currentDimension : lastPoint.dimension();
 
         return !lastDimension.equals(currentDimension)
-                || !player.blockPosition().equals(BlockPos.containing(lastPoint.x(), lastPoint.y(), lastPoint.z()));
+                || !BlockPos.of(player).equals(BlockPos.containing(lastPoint.x(), lastPoint.y(), lastPoint.z()));
     }
 
     private static List<PathPointData> buildUpdatedPath(List<PathPointData> storedPath, int rememberedTicks, PathPointData newPoint) {
@@ -153,13 +158,13 @@ public class ClotOfTimeItem extends RelicItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        var stack = player.getItemInHand(hand);
+    public InteractionResultHolder<ItemStack> use(World level, EntityPlayer player, InteractionHand hand) {
+        var stack = player.getHeldItem();
 
-        if (this.getRememberedTicks(player, stack) <= 0 || stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_PATH, List.<PathPointData>of()).size() < 2 || this.getCooldown(stack) > 0)
+        if (this.getRememberedTicks(player, stack) <= 0 || RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of()).size() < 2 || this.getCooldown(stack) > 0)
             return InteractionResultHolder.pass(stack);
 
-        if (!level.isClientSide()) {
+        if (!level.isRemote) {
             setRewindCursor(stack, -1D);
 
             this.setCooldown(stack, 0);
@@ -170,29 +175,37 @@ public class ClotOfTimeItem extends RelicItem {
                 ability.getStatisticData().getMetricData("activations").addValue(1D);
         }
 
-        player.startUsingItem(hand);
+        player.setItemInUse(stack, this.getMaxItemUseDuration(stack));
 
         return InteractionResultHolder.consume(stack);
     }
 
+    private static String dimensionOf(World level) {
+        return String.valueOf(level.provider.dimensionId);
+    }
+
+    /**
+     * Upstream's onUseTick. A path that crosses dimensions stops the rewind at the crossing: 1.7.10 moves a player
+     * between worlds through a teleporter, so the rewind does not (upstream teleports back).
+     */
     @Override
-    public void onUseTick(Level level, LivingEntity livingEntity, ItemStack stack, int remainingUseDuration) {
-        if (!(livingEntity instanceof Player player))
+    public void onUsingTick(ItemStack stack, EntityPlayer player, int count) {
+        var level = player.worldObj;
+
+        if (player.isRiding())
+            player.mountEntity(null);
+
+        if (level.isRemote)
             return;
 
-        if (player.isPassenger())
-            player.stopRiding();
-
-        if (level.isClientSide())
-            return;
-
-        var path = new ArrayList<>(stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_PATH, List.<PathPointData>of()));
+        var ticksUsing = this.getMaxItemUseDuration(stack) - count;
+        var path = new ArrayList<>(RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of()));
 
         if (path.size() < 2) {
-            stack.set(RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR, -1D);
+            RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR.set(stack, -1D);
 
             if (this.getCooldown(stack) <= 0)
-                this.setCooldown(stack, Math.max(1, player.getTicksUsingItem()));
+                this.setCooldown(stack, Math.max(1, ticksUsing));
 
             player.stopUsingItem();
 
@@ -200,102 +213,71 @@ public class ClotOfTimeItem extends RelicItem {
         }
 
         var lastIndex = path.size() - 1;
-        var cursor = (double) stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR, -1D);
+        var cursor = (double) RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR.getOrDefault(stack, -1D);
 
         if (cursor < 0D || cursor > lastIndex)
             cursor = lastIndex;
 
-        var speed = 1.05D + Math.min(3D, Math.max(0, player.getTicksUsingItem() - 1) * 0.01D);
+        var speed = 1.05D + Math.min(3D, Math.max(0, ticksUsing - 1) * 0.01D);
 
         cursor = Math.max(0D, cursor - speed);
 
-        var segment = Mth.floor(cursor);
+        var segment = MathHelper.floor_double(cursor);
 
         var t = (float) (cursor - segment);
 
         var p1 = path.get(segment);
         var p2 = path.get(Math.min(lastIndex, segment + 1));
 
-        if (player instanceof ServerPlayer serverPlayer) {
+        if (player instanceof EntityPlayerMP serverPlayer) {
             var p0 = path.get(Math.max(0, segment - 1));
             var p3 = path.get(Math.min(lastIndex, segment + 2));
-            var currentDimension = serverPlayer.level().dimension().location().toString();
-            var p1Dimension = p1.dimension().isBlank() ? currentDimension : p1.dimension();
-            var p2Dimension = p2.dimension().isBlank() ? currentDimension : p2.dimension();
+            var currentDimension = dimensionOf(level);
+            var p1Dimension = p1.dimension().isEmpty() ? currentDimension : p1.dimension();
+            var p2Dimension = p2.dimension().isEmpty() ? currentDimension : p2.dimension();
 
-            if (!p1Dimension.equals(currentDimension)) {
-                var dimensionId = ResourceLocation.tryParse(p1Dimension);
+            if (!p1Dimension.equals(currentDimension) || !p2Dimension.equals(currentDimension)) {
+                // Drop what lies in the other dimension and stop here.
+                path.removeIf(point -> !(point.dimension().isEmpty() ? currentDimension : point.dimension()).equals(currentDimension));
 
-                if (dimensionId != null) {
-                    var key = ResourceKey.create(Registries.DIMENSION, dimensionId);
-                    var targetLevel = serverPlayer.server.getLevel(key);
+                setRewindCursor(stack, -1D);
+                setPath(stack, path);
 
-                    if (targetLevel != null) {
-                        serverPlayer.teleportTo(targetLevel, p1.x(), p1.y(), p1.z(), p1.yRot(), p1.xRot());
-                        serverPlayer.setPortalCooldown();
-                        serverPlayer.setDeltaMovement(Vec3.ZERO);
-                        serverPlayer.fallDistance = 0F;
+                if (this.getCooldown(stack) <= 0)
+                    this.setCooldown(stack, Math.max(1, ticksUsing));
 
-                        setRewindCursor(stack, -1D);
-                        setPath(stack, path);
+                player.stopUsingItem();
 
-                        player.stopUsingItem();
-
-                        return;
-                    }
-                }
+                return;
             }
 
-            double targetX;
-            double targetY;
-            double targetZ;
+            var targetX = (double) Mth.catmullrom(t, (float) p0.x(), (float) p1.x(), (float) p2.x(), (float) p3.x());
+            var targetY = (double) Mth.catmullrom(t, (float) p0.y(), (float) p1.y(), (float) p2.y(), (float) p3.y());
+            var targetZ = (double) Mth.catmullrom(t, (float) p0.z(), (float) p1.z(), (float) p2.z(), (float) p3.z());
 
-            float targetYRot;
-            float targetXRot;
+            var targetRotation = this.interpolateLookRotationCatmullrom(t, p0, p1, p2, p3);
+            var targetYRot = targetRotation.yRot();
+            var clampedXRot = Mth.clamp(targetRotation.xRot(), -90F, 90F);
 
-            if (!p1Dimension.equals(p2Dimension)) {
-                var point = p1Dimension.equals(currentDimension) ? p1 : p2;
+            // The client draws the rewind itself each frame (ClientEvents); the server moves the player and tells it.
+            serverPlayer.playerNetServerHandler.setPlayerLocation(targetX, targetY, targetZ, targetYRot, clampedXRot);
 
-                targetX = point.x();
-                targetY = point.y();
-                targetZ = point.z();
-
-                targetYRot = point.yRot();
-                targetXRot = point.xRot();
-            } else {
-                targetX = Mth.catmullrom(t, (float) p0.x(), (float) p1.x(), (float) p2.x(), (float) p3.x());
-                targetY = Mth.catmullrom(t, (float) p0.y(), (float) p1.y(), (float) p2.y(), (float) p3.y());
-                targetZ = Mth.catmullrom(t, (float) p0.z(), (float) p1.z(), (float) p2.z(), (float) p3.z());
-
-                var targetRotation = this.interpolateLookRotationCatmullrom(t, p0, p1, p2, p3);
-
-                targetYRot = targetRotation.yRot();
-                targetXRot = targetRotation.xRot();
-            }
-
-            var clampedXRot = Mth.clamp(targetXRot, -90F, 90F);
-
-            if (serverPlayer.distanceToSqr(targetX, targetY, targetZ) > 16D * 16D)
-                serverPlayer.teleportTo((ServerLevel) serverPlayer.level(), targetX, targetY, targetZ, targetYRot, clampedXRot);
-            else
-                serverPlayer.moveTo(targetX, targetY, targetZ, targetYRot, clampedXRot);
-
-            serverPlayer.setYHeadRot(targetYRot);
-            serverPlayer.yHeadRotO = targetYRot;
-            serverPlayer.yBodyRot = targetYRot;
-            serverPlayer.yBodyRotO = targetYRot;
-            serverPlayer.setDeltaMovement(Vec3.ZERO);
+            serverPlayer.rotationYawHead = targetYRot;
+            serverPlayer.prevRotationYawHead = targetYRot;
+            serverPlayer.renderYawOffset = targetYRot;
+            serverPlayer.prevRenderYawOffset = targetYRot;
+            serverPlayer.motionX = serverPlayer.motionY = serverPlayer.motionZ = 0D;
             serverPlayer.fallDistance = 0F;
         }
 
-        if (level instanceof ServerLevel) {
-            var random = level.random;
-            var previousCenter = new Vec3(player.xOld, player.yOld + player.getBbHeight() * 0.55D, player.zOld);
-            var currentCenter = new Vec3(player.getX(), player.getY() + player.getBbHeight() * 0.55D, player.getZ());
+        if (level instanceof WorldServer) {
+            var random = level.rand;
+            var previousCenter = new Vec3(player.lastTickPosX, player.lastTickPosY + player.height * 0.55D, player.lastTickPosZ);
+            var currentCenter = new Vec3(player.posX, player.boundingBox.minY + player.height * 0.55D, player.posZ);
             var movement = currentCenter.subtract(previousCenter);
             var distance = movement.length();
             var spawnCount = Mth.clamp((int) Math.ceil(distance / 0.125D), 2, 5);
-            var phase = player.tickCount * 0.45D;
+            var phase = player.ticksExisted * 0.45D;
 
             for (int step = 0; step <= spawnCount; step++) {
                 var progress = spawnCount == 0 ? 0D : (double) step / spawnCount;
@@ -340,22 +322,20 @@ public class ClotOfTimeItem extends RelicItem {
             if (targetHealth > currentHealth) {
                 player.setHealth(targetHealth);
 
-                if (ability.canPlayerUse(player) && ability.getRankModifierData("health_rewind").isEnabled()) {
-                    this.getRelicData(player, stack).getLevelingData().addExperience("rewind", "health_rewind", targetHealth - currentHealth);
-                    ability.getStatisticData().getMetricData("health_restored").addValue(targetHealth - currentHealth);
-                }
+                this.getRelicData(player, stack).getLevelingData().addExperience("rewind", "health_rewind", targetHealth - currentHealth);
+                ability.getStatisticData().getMetricData("health_restored").addValue(targetHealth - currentHealth);
             }
         }
 
         while (path.size() > 2 && cursor <= path.size() - 2)
-            path.removeLast();
+            path.remove(path.size() - 1);
 
         if (cursor <= 0D) {
             setRewindCursor(stack, -1D);
             setPath(stack, path);
 
             if (this.getCooldown(stack) <= 0)
-                this.setCooldown(stack, Math.max(1, player.getTicksUsingItem()));
+                this.setCooldown(stack, Math.max(1, ticksUsing));
 
             player.stopUsingItem();
 
@@ -366,20 +346,56 @@ public class ClotOfTimeItem extends RelicItem {
         setPath(stack, path);
     }
 
+    @SideOnly(Side.CLIENT)
+    private IIcon[] stateIcons;
+
+    /**
+     * Enabled and disabled textures (upstream's {@code relics:enabled} item property): enabled while rewinding, or
+     * when a rewind is ready.
+     */
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+    @SideOnly(Side.CLIENT)
+    public void registerIcons(IIconRegister register) {
+        this.stateIcons = new IIcon[4];
+
+        var base = this.getIconString();
+
+        this.stateIcons[0] = register.registerIcon(base + "_disabled");
+        this.stateIcons[1] = register.registerIcon(base + "_enabled");
+        this.stateIcons[2] = register.registerIcon(base + "_disabled_flawless");
+        this.stateIcons[3] = register.registerIcon(base + "_enabled_flawless");
+
+        this.itemIcon = this.stateIcons[0];
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIconIndex(ItemStack stack) {
+        if (this.stateIcons == null)
+            return super.getIconIndex(stack);
+
+        var player = net.minecraft.client.Minecraft.getMinecraft().thePlayer;
+        var using = player != null && player.itemInUse == stack;
+        var cooldown = RelicsDataComponents.CLOT_OF_TIME_COOLDOWN.getOrDefault(stack, 0);
+        var path = RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of());
+        var enabled = using || (cooldown <= 0 && path.size() >= 2);
+
+        return this.stateIcons[(enabled ? 1 : 0) + (this.isRenderedFlawless(stack) ? 2 : 0)];
+    }
+
+    @Override
+    public int getMaxItemUseDuration(ItemStack stack) {
         return 72000;
     }
 
     @Override
-    public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.BLOCK;
+    public EnumAction getItemUseAction(ItemStack stack) {
+        return EnumAction.block;
     }
-
     @Override
     public int getBarWidth(ItemStack stack) {
         var max = (float) Math.max(1, Math.round(this.getRelicData(null, stack).getAbilitiesData().getAbilityData("rewind").getStatData("time").getValue() * 20D) - 2);
-        var cur = (float) Math.max(0, stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_PATH, List.<PathPointData>of()).size() - 2);
+        var cur = (float) Math.max(0, RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of()).size() - 2);
 
         var ratio = Mth.clamp(cur / max, 0F, 1F);
 
@@ -389,7 +405,7 @@ public class ClotOfTimeItem extends RelicItem {
     @Override
     public int getBarColor(ItemStack stack) {
         var max = (float) Math.max(1, Math.round(this.getRelicData(null, stack).getAbilitiesData().getAbilityData("rewind").getStatData("time").getValue() * 20D) - 2);
-        var cur = (float) Math.max(0, stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_PATH, List.<PathPointData>of()).size() - 2);
+        var cur = (float) Math.max(0, RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of()).size() - 2);
 
         var ratio = Mth.clamp(cur / max, 0F, 1F);
 
@@ -398,7 +414,7 @@ public class ClotOfTimeItem extends RelicItem {
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return this.getRelicData(null, stack).getAbilitiesData().getAbilityData("rewind").canPlayerUse(null) && stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_PATH, List.<ClotOfTimeItem.PathPointData>of()).size() >= 2;
+        return this.getRelicData(null, stack).getAbilitiesData().getAbilityData("rewind").canPlayerUse(null) && RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<ClotOfTimeItem.PathPointData>of()).size() >= 2;
     }
 
     public record PathPointData(double x, double y, double z, float yRot, float xRot, float health, String dimension) {
@@ -412,8 +428,8 @@ public class ClotOfTimeItem extends RelicItem {
                 Codec.STRING.optionalFieldOf("dimension", "").forGetter(PathPointData::dimension)
         ).apply(instance, PathPointData::new));
 
-        public static PathPointData fromPlayer(Player player, String dimension) {
-            return new PathPointData(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), player.getHealth(), dimension);
+        public static PathPointData fromPlayer(EntityPlayer player, String dimension) {
+            return new PathPointData(player.posX, player.boundingBox.minY, player.posZ, player.rotationYaw, player.rotationPitch, player.getHealth(), dimension);
         }
 
         public Vec3 lookVector() {
@@ -453,13 +469,13 @@ public class ClotOfTimeItem extends RelicItem {
     public static class CommonEvents {
         @SubscribeEvent
         public static void onLivingDamage(LivingIncomingDamageEvent event) {
-            if (!(event.getEntity() instanceof Player player) || player.level().isClientSide())
+            if (!(event.getEntity() instanceof EntityPlayer player) || player.worldObj.isRemote)
                 return;
 
-            if (!(player.isUsingItem() && player.getUseItem().getItem() instanceof ClotOfTimeItem relic))
+            if (!(player.isUsingItem() && player.itemInUse.getItem() instanceof ClotOfTimeItem relic))
                 return;
 
-            var ability = relic.getRelicData(player, player.getUseItem()).getAbilitiesData().getAbilityData("rewind");
+            var ability = relic.getRelicData(player, player.itemInUse).getAbilitiesData().getAbilityData("rewind");
 
             if (!ability.canPlayerUse(player) || !ability.getRankModifierData("invulnerability").isEnabled())
                 return;
@@ -468,22 +484,22 @@ public class ClotOfTimeItem extends RelicItem {
         }
 
         @SubscribeEvent
-        public static void onEntityTick(EntityTickEvent.Post event) {
-            if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide())
+        public static void onEntityTick(LivingEvent.LivingUpdateEvent event) {
+            if (!(event.entityLiving instanceof EntityPlayerMP player) || player.worldObj.isRemote)
                 return;
 
             var usingSlot = -1;
-            var currentDimension = player.level().dimension().location().toString();
+            var currentDimension = dimensionOf(player.worldObj);
 
-            if (player.isUsingItem() && player.getUseItem().getItem() instanceof ClotOfTimeItem)
-                usingSlot = player.getUsedItemHand() == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;
+            if (player.isUsingItem() && player.itemInUse.getItem() instanceof ClotOfTimeItem)
+                usingSlot = player.inventory.currentItem;
 
             PathPointData pointToAppend = null;
 
-            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-                var stack = player.getInventory().getItem(i);
+            for (int i = 0; i < player.inventory.mainInventory.length; i++) {
+                var stack = player.inventory.mainInventory[i];
 
-                if (!(stack.getItem() instanceof ClotOfTimeItem relic))
+                if (!(stack != null && stack.getItem() instanceof ClotOfTimeItem relic))
                     continue;
 
                 var rememberedTicks = relic.getRememberedTicks(player, stack);
@@ -496,8 +512,8 @@ public class ClotOfTimeItem extends RelicItem {
                     continue;
                 }
 
-                var cursor = stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR, -1D);
-                var storedPath = stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_PATH, List.<PathPointData>of());
+                var cursor = RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR.getOrDefault(stack, -1D);
+                var storedPath = RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of());
                 var usingThisStack = i == usingSlot;
                 var justStoppedRewind = false;
 
@@ -505,22 +521,20 @@ public class ClotOfTimeItem extends RelicItem {
                     var ability = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("rewind");
 
                     if (ability.canPlayerUse(player) && ability.getRankModifierData("oblivion").isEnabled()) {
-                        for (var mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(16D))) {
-                            if (mob.getTarget() == player)
-                                mob.setTarget(null);
-                        }
+                        for (var mob : WorldUtils.getEntitiesOfClass(player.worldObj, EntityLiving.class, player.boundingBox.expand(16D, 16D, 16D)))
+                            EntityUtils.forgetTarget(mob, player);
                     }
                 }
 
                 if (usingThisStack && cursor >= 0D)
-                    relic.setCooldown(stack, Math.max(relic.getCooldown(stack), Math.max(1, player.getTicksUsingItem())));
+                    relic.setCooldown(stack, Math.max(relic.getCooldown(stack), Math.max(1, EntityUtils.getItemInUseDuration(player))));
 
                 if (!usingThisStack && cursor >= 0D) {
                     setRewindCursor(stack, -1D);
 
                     if (!storedPath.isEmpty()) {
-                        var lastPoint = storedPath.getLast();
-                        var lastDimension = lastPoint.dimension().isBlank() ? currentDimension : lastPoint.dimension();
+                        var lastPoint = storedPath.get(storedPath.size() - 1);
+                        var lastDimension = lastPoint.dimension().isEmpty() ? currentDimension : lastPoint.dimension();
 
                         if (!lastDimension.equals(currentDimension))
                             relic.setCooldown(stack, 0);
@@ -542,7 +556,7 @@ public class ClotOfTimeItem extends RelicItem {
                         relic.setCooldown(stack, cooldown - 1);
                 }
 
-                if (!storedPath.isEmpty() && !shouldAppendPoint(player, storedPath.getLast(), currentDimension))
+                if (!storedPath.isEmpty() && !shouldAppendPoint(player, storedPath.get(storedPath.size() - 1), currentDimension))
                     continue;
 
                 if (pointToAppend == null)
@@ -553,40 +567,91 @@ public class ClotOfTimeItem extends RelicItem {
         }
     }
 
-    @EventBusSubscriber(modid = Relics.MODID, value = Dist.CLIENT)
+    @EventBusSubscriber(side = Side.CLIENT)
     public static class ClientEvents {
+        private static boolean rewinding;
+
+        /**
+         * The server writes the path into the stack every tick of a rewind, and each change is a new stack on the
+         * client, which 1.7.10 takes for another item and stops using. The client's use is put back while the use key
+         * is held, and a release is sent when it is let go (else the server would rewind to the end).
+         */
         @SubscribeEvent
-        public static void onRenderFrame(RenderFrameEvent.Pre event) {
-            var minecraft = Minecraft.getInstance();
-            var player = minecraft.player;
-
-            if (player == null || minecraft.isPaused())
+        public static void onClientTick(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.END)
                 return;
 
-            if (!(player.isUsingItem() && player.getUseItem().getItem() instanceof ClotOfTimeItem item))
+            var mc = Minecraft.getMinecraft();
+            var player = mc.thePlayer;
+
+            if (player == null || mc.playerController == null) {
+                rewinding = false;
+
+                return;
+            }
+
+            var held = player.getHeldItem();
+            var holdsClot = held != null && held.getItem() instanceof ClotOfTimeItem;
+
+            if (!holdsClot) {
+                rewinding = false;
+
+                return;
+            }
+
+            if (player.isUsingItem()) {
+                rewinding = true;
+
+                return;
+            }
+
+            if (!rewinding)
                 return;
 
-            if (player.getTicksUsingItem() <= 1)
+            if (mc.gameSettings.keyBindUseItem.getIsKeyPressed() && mc.currentScreen == null) {
+                player.setItemInUse(held, held.getMaxItemUseDuration());
+            } else {
+                rewinding = false;
+
+                mc.playerController.onStoppedUsingItem(player);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onRenderFrame(TickEvent.RenderTickEvent event) {
+            if (event.phase != TickEvent.Phase.START)
                 return;
 
-            var stack = player.getUseItem();
-            var path = stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_PATH, List.<PathPointData>of());
+            var minecraft = Minecraft.getMinecraft();
+            var player = minecraft.thePlayer;
+
+            if (player == null || minecraft.isGamePaused())
+                return;
+
+            if (!(player.isUsingItem() && player.itemInUse.getItem() instanceof ClotOfTimeItem item))
+                return;
+
+            if (player.getItemInUseDuration() <= 1)
+                return;
+
+            var stack = player.itemInUse;
+            var path = RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of());
 
             if (path.size() < 2)
                 return;
 
             var lastIndex = path.size() - 1;
-            double cursor = stack.getOrDefault(RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR, -1D);
+            double cursor = RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR.getOrDefault(stack, -1D);
 
             if (cursor < 0D || cursor > lastIndex)
                 cursor = lastIndex;
 
-            var partial = Mth.clamp(RenderUtils.getPartialTick(false), 0F, 1F);
-            var speed = 1.05D + Math.min(3D, Math.max(0, player.getTicksUsingItem() - 1) * 0.03D);
+            var partial = Mth.clamp(event.renderTickTime, 0F, 1F);
+            var speed = 1.05D + Math.min(3D, Math.max(0, player.getItemInUseDuration() - 1) * 0.03D);
 
             cursor = Math.max(0D, cursor - speed * partial);
 
-            var segment = Mth.floor(cursor);
+            var segment = MathHelper.floor_double(cursor);
             var t = (float) (cursor - segment);
 
             var p0 = path.get(Math.max(0, segment - 1));
@@ -594,51 +659,34 @@ public class ClotOfTimeItem extends RelicItem {
             var p2 = path.get(Math.min(lastIndex, segment + 1));
             var p3 = path.get(Math.min(lastIndex, segment + 2));
 
-            var currentDimension = player.level().dimension().location().toString();
-            var p1Dimension = p1.dimension().isBlank() ? currentDimension : p1.dimension();
-            var p2Dimension = p2.dimension().isBlank() ? currentDimension : p2.dimension();
+            var currentDimension = dimensionOf(player.worldObj);
+            var p1Dimension = p1.dimension().isEmpty() ? currentDimension : p1.dimension();
+            var p2Dimension = p2.dimension().isEmpty() ? currentDimension : p2.dimension();
 
-            double x;
-            double y;
-            double z;
+            if (!p1Dimension.equals(currentDimension) || !p2Dimension.equals(currentDimension))
+                return;
 
-            float targetYRot;
-            float targetXRot;
+            var x = (double) Mth.catmullrom(t, (float) p0.x(), (float) p1.x(), (float) p2.x(), (float) p3.x());
+            var y = (double) Mth.catmullrom(t, (float) p0.y(), (float) p1.y(), (float) p2.y(), (float) p3.y());
+            var z = (double) Mth.catmullrom(t, (float) p0.z(), (float) p1.z(), (float) p2.z(), (float) p3.z());
 
-            if (!p1Dimension.equals(p2Dimension)) {
-                var point = p1Dimension.equals(currentDimension) ? p1 : p2Dimension.equals(currentDimension) ? p2 : t <= 0.5F ? p1 : p2;
+            var targetRotation = item.interpolateLookRotationCatmullrom(t, p0, p1, p2, p3);
 
-                x = point.x();
-                y = point.y();
-                z = point.z();
+            var yRot = Mth.rotLerp(0.45F, player.rotationYaw, targetRotation.yRot());
+            var xRot = Mth.lerp(0.45F, player.rotationPitch, Mth.clamp(targetRotation.xRot(), -90F, 90F));
 
-                targetYRot = point.yRot();
-                targetXRot = point.xRot();
-            } else {
-                x = Mth.catmullrom(t, (float) p0.x(), (float) p1.x(), (float) p2.x(), (float) p3.x());
-                y = Mth.catmullrom(t, (float) p0.y(), (float) p1.y(), (float) p2.y(), (float) p3.y());
-                z = Mth.catmullrom(t, (float) p0.z(), (float) p1.z(), (float) p2.z(), (float) p3.z());
+            player.rotationYaw = yRot;
+            player.rotationPitch = xRot;
+            // The path holds feet heights; a 1.7.10 client player's posY is at its eyes.
+            player.setPosition(x, y + player.yOffset, z);
+            player.rotationYawHead = yRot;
+            player.motionX = player.motionY = player.motionZ = 0D;
 
-                var targetRotation = item.interpolateLookRotationCatmullrom(t, p0, p1, p2, p3);
-
-                targetYRot = targetRotation.yRot();
-                targetXRot = targetRotation.xRot();
-            }
-
-            var yRot = Mth.rotLerp(0.45F, player.getYRot(), targetYRot);
-            var xRot = Mth.lerp(0.45F, player.getXRot(), Mth.clamp(targetXRot, -90F, 90F));
-
-            player.setYRot(yRot);
-            player.setXRot(xRot);
-            player.setPos(x, y, z);
-            player.setYHeadRot(yRot);
-            player.setDeltaMovement(Vec3.ZERO);
-
-            player.yRotO = yRot;
-            player.xRotO = xRot;
-            player.yBodyRot = yRot;
-            player.yHeadRotO = yRot;
-            player.yBodyRotO = yRot;
+            player.prevRotationYaw = yRot;
+            player.prevRotationPitch = xRot;
+            player.renderYawOffset = yRot;
+            player.prevRotationYawHead = yRot;
+            player.prevRenderYawOffset = yRot;
             player.fallDistance = 0F;
         }
     }

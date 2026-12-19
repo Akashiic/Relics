@@ -2,8 +2,8 @@ package it.hurts.sskirillss.relics.client.screen.description.synergy.widgets;
 
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.base.AbstractDescriptionWidget;
 import it.hurts.sskirillss.relics.client.screen.description.synergy.SynergyDescriptionScreen;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.sounds.SoundManager;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
 
 public class SynergyCardsContainerWidget extends AbstractDescriptionWidget {
     private final SynergyDescriptionScreen screen;

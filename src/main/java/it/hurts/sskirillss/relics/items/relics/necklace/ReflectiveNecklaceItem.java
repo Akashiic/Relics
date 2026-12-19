@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.items.relics.necklace;
 
+import it.hurts.sskirillss.relics.utils.KnownMovement;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -25,10 +28,10 @@ import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTempla
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.ServerScheduler;
-import net.minecraft.world.entity.LivingEntity;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.minecraft.entity.EntityLivingBase;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
 
 import java.util.Comparator;
 
@@ -116,7 +119,7 @@ public class ReflectiveNecklaceItem extends WearableRelicItem {
                 .build();
     }
 
-    @EventBusSubscriber(modid = Relics.MODID)
+    @EventBusSubscriber
     public static class CommonEvents {
         @SubscribeEvent
         public static void onLivingDamage(LivingDamageEvent.Pre event) {
@@ -124,14 +127,14 @@ public class ReflectiveNecklaceItem extends WearableRelicItem {
             var damage = event.getOriginalDamage();
             var entity = event.getEntity();
 
-            var level = entity.level();
-            var random = level.getRandom();
+            var level = entity.worldObj;
+            var random = level.rand;
 
             if (damage >= 1) {
                 for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.REFLECTIVE_NECKLACE.get(), "reflection")) {
                     var stack = entry.stack();
 
-                    if (level.getRandom().nextDouble() > entry.stat("chance"))
+                    if (level.rand.nextDouble() > entry.stat("chance"))
                         continue;
 
                     var orbDamage = Math.clamp((float) (damage * entry.stat("damage")), Float.MIN_VALUE, Float.MAX_VALUE);
@@ -143,17 +146,17 @@ public class ReflectiveNecklaceItem extends WearableRelicItem {
                     orb.setStun(entry.rank("stun") ? (int) entry.stat("stun") : 0);
                     orb.setLifetime((int) (entry.stat("lifetime") * 20));
                     orb.setFlawless(entry.relicData().isVisuallyFlawless());
-                    orb.setPos(entity.getEyePosition());
+                    orb.setPos(Vec3.eyePosition(entity));
                     orb.setDamage(orbDamage);
                     orb.setOwner(entity);
                     orb.setStack(stack);
 
                     if (source != null)
-                        orb.setDeltaMovement(entity.position().subtract(source.position()).normalize().add(MathUtils.randomFloat(random) * 0.5D, 0, MathUtils.randomFloat(random) * 0.5D));
+                        orb.setDeltaMovement(Vec3.position(entity).subtract(Vec3.position(source)).normalize().add(MathUtils.randomFloat(random) * 0.5D, 0, MathUtils.randomFloat(random) * 0.5D));
                     else
                         orb.setDeltaMovement(MathUtils.randomFloat(random) * 0.5D, 0.5D + random.nextFloat() * 0.25D, MathUtils.randomFloat(random) * 0.5D);
 
-                    level.addFreshEntity(orb);
+                    level.spawnEntityInWorld(orb);
 
                     entry.addExperience("construct", orbDamage * 0.1D);
 
@@ -161,18 +164,18 @@ public class ReflectiveNecklaceItem extends WearableRelicItem {
                 }
             }
 
-            if (!(event.getSource().getEntity() instanceof LivingEntity livingSource))
+            if (!(event.getSource().getEntity() instanceof EntityLivingBase livingSource))
                 return;
 
             if (!RelicStackingUtils.stacks(livingSource, RelicsItems.REFLECTIVE_NECKLACE.get(), "reflection").isEmpty()) {
                 var step = 0;
 
-                for (var orb : level.getEntitiesOfClass(ReflectiveOrbEntity.class, livingSource.getBoundingBox().inflate(ORB_SEARCH_RADIUS)).stream()
-                        .filter(orb -> !orb.isTargeted() && orb.getOwner() instanceof LivingEntity owner && owner.getStringUUID().equals(livingSource.getStringUUID()))
-                        .sorted(Comparator.comparingInt(orb -> (int) orb.position().distanceTo(entity.position())))
+                for (var orb : WorldUtils.getEntitiesOfClass(level, ReflectiveOrbEntity.class, livingSource.boundingBox.expand(ORB_SEARCH_RADIUS, ORB_SEARCH_RADIUS, ORB_SEARCH_RADIUS)).stream()
+                        .filter(orb -> !orb.isTargeted() && orb.getOwner() instanceof EntityLivingBase owner && owner.getUniqueID().toString().equals(livingSource.getUniqueID().toString()))
+                        .sorted(Comparator.comparingInt(orb -> (int) orb.position().distanceTo(Vec3.position(entity))))
                         .toList()) {
 
-                    ServerScheduler.schedule(step++ * 2, () -> orb.setTarget(entity.position().add(0D, entity.getBbHeight(), 0D).add(entity.getKnownMovement())));
+                    ServerScheduler.schedule(step++ * 2, () -> orb.setTarget(Vec3.position(entity).add(0D, entity.height, 0D).add(KnownMovement.of(entity))));
                 }
             }
         }

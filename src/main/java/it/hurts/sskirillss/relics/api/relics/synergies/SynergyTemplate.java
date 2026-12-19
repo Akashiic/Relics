@@ -3,7 +3,7 @@ package it.hurts.sskirillss.relics.api.relics.synergies;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
-import com.mojang.datafixers.util.Function3;
+import it.hurts.sskirillss.relics.misc.function.Function3;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.AbilityTargetingTemplate;
 import it.hurts.sskirillss.relics.api.relics.synergies.conditions.AbilityConditionTemplate;
@@ -12,8 +12,8 @@ import it.hurts.sskirillss.relics.api.relics.synergies.stats.SynergyStatTemplate
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -25,7 +25,7 @@ import java.util.Map;
 public class SynergyTemplate {
     private final String id;
 
-    private final Function3<Player, ItemStack, String, String> icon;
+    private final Function3<EntityPlayer, ItemStack, String, String> icon;
     private final Map<String, SynergyStatTemplate> stats;
     private final List<String> modes;
     private final Multimap<Integer, String> rankModifiers;
@@ -43,7 +43,7 @@ public class SynergyTemplate {
     public static class SynergyTemplateBuilder {
         private final String id;
 
-        private Function3<Player, ItemStack, String, String> icon = (player, stack, synergy) -> {
+        private Function3<EntityPlayer, ItemStack, String, String> icon = (player, stack, synergy) -> {
             var relic = (IRelicItem) stack.getItem();
             var synergyData = relic.getRelicData(player, stack).getAbilitiesData().getSynergyData(synergy);
 
@@ -75,7 +75,7 @@ public class SynergyTemplate {
             this.targeting = base.getTargeting();
         }
 
-        public SynergyTemplateBuilder icon(Function3<Player, ItemStack, String, String> icon) {
+        public SynergyTemplateBuilder icon(Function3<EntityPlayer, ItemStack, String, String> icon) {
             this.icon = icon;
 
             return this;

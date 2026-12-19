@@ -1,29 +1,29 @@
 package it.hurts.sskirillss.relics.api.relic_containers;
 
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
 public abstract class RelicContainer {
-    public abstract Function<LivingEntity, List<ItemStack>> gatherRelics();
+    public abstract Function<EntityLivingBase, List<ItemStack>> gatherRelics();
 
-    public Function<Player, List<RelicStackReference>> gatherRelicReferences() {
+    public Function<EntityPlayer, List<RelicStackReference>> gatherRelicReferences() {
         return player -> List.of();
     }
 
-    public Function<Player, List<AbilityReference>> gatherAbilityReferences() {
+    public Function<EntityPlayer, List<AbilityReference>> gatherAbilityReferences() {
         return player -> {
             List<AbilityReference> references = new ArrayList<>();
 
             for (var reference : this.gatherRelicReferences().apply(player)) {
                 var stack = reference.getStack(player);
 
-                if (!(stack.getItem() instanceof IRelicItem relic))
+                if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
                     continue;
 
                 var abilitiesData = relic.getRelicData(player, stack).getAbilitiesData();

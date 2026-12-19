@@ -7,8 +7,8 @@ import it.hurts.sskirillss.relics.client.screen.description.ability.widgets.Abil
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.AbilityDescriptionContainerWidget;
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.DescriptionContainerWidget;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 public class AbilityDescriptionDescriptionSubcategory extends DescriptionSubcategory {
     public AbilityDescriptionDescriptionSubcategory() {
@@ -16,7 +16,7 @@ public class AbilityDescriptionDescriptionSubcategory extends DescriptionSubcate
     }
 
     @Override
-    public int getOrder(LivingEntity entity, ItemStack stack) {
+    public int getOrder(EntityLivingBase entity, ItemStack stack) {
         return 1;
     }
 
@@ -26,7 +26,7 @@ public class AbilityDescriptionDescriptionSubcategory extends DescriptionSubcate
     }
 
     @Override
-    public boolean shouldAppear(DescriptionScreen source, LivingEntity entity, ItemStack stack) {
+    public boolean shouldAppear(DescriptionScreen source, EntityLivingBase entity, ItemStack stack) {
         return source instanceof AbilityDescriptionScreen;
     }
 }

@@ -1,40 +1,51 @@
 package it.hurts.sskirillss.relics.client.gui.layers;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import it.hurts.octostudios.octolib.client.animation.easing.EaseType;
-import it.hurts.octostudios.octolib.client.animation.easing.TransitionType;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import it.hurts.sskirillss.relics.client.compat.Window;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.items.relics.back.LeafyMantleItem;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
-import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import it.hurts.sskirillss.relics.utils.data.SpriteMirror;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
-import net.minecraft.client.renderer.BiomeColors;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
 
 import java.awt.*;
 
-public class LeafyMantleHideLayer implements LayeredDraw.Layer {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/leafy_mantle_hide.png");
-    private static final ResourceLocation VIGNETTE = ResourceLocation.withDefaultNamespace("textures/misc/vignette.png");
+/**
+ * Leaves over the screen edges while the Leafy Mantle hides its wearer (a GUI layer below all others upstream).
+ */
+public class LeafyMantleHideLayer {
+    private static final ResourceLocation TEXTURE = new ResourceLocation(Relics.MODID, "textures/hud/leafy_mantle_hide.png");
+    private static final ResourceLocation VIGNETTE = new ResourceLocation("textures/misc/vignette.png");
 
-    @Override
-    public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
-        var MC = Minecraft.getInstance();
-        var player = MC.player;
+    @SubscribeEvent
+    public void onOverlay(RenderGameOverlayEvent.Pre event) {
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL)
+            return;
+
+        render(new GuiGraphics(Minecraft.getMinecraft()), event.partialTicks);
+    }
+
+    public void render(GuiGraphics guiGraphics, float partialTick) {
+        var MC = Minecraft.getMinecraft();
+        var player = MC.thePlayer;
 
         if (player == null)
             return;
 
         var stack = EntityUtils.findEquippedCurio(player, RelicsItems.LEAFY_MANTLE.get());
 
-        if (!(stack.getItem() instanceof LeafyMantleItem relic) || !relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("camouflage").getRankModifierData("disappearance").isEnabled())
+        if (!(stack != null && stack.getItem() instanceof LeafyMantleItem relic) || !relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("camouflage").getRankModifierData("disappearance").isEnabled())
             return;
 
         var progress = relic.getCurrentProgress(stack);
@@ -43,7 +54,6 @@ public class LeafyMantleHideLayer implements LayeredDraw.Layer {
             return;
 
         var maxProgress = relic.getMaxProgress();
-        var partialTick = RenderUtils.getPartialTick(false);
 
         var progressRatio = (float) TransitionType.QUAD.apply(EaseType.EASE_IN_OUT, Math.min(1F, (progress + (partialTick * (relic.isHiding(stack) ? 1 : -1))) / maxProgress));
 
@@ -51,7 +61,7 @@ public class LeafyMantleHideLayer implements LayeredDraw.Layer {
 
         poseStack.pushPose();
 
-        var window = MC.getWindow();
+        var window = Window.get();
         var width = window.getGuiScaledWidth();
         var height = window.getGuiScaledHeight();
 
@@ -63,7 +73,7 @@ public class LeafyMantleHideLayer implements LayeredDraw.Layer {
         var offsetX = texWidth * (1 - progressRatio);
         var offsetY = texHeight * (1 - progressRatio);
 
-        var color = new Color(BiomeColors.getAverageGrassColor(player.level(), player.blockPosition())).brighter();
+        var color = new Color(grassColor(player)).brighter();
 
         RenderSystem.enableBlend();
 
@@ -113,5 +123,11 @@ public class LeafyMantleHideLayer implements LayeredDraw.Layer {
         RenderSystem.disableBlend();
 
         poseStack.popPose();
+    }
+
+    private static int grassColor(net.minecraft.entity.player.EntityPlayer player) {
+        int x = MathHelper.floor_double(player.posX), y = MathHelper.floor_double(player.boundingBox.minY), z = MathHelper.floor_double(player.posZ);
+
+        return player.worldObj.getBiomeGenForCoords(x, z).getBiomeGrassColor(x, y, z);
     }
 }

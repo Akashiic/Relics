@@ -2,14 +2,14 @@ package it.hurts.sskirillss.relics.client.screen.description.misc;
 
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.item.ItemStack;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 import java.awt.*;
 
@@ -49,9 +49,9 @@ public class DescriptionUtils {
         return Color.HSBtoRGB(hsbValues[0], hsbValues[1], hsbValues[2]);
     }
 
-    private static final ResourceLocation TOOLTIP = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/tooltip.png");
+    private static final ResourceLocation TOOLTIP = new ResourceLocation(Relics.MODID, "textures/gui/description/general/tooltip.png");
 
-    @OnlyIn(Dist.CLIENT)
+    @SideOnly(Side.CLIENT)
     public static void drawTooltipBackground(GuiGraphics guiGraphics, int width, int height, int x, int y) {
         int texWidth = 12;
         int texHeight = 15;
@@ -74,20 +74,20 @@ public class DescriptionUtils {
         guiGraphics.blit(TOOLTIP, x + 8, y + height + 9, width + 2, 3, 11, 4, 1, 3, texWidth, texHeight);
     }
 
-    public static AbstractContainerMenu getContainerMenu(Player player) {
-        return player.containerMenu.containerId == player.inventoryMenu.containerId ? player.inventoryMenu : player.containerMenu;
+    public static Container getContainerMenu(EntityPlayer player) {
+        return player.openContainer != null ? player.openContainer : player.inventoryContainer;
     }
 
-    public static ItemStack gatherRelicStack(Player player, int slot) {
+    public static ItemStack gatherRelicStack(EntityPlayer player, int slot) {
         var menu = getContainerMenu(player);
 
-        if (!menu.isValidSlotIndex(slot))
-            return ItemStack.EMPTY;
+        if (slot < 0 || slot >= menu.inventorySlots.size())
+            return null;
 
-        var stack = menu.getSlot(slot).getItem();
+        var stack = menu.getSlot(slot).getStack();
 
         if (!(stack.getItem() instanceof IRelicItem))
-            return ItemStack.EMPTY;
+            return null;
 
         return stack;
     }

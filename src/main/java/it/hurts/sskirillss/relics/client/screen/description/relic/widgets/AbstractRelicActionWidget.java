@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -14,11 +14,11 @@ import it.hurts.sskirillss.relics.network.packets.leveling.PacketRelicTweak;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import java.util.Random;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -53,7 +53,7 @@ public abstract class AbstractRelicActionWidget extends AbstractDescriptionWidge
 
         var actionId = this.getOperation().toString().toLowerCase(Locale.ROOT);
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/relic/" + actionId + "_button_" + (this.isLocked() ? "inactive" : "active") + ".png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/relic/" + actionId + "_button_" + (this.isLocked() ? "inactive" : "active") + ".png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .pos(this.getX(), this.getY())
                 .end();
@@ -67,12 +67,12 @@ public abstract class AbstractRelicActionWidget extends AbstractDescriptionWidge
 
     @Override
     public void onTick() {
-        if (minecraft.player == null)
+        if (minecraft.thePlayer == null)
             return;
 
-        RandomSource random = minecraft.player.getRandom();
+        Random random = minecraft.thePlayer.getRNG();
 
-        if (!isHovered() || minecraft.player.tickCount % 5 != 0)
+        if (!isHovered() || minecraft.thePlayer.ticksExisted % 5 != 0)
             return;
 
         ParticleStorage.addParticle((Screen) screen, new ExperienceParticleData(

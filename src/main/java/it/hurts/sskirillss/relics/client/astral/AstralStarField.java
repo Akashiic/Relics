@@ -1,22 +1,21 @@
 package it.hurts.sskirillss.relics.client.astral;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import it.hurts.sskirillss.relics.init.RelicsCoreShaders;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.levelgen.LegacyRandomSource;
-import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
+import it.hurts.sskirillss.relics.Relics;
+import it.hurts.sskirillss.relics.client.shader.GlslProgram;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.util.ResourceLocation;
 import org.joml.Vector3f;
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
+/**
+ * The astral sky: a nebula dome drawn by a shader around the camera and six layers of far, slowly turning stars.
+ */
 public class AstralStarField {
     private static final float DOME_RADIUS = 40F;
     private static final float[] LAYER_DISTANCE = {118F, 108F, 98F, 88F, 78F, 68F};
@@ -33,12 +32,15 @@ public class AstralStarField {
 
     private static final List<List<Star>> LAYERS = new ArrayList<>();
 
+    private static GlslProgram nebula;
+    private static boolean nebulaLoaded;
+
     private record Star(Vector3f position, float size, float angle, float pulseOffset, float pulseSpeed) {
     }
 
     static {
         for (var layer = 0; layer < LAYER_COUNT.length; layer++) {
-            var random = new LegacyRandomSource(LAYER_SEED[layer]);
+            var random = new Random(LAYER_SEED[layer]);
             var stars = new ArrayList<Star>();
 
             while (stars.size() < LAYER_COUNT[layer]) {
@@ -57,26 +59,36 @@ public class AstralStarField {
         }
     }
 
-    public static void renderDome(Matrix4f view, float time, Vec3 camera) {
-        var shader = RelicsCoreShaders.ASTRAL_NEBULA_SHADER;
+    private static GlslProgram nebula() {
+        if (!nebulaLoaded) {
+            nebulaLoaded = true;
+            nebula = GlslProgram.load(new ResourceLocation(Relics.MODID, "shaders/legacy/position_direction.vsh"), new ResourceLocation(Relics.MODID, "shaders/legacy/astral_nebula.fsh"));
+        }
+
+        return nebula;
+    }
+
+    /**
+     * The nebula, drawn with the view rotation only (the dome follows the camera). Without shaders the cleared
+     * deep-violet background stands in for it.
+     */
+    public static void renderDome(float time, Vec3 camera) {
+        var shader = nebula();
 
         if (shader == null)
             return;
 
-        var modelView = RenderSystem.getModelViewStack();
+        shader.use();
+        shader.set("Time", time);
+        shader.set("Offset", (float) camera.x, (float) camera.y, (float) camera.z);
 
-        modelView.pushMatrix();
-        modelView.mul(view);
+        GL11.glDisable(GL11.GL_TEXTURE_2D);
 
-        RenderSystem.applyModelViewMatrix();
-        RenderSystem.setShader(() -> shader);
-
-        shader.safeGetUniform("Time").set(time);
-        shader.safeGetUniform("Offset").set((float) camera.x, (float) camera.y, (float) camera.z);
-
-        var builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        var builder = Tessellator.instance;
         var stacks = 14;
         var slices = 28;
+
+        builder.startDrawingQuads();
 
         for (var i = 0; i < stacks; i++) {
             var lat1 = (float) Math.PI * i / stacks - (float) Math.PI / 2F;
@@ -93,23 +105,18 @@ public class AstralStarField {
             }
         }
 
-        var mesh = builder.build();
+        builder.draw();
 
-        if (mesh != null)
-            BufferUploader.drawWithShader(mesh);
+        GlslProgram.release();
 
-        modelView.popMatrix();
-
-        RenderSystem.applyModelViewMatrix();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
     }
 
-    private static void vertex(VertexConsumer builder, float latitude, float longitude) {
+    private static void vertex(Tessellator builder, float latitude, float longitude) {
         builder.addVertex(Mth.cos(latitude) * Mth.cos(longitude) * DOME_RADIUS, Mth.sin(latitude) * DOME_RADIUS, Mth.cos(latitude) * Mth.sin(longitude) * DOME_RADIUS);
     }
 
-    public static void renderStars(PoseStack pose, Vector3f right, Vector3f up, float time) {
-        var matrix = pose.last().pose();
-
+    public static void renderStars(Vector3f right, Vector3f up, float time) {
         for (var layer = 0; layer < LAYERS.size(); layer++) {
             var builder = AstralSprites.begin(AstralSprites.STARS[layer]);
             var tint = layer % 2 == 0 ? SECONDARY : PRIMARY;
@@ -124,7 +131,7 @@ public class AstralStarField {
                 var color = AstralSprites.mix((int) (red * 255F) << 16 | (int) (green * 255F) << 8 | (int) (blue * 255F), 0x4A2C9A, fog);
                 var alpha = (int) (255F * Mth.clamp(LAYER_ALPHA[layer] * alphaPulse * (1F - fog * 0.45F), 0F, 1F));
 
-                AstralSprites.quad(builder, matrix, star.position().x, star.position().y, star.position().z, right, up, star.size(), star.angle() + time * 20F * LAYER_SPIN[layer], color, alpha);
+                AstralSprites.quad(builder, star.position().x, star.position().y, star.position().z, right, up, star.size(), star.angle() + time * 20F * LAYER_SPIN[layer], color, alpha);
             }
 
             AstralSprites.end(builder);

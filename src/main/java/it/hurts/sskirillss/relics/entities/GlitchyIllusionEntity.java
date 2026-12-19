@@ -1,5 +1,10 @@
 package it.hurts.sskirillss.relics.entities;
 
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.DamageSources;
+import it.hurts.sskirillss.relics.entities.compat.ModernEntity;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.items.relics.back.GlitchyMantleItem;
@@ -12,25 +17,24 @@ import it.hurts.sskirillss.relics.utils.ParticleUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.nbt.NBTTagCompound;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import net.minecraft.world.WorldServer;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.util.DamageSource;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.Entity;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.entities.compat.ModernProjectile;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.entities.compat.ProjectileCompat;
+import net.minecraft.world.World;
+import net.minecraft.util.AxisAlignedBB;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -39,7 +43,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.UUID;
 
-public class GlitchyIllusionEntity extends Entity {
+public class GlitchyIllusionEntity extends ModernEntity {
     private static final EntityDataAccessor<Integer> OWNER_ID = SynchedEntityData.defineId(GlitchyIllusionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFETIME = SynchedEntityData.defineId(GlitchyIllusionEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STUN_DURATION = SynchedEntityData.defineId(GlitchyIllusionEntity.class, EntityDataSerializers.INT);
@@ -59,38 +63,45 @@ public class GlitchyIllusionEntity extends Entity {
 
     @Getter
     @Setter
-    private ItemStack stack = ItemStack.EMPTY;
+    private ItemStack stack = null;
 
-    public GlitchyIllusionEntity(EntityType<? extends GlitchyIllusionEntity> type, Level level) {
-        super(type, level);
+    public GlitchyIllusionEntity(World world) {
 
-        this.noPhysics = true;
+        this(RelicsEntities.GLITCHY_ILLUSION.get(), world);
+
     }
 
-    public void setOwner(LivingEntity owner) {
-        this.ownerUuid = owner.getUUID();
-        this.getEntityData().set(OWNER_ID, owner.getId());
+
+    public GlitchyIllusionEntity(EntityType<? extends GlitchyIllusionEntity> type, World level) {
+        super(type, level);
+
+        this.noClip = true;
+    }
+
+    public void setOwner(EntityLivingBase owner) {
+        this.ownerUuid = owner.getUniqueID();
+        this.entityData().set(OWNER_ID, owner.getEntityId());
     }
 
     @Nullable
-    public LivingEntity getOwner() {
-        var ownerId = this.getEntityData().get(OWNER_ID);
-        var entity = ownerId >= 0 ? this.level().getEntity(ownerId) : null;
+    public EntityLivingBase getOwner() {
+        var ownerId = this.entityData().get(OWNER_ID);
+        var entity = ownerId >= 0 ? this.worldObj.getEntityByID(ownerId) : null;
 
-        if (entity instanceof LivingEntity owner) {
-            if (!this.level().isClientSide())
-                this.ownerUuid = owner.getUUID();
+        if (entity instanceof EntityLivingBase owner) {
+            if (!this.worldObj.isRemote)
+                this.ownerUuid = owner.getUniqueID();
 
             return owner;
         }
 
-        if (this.level().isClientSide() || this.ownerUuid == null || !(this.level() instanceof ServerLevel serverLevel))
+        if (this.worldObj.isRemote || this.ownerUuid == null || !(this.worldObj instanceof WorldServer serverLevel))
             return null;
 
-        var uuidEntity = serverLevel.getEntity(this.ownerUuid);
+        var uuidEntity = WorldUtils.getEntityByUUID(serverLevel, this.ownerUuid);
 
-        if (uuidEntity instanceof LivingEntity owner) {
-            this.getEntityData().set(OWNER_ID, owner.getId());
+        if (uuidEntity instanceof EntityLivingBase owner) {
+            this.entityData().set(OWNER_ID, owner.getEntityId());
 
             return owner;
         }
@@ -99,63 +110,62 @@ public class GlitchyIllusionEntity extends Entity {
     }
 
     public void setLifetime(int lifetime) {
-        this.getEntityData().set(LIFETIME, lifetime);
+        this.entityData().set(LIFETIME, lifetime);
     }
 
     public int getLifetime() {
-        return this.getEntityData().get(LIFETIME);
+        return this.entityData().get(LIFETIME);
     }
 
     public void setStunDuration(int duration) {
-        this.getEntityData().set(STUN_DURATION, duration);
+        this.entityData().set(STUN_DURATION, duration);
     }
 
     public int getStunDuration() {
-        return this.getEntityData().get(STUN_DURATION);
+        return this.entityData().get(STUN_DURATION);
     }
 
     public void setStunRadius(float radius) {
-        this.getEntityData().set(STUN_RADIUS, Math.max(0F, radius));
+        this.entityData().set(STUN_RADIUS, Math.max(0F, radius));
     }
 
     public float getStunRadius() {
-        return this.getEntityData().get(STUN_RADIUS);
+        return this.entityData().get(STUN_RADIUS);
     }
 
     public void setFlawless(boolean flawless) {
-        this.getEntityData().set(IS_FLAWLESS, flawless);
+        this.entityData().set(IS_FLAWLESS, flawless);
     }
 
     public boolean isFlawless() {
-        return this.getEntityData().get(IS_FLAWLESS);
+        return this.entityData().get(IS_FLAWLESS);
     }
 
-    public void startEchoAttack(LivingEntity target, ItemStack stack) {
-        var dx = target.getX() - this.getX();
-        var dz = target.getZ() - this.getZ();
+    public void startEchoAttack(EntityLivingBase target, ItemStack stack) {
+        var dx = target.posX - this.getX();
+        var dz = target.posZ - this.getZ();
         var rotation = (float) (Mth.atan2(dz, dx) * (180F / Math.PI)) - 90F;
-        var dy = target.getEyeY() - this.getEyeY();
+        var dy = Vec3.eyePosition(target).y - this.getEyeY();
         var horizontalDistance = Math.sqrt(dx * dx + dz * dz);
         var headPitch = (float) -(Mth.atan2(dy, horizontalDistance) * (180F / Math.PI));
 
         this.setYRot(rotation);
-        this.setYHeadRot(rotation);
         this.setXRot(headPitch);
-        this.getEntityData().set(ECHO_ATTACK_TICKS, ECHO_ATTACK_DURATION);
-        this.getEntityData().set(ECHO_ATTACK_ITEM, stack.copy());
-        this.getEntityData().set(ECHO_HEAD_PITCH, headPitch);
+        this.entityData().set(ECHO_ATTACK_TICKS, ECHO_ATTACK_DURATION);
+        this.entityData().set(ECHO_ATTACK_ITEM, stack.copy());
+        this.entityData().set(ECHO_HEAD_PITCH, headPitch);
     }
 
     public int getEchoAttackTicks() {
-        return this.getEntityData().get(ECHO_ATTACK_TICKS);
+        return this.entityData().get(ECHO_ATTACK_TICKS);
     }
 
     public ItemStack getEchoAttackItem() {
-        return this.getEntityData().get(ECHO_ATTACK_ITEM);
+        return this.entityData().get(ECHO_ATTACK_ITEM);
     }
 
     public float getEchoHeadPitch() {
-        return this.getEntityData().get(ECHO_HEAD_PITCH);
+        return this.entityData().get(ECHO_HEAD_PITCH);
     }
 
     public float getEchoAttackProgress(float partialTicks) {
@@ -168,24 +178,24 @@ public class GlitchyIllusionEntity extends Entity {
     }
 
     public void setSnapshotXRot(float xRot) {
-        this.getEntityData().set(SNAPSHOT_X_ROT, xRot);
+        this.entityData().set(SNAPSHOT_X_ROT, xRot);
     }
 
     public float getSnapshotXRot() {
-        return this.getEntityData().get(SNAPSHOT_X_ROT);
+        return this.entityData().get(SNAPSHOT_X_ROT);
     }
 
     private void setElectricChainState(boolean active, boolean flawless) {
-        this.getEntityData().set(ELECTRIC_CHAIN_ACTIVE, active);
-        this.getEntityData().set(ELECTRIC_CHAIN_FLAWLESS, flawless);
+        this.entityData().set(ELECTRIC_CHAIN_ACTIVE, active);
+        this.entityData().set(ELECTRIC_CHAIN_FLAWLESS, flawless);
     }
 
     private boolean isElectricChainActive() {
-        return this.getEntityData().get(ELECTRIC_CHAIN_ACTIVE);
+        return this.entityData().get(ELECTRIC_CHAIN_ACTIVE);
     }
 
     private boolean isElectricChainFlawless() {
-        return this.getEntityData().get(ELECTRIC_CHAIN_FLAWLESS);
+        return this.entityData().get(ELECTRIC_CHAIN_FLAWLESS);
     }
 
     @Override
@@ -194,15 +204,15 @@ public class GlitchyIllusionEntity extends Entity {
 
         this.setDeltaMovement(0D, 0D, 0D);
 
-        if (!this.level().isClientSide() && this.getEchoAttackTicks() > 0) {
-            this.getEntityData().set(ECHO_ATTACK_TICKS, this.getEchoAttackTicks() - 1);
+        if (!this.worldObj.isRemote && this.getEchoAttackTicks() > 0) {
+            this.entityData().set(ECHO_ATTACK_TICKS, this.getEchoAttackTicks() - 1);
 
             if (this.getEchoAttackTicks() <= 0)
-                this.getEntityData().set(ECHO_ATTACK_ITEM, ItemStack.EMPTY);
+                this.entityData().set(ECHO_ATTACK_ITEM, null);
         }
 
-        if (this.tickCount > this.getLifetime()) {
-            if (!this.level().isClientSide())
+        if (this.ticksExisted > this.getLifetime()) {
+            if (!this.worldObj.isRemote)
                 this.spawnGlitchDissolve();
 
             this.discard();
@@ -212,7 +222,7 @@ public class GlitchyIllusionEntity extends Entity {
 
         this.tickElectricSynergy();
 
-        if (this.level().isClientSide())
+        if (this.worldObj.isRemote)
             return;
 
         var owner = this.getOwner();
@@ -220,7 +230,7 @@ public class GlitchyIllusionEntity extends Entity {
         if (this.checkOwnerProjectileHits(owner))
             return;
 
-        var hitTargets = this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox(), entity -> this.canAffectTarget(entity, owner));
+        var hitTargets = WorldUtils.getEntitiesOfClass(this.worldObj, EntityLivingBase.class, this.boundingBox, entity -> this.canAffectTarget(entity, owner));
 
         if (hitTargets.isEmpty())
             return;
@@ -236,7 +246,7 @@ public class GlitchyIllusionEntity extends Entity {
 
         ElectricSynergy synergy;
 
-        if (this.level().isClientSide()) {
+        if (this.worldObj.isRemote) {
             if (!this.isElectricChainActive())
                 return;
 
@@ -250,7 +260,7 @@ public class GlitchyIllusionEntity extends Entity {
         if (synergy == null)
             return;
 
-        var illusions = this.level().getEntitiesOfClass(GlitchyIllusionEntity.class, owner.getBoundingBox().inflate(96D),
+        var illusions = WorldUtils.getEntitiesOfClass(this.worldObj, GlitchyIllusionEntity.class, owner.boundingBox.expand(96D, 96D, 96D),
                         illusion -> illusion.isAlive() && illusion.getOwner() == owner)
                 .stream()
                 .sorted(Comparator.comparingInt(GlitchyIllusionEntity::getId))
@@ -264,10 +274,10 @@ public class GlitchyIllusionEntity extends Entity {
         for (var i = 1; i < illusions.size(); i++) {
             var previous = illusions.get(i - 1);
             var current = illusions.get(i);
-            var start = previous.position().add(0D, previous.getBbHeight() * 0.55D, 0D);
-            var end = current.position().add(0D, current.getBbHeight() * 0.55D, 0D);
+            var start = Vec3.position(previous).add(0D, previous.getBbHeight() * 0.55D, 0D);
+            var end = Vec3.position(current).add(0D, current.getBbHeight() * 0.55D, 0D);
 
-            if (this.level().isClientSide())
+            if (this.worldObj.isRemote)
                 this.spawnElectricChainParticles(start, end, synergy.flawless());
             else
                 this.hurtElectricChainTargets(owner, start, end, synergy.damage(), damagedTargets);
@@ -275,9 +285,9 @@ public class GlitchyIllusionEntity extends Entity {
     }
 
     @Nullable
-    private static ElectricSynergy resolveElectricSynergy(LivingEntity owner) {
+    private static ElectricSynergy resolveElectricSynergy(EntityLivingBase owner) {
         var hasShock = EntityUtils.findEquippedCurios(owner, RelicsItems.JELLYFISH_NECKLACE.get()).stream()
-                .filter(stack -> stack.getItem() instanceof JellyfishNecklaceItem relic
+                .filter(stack -> stack != null && stack.getItem() instanceof JellyfishNecklaceItem relic
                         && relic.getRelicData(owner, stack).getAbilitiesData().getAbilityData("shock").canPlayerUse(owner))
                 .anyMatch(stack -> {
                     var relic = (JellyfishNecklaceItem) stack.getItem();
@@ -291,7 +301,7 @@ public class GlitchyIllusionEntity extends Entity {
         var flawless = false;
 
         for (var stack : EntityUtils.findEquippedCurios(owner, RelicsItems.GLITCHY_MANTLE.get())) {
-            if (!(stack.getItem() instanceof GlitchyMantleItem relic))
+            if (!(stack != null && stack.getItem() instanceof GlitchyMantleItem relic))
                 continue;
 
             var relicData = relic.getRelicData(owner, stack);
@@ -308,9 +318,9 @@ public class GlitchyIllusionEntity extends Entity {
         return damage > 0D ? new ElectricSynergy((float) damage, flawless) : null;
     }
 
-    private void hurtElectricChainTargets(LivingEntity owner, Vec3 start, Vec3 end, float damage, HashSet<UUID> damagedTargets) {
+    private void hurtElectricChainTargets(EntityLivingBase owner, Vec3 start, Vec3 end, float damage, HashSet<UUID> damagedTargets) {
         var radius = 0.35D;
-        var segmentBox = new AABB(
+        var segmentBox = AxisAlignedBB.getBoundingBox(
                 Math.min(start.x, end.x) - radius,
                 Math.min(start.y, end.y) - radius,
                 Math.min(start.z, end.z) - radius,
@@ -319,12 +329,12 @@ public class GlitchyIllusionEntity extends Entity {
                 Math.max(start.z, end.z) + radius
         );
 
-        for (var target : this.level().getEntitiesOfClass(LivingEntity.class, segmentBox,
-                entity -> entity != owner && entity.isAlive() && TargetingUtils.canHarmSynergy(owner, entity, this.getStack(), "electricity"))) {
-            if (!target.getBoundingBox().inflate(0.1D).clip(start, end).isPresent() || !damagedTargets.add(target.getUUID()))
+        for (var target : WorldUtils.getEntitiesOfClass(this.worldObj, EntityLivingBase.class, segmentBox,
+                entity -> entity != owner && entity.isEntityAlive() && TargetingUtils.canHarmSynergy(owner, entity, this.getStack(), "electricity"))) {
+            if (target.boundingBox.expand(0.1D, 0.1D, 0.1D).calculateIntercept(start.toVanilla(), end.toVanilla()) == null || !damagedTargets.add(target.getUniqueID()))
                 continue;
 
-            TargetingUtils.hurtEnemyBySynergy(target, this.level().damageSources().thrown(this, owner), damage, this.getStack(), "electricity");
+            TargetingUtils.hurtEnemyBySynergy(target, DamageSources.thrown(this, owner), damage, this.getStack(), "electricity");
         }
     }
 
@@ -333,21 +343,21 @@ public class GlitchyIllusionEntity extends Entity {
         var color = FlawlessUtils.getColor(flawless, new Color(20 + random.nextInt(50), 220 + random.nextInt(35), 80 + random.nextInt(90)));
         var particle = ParticleUtils.constructSimpleSpark(color, 0.18F + random.nextFloat() * 0.08F, 3, 0.86F);
 
-        ParticleUtils.createLightning(this.level(), start, end, 3, 3.5D, 0.2D, 12D, 0.004D, particle);
+        ParticleUtils.createLightning(this.worldObj, start, end, 3, 3.5D, 0.2D, 12D, 0.004D, particle);
     }
 
-    private void detonate(@Nullable LivingEntity owner, boolean byOwner) {
-        if (this.level().isClientSide())
+    private void detonate(@Nullable EntityLivingBase owner, boolean byOwner) {
+        if (this.worldObj.isRemote)
             return;
 
         var radius = this.getStunRadius();
         var radiusSqr = radius * radius;
         var stunnedTargets = 0;
 
-        for (var target : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius), entity -> this.canAffectTarget(entity, owner))) {
-            if (target.distanceToSqr(this) <= radiusSqr) {
-                TargetingUtils.addHarmfulEffect(target, new MobEffectInstance(RelicsMobEffects.STUN, this.getStunDuration(), 0, false, false), owner, this.getStack(), "illusion");
-                TargetingUtils.addHarmfulEffect(target, new MobEffectInstance(RelicsMobEffects.GLITCH, this.getStunDuration(), 0, false, false), owner, this.getStack(), "illusion");
+        for (var target : WorldUtils.getEntitiesOfClass(this.worldObj, EntityLivingBase.class, this.boundingBox.expand(radius, radius, radius), entity -> this.canAffectTarget(entity, owner))) {
+            if (target.getDistanceSqToEntity(this) <= radiusSqr) {
+                TargetingUtils.addHarmfulEffect(target, Effects.instance(RelicsMobEffects.STUN, this.getStunDuration(), 0, false, false), owner, this.getStack(), "illusion");
+                TargetingUtils.addHarmfulEffect(target, Effects.instance(RelicsMobEffects.GLITCH, this.getStunDuration(), 0, false, false), owner, this.getStack(), "illusion");
 
                 stunnedTargets++;
             }
@@ -358,12 +368,12 @@ public class GlitchyIllusionEntity extends Entity {
         this.discard();
     }
 
-    private void addDetonationExperience(@Nullable LivingEntity owner, boolean byOwner, int stunnedTargets) {
+    private void addDetonationExperience(@Nullable EntityLivingBase owner, boolean byOwner, int stunnedTargets) {
         if (owner == null)
             return;
 
         for (var stack : EntityUtils.findEquippedCurios(owner, RelicsItems.GLITCHY_MANTLE.get())) {
-            if (!(stack.getItem() instanceof GlitchyMantleItem relic))
+            if (!(stack != null && stack.getItem() instanceof GlitchyMantleItem relic))
                 continue;
 
             var relicData = relic.getRelicData(owner, stack);
@@ -380,22 +390,22 @@ public class GlitchyIllusionEntity extends Entity {
         }
     }
 
-    private boolean canAffectTarget(LivingEntity entity, @Nullable LivingEntity owner) {
-        return entity != owner && entity.isAlive() && TargetingUtils.canHarm(owner, entity, this.getStack(), "illusion");
+    private boolean canAffectTarget(EntityLivingBase entity, @Nullable EntityLivingBase owner) {
+        return entity != owner && entity.isEntityAlive() && TargetingUtils.canHarm(owner, entity, this.getStack(), "illusion");
     }
 
-    private boolean checkOwnerProjectileHits(@Nullable LivingEntity owner) {
+    private boolean checkOwnerProjectileHits(@Nullable EntityLivingBase owner) {
         if (owner == null)
             return false;
 
-        var bounds = this.getBoundingBox().inflate(0.12D);
+        var bounds = this.boundingBox.expand(0.12D, 0.12D, 0.12D);
 
-        for (var projectile : this.level().getEntitiesOfClass(Projectile.class, bounds.inflate(1D),
-                projectile -> projectile.isAlive() && projectile.getOwner() == owner)) {
-            var start = new Vec3(projectile.xOld, projectile.yOld, projectile.zOld);
-            var end = projectile.position();
+        for (var projectile : WorldUtils.getEntitiesOfClass(this.worldObj, Entity.class, bounds.expand(1D, 1D, 1D),
+                projectile -> projectile.isEntityAlive() && ProjectileCompat.isProjectile(projectile) && ProjectileCompat.getOwner(projectile) == owner)) {
+            var start = new Vec3(projectile.lastTickPosX, projectile.lastTickPosY, projectile.lastTickPosZ);
+            var end = Vec3.position(projectile);
 
-            if (bounds.intersects(projectile.getBoundingBox()) || bounds.clip(start, end).isPresent()) {
+            if (bounds.intersectsWith(projectile.boundingBox) || bounds.calculateIntercept(start.toVanilla(), end.toVanilla()) != null) {
                 this.detonate(owner, true);
 
                 return true;
@@ -407,14 +417,14 @@ public class GlitchyIllusionEntity extends Entity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (this.level().isClientSide())
+        if (this.worldObj.isRemote)
             return false;
 
         var owner = this.getOwner();
         var attacker = source.getEntity();
-        var direct = source.getDirectEntity();
+        var direct = source.getSourceOfDamage();
 
-        if (direct == this || owner == null || attacker == null || !owner.getUUID().equals(attacker.getUUID()))
+        if (direct == this || owner == null || attacker == null || !owner.getUniqueID().equals(attacker.getUniqueID()))
             return false;
 
         this.detonate(owner, true);
@@ -427,26 +437,15 @@ public class GlitchyIllusionEntity extends Entity {
         return true;
     }
 
-    @Override
-    public boolean canBeHitByProjectile() {
-        return false;
-    }
-
-    public HumanoidArm getMainArm() {
-        var owner = this.getOwner();
-
-        return owner != null ? owner.getMainArm() : HumanoidArm.RIGHT;
-    }
-
     private void spawnGlitchDissolve() {
         var random = this.random;
-        var bounds = this.getBoundingBox();
+        var bounds = this.boundingBox;
         var particleCount = 22 + random.nextInt(14);
 
         for (var i = 0; i < particleCount; i++) {
-            var px = bounds.minX + random.nextDouble() * bounds.getXsize();
-            var py = bounds.minY + random.nextDouble() * bounds.getYsize();
-            var pz = bounds.minZ + random.nextDouble() * bounds.getZsize();
+            var px = bounds.minX + random.nextDouble() * (bounds.maxX - bounds.minX);
+            var py = bounds.minY + random.nextDouble() * (bounds.maxY - bounds.minY);
+            var pz = bounds.minZ + random.nextDouble() * (bounds.maxZ - bounds.minZ);
             var velocity = new Vector3f(
                     (random.nextFloat() - 0.5F) * 0.035F,
                     (random.nextFloat() - 0.15F) * 0.045F,
@@ -514,7 +513,7 @@ public class GlitchyIllusionEntity extends Entity {
             NetworkHandler.sendToClientsTrackingEntityAndSelf(new S2CSpawnParticle(spark, new Vector3f((float) px, (float) py, (float) pz), velocity), this);
         }
 
-        this.level().playSound(null, this.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.65F, 1.45F + random.nextFloat() * 0.35F);
+        this.worldObj.playSoundEffect(this.posX, this.posY, this.posZ, "mob.endermen.portal", 0.65F, 1.45F + random.nextFloat() * 0.35F);
     }
 
     private Color randomGlitchColor() {
@@ -542,7 +541,7 @@ public class GlitchyIllusionEntity extends Entity {
         builder.define(STUN_RADIUS, 3F);
         builder.define(IS_FLAWLESS, false);
         builder.define(ECHO_ATTACK_TICKS, 0);
-        builder.define(ECHO_ATTACK_ITEM, ItemStack.EMPTY);
+        builder.define(ECHO_ATTACK_ITEM, null);
         builder.define(ECHO_HEAD_PITCH, 0F);
         builder.define(ELECTRIC_CHAIN_ACTIVE, false);
         builder.define(ELECTRIC_CHAIN_FLAWLESS, false);
@@ -550,31 +549,32 @@ public class GlitchyIllusionEntity extends Entity {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        this.setLifetime(tag.getInt("lifetime"));
-        this.setStunDuration(tag.getInt("stunDuration"));
+    public void readAdditionalSaveData(NBTTagCompound tag) {
+        this.setLifetime(tag.getInteger("lifetime"));
+        this.setStunDuration(tag.getInteger("stunDuration"));
         this.setStunRadius(tag.getFloat("stunRadius"));
         this.setFlawless(tag.getBoolean("flawless"));
         this.setSnapshotXRot(tag.getFloat("snapshotXRot"));
 
-        if (tag.hasUUID("owner"))
-            this.ownerUuid = tag.getUUID("owner");
+        if (tag.hasKey("owner"))
+            this.ownerUuid = UUID.fromString(tag.getString("owner"));
 
-        this.setStack(ItemStack.parseOptional(this.registryAccess(), tag.getCompound("stack")));
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("lifetime", this.getLifetime());
-        tag.putInt("stunDuration", this.getStunDuration());
-        tag.putFloat("stunRadius", this.getStunRadius());
-        tag.putBoolean("flawless", this.isFlawless());
-        tag.putFloat("snapshotXRot", this.getSnapshotXRot());
+    public void addAdditionalSaveData(NBTTagCompound tag) {
+        tag.setInteger("lifetime", this.getLifetime());
+        tag.setInteger("stunDuration", this.getStunDuration());
+        tag.setFloat("stunRadius", this.getStunRadius());
+        tag.setBoolean("flawless", this.isFlawless());
+        tag.setFloat("snapshotXRot", this.getSnapshotXRot());
 
         if (this.ownerUuid != null)
-            tag.putUUID("owner", this.ownerUuid);
+            tag.setString("owner", String.valueOf(this.ownerUuid));
 
-        tag.put("stack", this.getStack().saveOptional(this.registryAccess()));
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
     }
 
     @Override

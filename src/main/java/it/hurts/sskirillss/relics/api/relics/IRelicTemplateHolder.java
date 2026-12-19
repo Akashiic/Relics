@@ -7,8 +7,8 @@ import it.hurts.sskirillss.relics.items.relics.base.data.RelicStorage;
 import it.hurts.sskirillss.relics.items.relics.base.data.leveling.LevelingTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.loot.LootTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTemplate;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 
 /**
@@ -24,7 +24,7 @@ import org.jetbrains.annotations.ApiStatus;
  *     <li>Lazy evaluation of template data and internal caching</li>
  *     <li>Access to nested templates such as {@link AbilitiesTemplate}, {@link LevelingTemplate},
  *         {@link LootTemplate}, and related subcomponents</li>
- *     <li>Context-aware overrides based on {@link LivingEntity} and {@link ItemStack} data</li>
+ *     <li>Context-aware overrides based on {@link EntityLivingBase} and {@link ItemStack} data</li>
  * </ul>
  * </p>
  *

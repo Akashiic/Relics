@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.network.packets.research;
 
+import net.minecraft.network.play.server.S29PacketSoundEffect;
+
+import it.hurts.sskirillss.relics.utils.mc.ChatUtils;
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
@@ -8,21 +11,18 @@ import it.hurts.sskirillss.relics.init.RelicsSounds;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
-import net.minecraft.ChatFormatting;
-import net.minecraft.core.Holder;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.ByIdMap;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.EntityPlayerMP;
+import it.hurts.sskirillss.relics.utils.mc.ByIdMap;
+import java.util.Random;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 import java.util.function.IntFunction;
 
@@ -36,7 +36,7 @@ public class PacketManageLink implements CustomPacketPayload {
     private final int from;
     private final int to;
 
-    public static final Type<PacketManageLink> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "manage_link"));
+    public static final Type<PacketManageLink> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "manage_link"));
 
     public static final StreamCodec<ByteBuf, PacketManageLink> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, PacketManageLink::getContainer,
@@ -55,12 +55,12 @@ public class PacketManageLink implements CustomPacketPayload {
 
     public void handle(IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            if (ctx.player().level().isClientSide())
+            if (ctx.player().worldObj.isRemote)
                 return;
 
-            ServerPlayer player = (ServerPlayer) ctx.player();
+            EntityPlayerMP player = (EntityPlayerMP) ctx.player();
 
-            if (player.containerMenu.containerId != container) {
+            if (player.openContainer.windowId != container) {
                 causeError(player);
 
                 return;
@@ -74,7 +74,7 @@ public class PacketManageLink implements CustomPacketPayload {
                 return;
             }
 
-            RandomSource random = player.getRandom();
+            Random random = player.getRNG();
 
             switch (operation) {
                 case ADD -> {
@@ -83,15 +83,15 @@ public class PacketManageLink implements CustomPacketPayload {
                     if (relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().isComplete()) {
                         relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().setResearched(true);
 
-                        player.connection.send(new ClientboundSoundPacket(Holder.direct(RelicsSounds.FINISH_RESEARCH.get()), SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 0.75F, 1F, random.nextLong()));
+                        player.playerNetServerHandler.sendPacket(new S29PacketSoundEffect(RelicsSounds.FINISH_RESEARCH.getName(), player.posX, player.posY, player.posZ, 0.75F, 1F));
                     } else
-                        player.connection.send(new ClientboundSoundPacket(Holder.direct(RelicsSounds.CONNECT_STARS.get()), SoundSource.PLAYERS, player.getX(), player.getY(), player.getZ(), 0.75F, 0.75F + random.nextFloat() * 0.5F, random.nextLong()));
+                        player.playerNetServerHandler.sendPacket(new S29PacketSoundEffect(RelicsSounds.CONNECT_STARS.getName(), player.posX, player.posY, player.posZ, 0.75F, 0.75F + random.nextFloat() * 0.5F));
                 }
                 case REMOVE -> relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().removeLink(from, to);
             }
 
             try {
-                player.containerMenu.getSlot(slot).set(stack);
+                player.openContainer.getSlot(slot).putStack(stack);
             } catch (Exception e) {
                 e.printStackTrace();
 
@@ -100,10 +100,10 @@ public class PacketManageLink implements CustomPacketPayload {
         });
     }
 
-    private static void causeError(Player player) {
-        player.displayClientMessage(Component.translatable("info.relics.researching.wrong_container").withStyle(ChatFormatting.RED), false);
+    private static void causeError(EntityPlayer player) {
+        ChatUtils.send(player, Component.translatable("info.relics.researching.wrong_container").withStyle(EnumChatFormatting.RED), false);
 
-        player.closeContainer();
+        player.closeScreen();
     }
 
     @Getter

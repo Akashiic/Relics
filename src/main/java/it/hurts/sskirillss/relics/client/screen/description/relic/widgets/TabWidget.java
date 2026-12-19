@@ -19,15 +19,15 @@ public class TabWidget extends BookmarkWidget {
         if (this.isLocked())
             return;
 
-        if (this.minecraft.screen instanceof ITabbedDescriptionScreen screen)
+        if (this.minecraft.currentScreen instanceof ITabbedDescriptionScreen screen)
             BookmarkTransition.mark(this.getKey(), BookmarkTransition.tabKey(screen.getCategory().getId()));
 
-        this.minecraft.setScreen(this.category.getScreen(this.getScreen()));
+        this.minecraft.displayGuiScreen(this.category.getScreen(this.getScreen()));
     }
 
     @Override
     public boolean isLocked() {
-        return this.minecraft.screen instanceof ITabbedDescriptionScreen screen && screen.getCategory() == this.category;
+        return this.minecraft.currentScreen instanceof ITabbedDescriptionScreen screen && screen.getCategory() == this.category;
     }
 
     @Override

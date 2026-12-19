@@ -1,7 +1,14 @@
 package it.hurts.sskirillss.relics.items.relics;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.entity.EntityList;
+import java.util.UUID;
+import it.hurts.sskirillss.relics.utils.KnownMovement;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import it.hurts.sskirillss.relics.utils.mc.ChatUtils;
+import it.hurts.sskirillss.relics.misc.codec.Codec;
+import it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -23,46 +30,46 @@ import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.item.rider_flute.C2SCycleRiderFluteSlot;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
-import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Saddleable;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
-import net.minecraft.world.entity.animal.horse.AbstractHorse;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.tooltip.TooltipComponent;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTBase;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.WorldServer;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
+import it.hurts.sskirillss.relics.items.compat.InteractionHand;
+import it.hurts.sskirillss.relics.items.compat.InteractionResult;
+import it.hurts.sskirillss.relics.items.compat.InteractionResultHolder;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
+import net.minecraft.client.renderer.texture.IIconRegister;
+import net.minecraftforge.event.entity.player.EntityInteractEvent;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.passive.EntityHorse;
+import net.minecraft.entity.passive.EntityPig;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.StatCollector;
+import net.minecraftforge.client.event.MouseEvent;
+import net.minecraft.world.World;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
+import it.hurts.sskirillss.relics.api.tooltip.TooltipImages;
+import javax.annotation.Nullable;
 import java.util.*;
 
-public class RiderFluteItem extends RelicItem {
+public class RiderFluteItem extends RelicItem implements TooltipImages.Provider {
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
         return RelicTemplate.builder()
@@ -136,7 +143,7 @@ public class RiderFluteItem extends RelicItem {
     }
 
     public List<HorseSlotData> getHorseSlots(ItemStack stack) {
-        var stored = stack.getOrDefault(RelicsDataComponents.RIDER_FLUTE_SLOTS, List.<HorseSlotData>of());
+        var stored = RelicsDataComponents.RIDER_FLUTE_SLOTS.getOrDefault(stack, List.<HorseSlotData>of());
         var copy = new ArrayList<HorseSlotData>(stored.size());
 
         for (var slot : stored)
@@ -155,8 +162,8 @@ public class RiderFluteItem extends RelicItem {
             copy.add(slot.copy());
         }
 
-        stack.set(RelicsDataComponents.RIDER_FLUTE_SLOTS, copy);
-        this.setSelectedHorseSlotIndex(stack, stack.getOrDefault(RelicsDataComponents.RIDER_FLUTE_SELECTED_SLOT_INDEX, 0));
+        RelicsDataComponents.RIDER_FLUTE_SLOTS.set(stack, copy);
+        this.setSelectedHorseSlotIndex(stack, RelicsDataComponents.RIDER_FLUTE_SELECTED_SLOT_INDEX.getOrDefault(stack, 0));
     }
 
     public int getSelectedHorseSlotIndex(ItemStack stack) {
@@ -165,22 +172,22 @@ public class RiderFluteItem extends RelicItem {
         if (size <= 0)
             return 0;
 
-        return Math.clamp(stack.getOrDefault(RelicsDataComponents.RIDER_FLUTE_SELECTED_SLOT_INDEX, 0), 0, size - 1);
+        return Math.clamp(RelicsDataComponents.RIDER_FLUTE_SELECTED_SLOT_INDEX.getOrDefault(stack, 0), 0, size - 1);
     }
 
     public void setSelectedHorseSlotIndex(ItemStack stack, int index) {
         var size = this.getHorseSlots(stack).size();
 
         if (size <= 0) {
-            stack.set(RelicsDataComponents.RIDER_FLUTE_SELECTED_SLOT_INDEX, 0);
+            RelicsDataComponents.RIDER_FLUTE_SELECTED_SLOT_INDEX.set(stack, 0);
 
             return;
         }
 
-        stack.set(RelicsDataComponents.RIDER_FLUTE_SELECTED_SLOT_INDEX, Math.clamp(index, 0, size - 1));
+        RelicsDataComponents.RIDER_FLUTE_SELECTED_SLOT_INDEX.set(stack, Math.clamp(index, 0, size - 1));
     }
 
-    public int getMaxHorseSlots(LivingEntity entity, ItemStack stack) {
+    public int getMaxHorseSlots(EntityLivingBase entity, ItemStack stack) {
         var currentSlots = this.getHorseSlots(stack).size();
         var configuredSlots = (int) Math.ceil(this.getRelicData(entity, stack)
                 .getAbilitiesData()
@@ -191,10 +198,10 @@ public class RiderFluteItem extends RelicItem {
         return Math.max(currentSlots, Math.max(1, configuredSlots));
     }
 
-    private void tickStoredHorseRegeneration(LivingEntity entity, ItemStack stack) {
-        var level = entity.level();
+    private void tickStoredHorseRegeneration(EntityLivingBase entity, ItemStack stack) {
+        var level = entity.worldObj;
 
-        if (level.isClientSide() || entity.tickCount % 20 != 0)
+        if (level.isRemote || entity.ticksExisted % 20 != 0)
             return;
 
         var ability = this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("stable");
@@ -242,13 +249,13 @@ public class RiderFluteItem extends RelicItem {
         }
     }
 
-    private void tickAutoRecall(Player player, ItemStack stack) {
-        var level = player.level();
+    private void tickAutoRecall(EntityPlayer player, ItemStack stack) {
+        var level = player.worldObj;
 
-        if (level.isClientSide() || player.tickCount % 20 != 0)
+        if (level.isRemote || player.ticksExisted % 20 != 0)
             return;
 
-        if (!(level instanceof ServerLevel serverLevel))
+        if (!(level instanceof WorldServer serverLevel))
             return;
 
         var ability = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable");
@@ -267,23 +274,23 @@ public class RiderFluteItem extends RelicItem {
             if (!slot.isDeployed())
                 continue;
 
-            var entity = serverLevel.getEntity(slot.deployedUuid());
+            var entity = WorldUtils.getEntityByUUID(serverLevel, slot.deployedUuid());
 
-            if (!(entity instanceof LivingEntity horse) || horse.isDeadOrDying())
+            if (!(entity instanceof EntityLivingBase horse) || (horse.getHealth() <= 0F))
                 continue;
 
             if (!this.isSupportedMount(horse))
                 continue;
 
-            if (horse.distanceToSqr(player) <= maxDistanceSqr)
+            if (horse.getDistanceSqToEntity(player) <= maxDistanceSqr)
                 continue;
 
             if (!this.canStoreHorse(player, horse))
                 continue;
 
             slots.set(i, HorseSlotData.fromEntity(horse));
-            horse.discard();
-            level.playSound(null, horse.blockPosition(), SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 0.9F, 1F);
+            horse.setDead();
+            level.playSoundEffect(horse.posX, horse.posY, horse.posZ, "random.pop", 0.9F, 1F);
 
             changed = true;
             recalled += 1D;
@@ -309,7 +316,7 @@ public class RiderFluteItem extends RelicItem {
         return true;
     }
 
-    public Component getSelectedHorseSlotMessage(Level level, ItemStack stack) {
+    public Component getSelectedHorseSlotMessage(World level, ItemStack stack) {
         var slots = this.getHorseSlots(stack);
 
         if (slots.isEmpty())
@@ -321,40 +328,23 @@ public class RiderFluteItem extends RelicItem {
         return Component.translatable("relics.message.rider_flute.slot", selected + 1, slots.size(), this.getSlotName(level, horse));
     }
 
-    public void notifySelectedHorseSlot(Player player, ItemStack stack) {
-        player.displayClientMessage(this.getSelectedHorseSlotMessage(player.level(), stack), true);
+    public void notifySelectedHorseSlot(EntityPlayer player, ItemStack stack) {
+        ChatUtils.send(player, this.getSelectedHorseSlotMessage(player.worldObj, stack), true);
     }
 
-    private Component getSlotName(Level level, HorseSlotData slot) {
-        var id = ResourceLocation.tryParse(slot.entityType());
-        var type = id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
-        var typeName = type == null ? Component.literal(slot.entityType()) : type.getDescription();
-        var customName = this.parseCustomName(slot.entityData(), level.registryAccess());
-        var result = typeName.copy();
+    private Component getSlotName(World level, HorseSlotData slot) {
+        var key = "entity." + slot.entityType() + ".name";
+        var typeName = StatCollector.canTranslate(key) ? StatCollector.translateToLocal(key) : slot.entityType();
+        var customName = slot.entityData().getString("CustomName");
+        var result = Component.literal(typeName);
 
-        if (customName != null)
-            result.append(" ").append(customName.copy());
+        if (!customName.isEmpty())
+            result.append(" ").append(Component.literal(customName));
 
         if (slot.isDeployed())
             return result.append(Component.translatable("relics.message.rider_flute.deployed_suffix"));
 
         return result;
-    }
-
-    private Component parseCustomName(CompoundTag data, net.minecraft.core.HolderLookup.Provider registries) {
-        if (!data.contains("CustomName", Tag.TAG_STRING))
-            return null;
-
-        var raw = data.getString("CustomName");
-
-        if (raw.isBlank())
-            return null;
-
-        try {
-            return Component.Serializer.fromJsonLenient(raw, registries);
-        } catch (Exception ignored) {
-            return null;
-        }
     }
 
     private void setHorseSlot(ItemStack stack, int index, HorseSlotData slotData) {
@@ -382,30 +372,31 @@ public class RiderFluteItem extends RelicItem {
         return -1;
     }
 
-    private boolean isSupportedMount(LivingEntity entity) {
-        return entity instanceof AbstractHorse || entity instanceof Saddleable;
+    private boolean isSupportedMount(EntityLivingBase entity) {
+        // Upstream: any horse or saddleable. In 1.7.10: horses, donkeys, mules (EntityHorse) and saddled pigs.
+        return entity instanceof EntityHorse || entity instanceof EntityPig;
     }
 
-    private boolean canStoreHorse(Player player, LivingEntity horse) {
-        if (horse.isDeadOrDying() || !this.isSupportedMount(horse))
+    private boolean canStoreHorse(EntityPlayer player, EntityLivingBase horse) {
+        if ((horse.getHealth() <= 0F) || !this.isSupportedMount(horse))
             return false;
 
-        if (horse instanceof AbstractHorse abstractHorse) {
-            var owner = abstractHorse.getOwnerUUID();
+        if (horse instanceof EntityHorse entityHorse) {
+            var owner = entityHorse.func_152119_ch();
 
-            if (owner != null)
-                return owner.equals(player.getUUID());
+            if (owner != null && !owner.isEmpty())
+                return owner.equals(player.getUniqueID().toString());
 
-            return abstractHorse.isTamed();
+            return entityHorse.isTame();
         }
 
-        if (horse instanceof Saddleable saddleable)
-            return saddleable.isSaddled();
+        if (horse instanceof EntityPig pig)
+            return pig.getSaddled();
 
         return false;
     }
 
-    private boolean catchHorse(Player player, ItemStack stack, LivingEntity horse, int slotIndex) {
+    private boolean catchHorse(EntityPlayer player, ItemStack stack, EntityLivingBase horse, int slotIndex) {
         if (!this.canStoreHorse(player, horse))
             return false;
 
@@ -424,36 +415,27 @@ public class RiderFluteItem extends RelicItem {
         if (ability.canPlayerUse(player))
             ability.getStatisticData().getMetricData("captured_mounts").addValue(1);
 
-        horse.discard();
-        player.level().playSound(null, horse.blockPosition(), SoundEvents.CHICKEN_EGG, SoundSource.PLAYERS, 0.9F, 1F);
+        horse.setDead();
+        player.worldObj.playSoundEffect(horse.posX, horse.posY, horse.posZ, "random.pop", 0.9F, 1F);
 
         return true;
     }
 
-    private LivingEntity decodeHorse(HorseSlotData slot, Level level) {
-        var id = ResourceLocation.tryParse(slot.entityType());
+    private EntityLivingBase decodeHorse(HorseSlotData slot, World level) {
+        var entity = EntityList.createEntityByName(slot.entityType(), level);
 
-        if (id == null)
+        if (!(entity instanceof EntityLivingBase horse))
             return null;
 
-        var type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+        var data = (NBTTagCompound) slot.entityData().copy();
 
-        if (type == null)
-            return null;
+        data.removeTag("UUIDMost");
+        data.removeTag("UUIDLeast");
+        data.removeTag("Pos");
+        data.removeTag("Motion");
+        data.removeTag("Rotation");
 
-        var entity = type.create(level);
-
-        if (!(entity instanceof LivingEntity horse))
-            return null;
-
-        var data = slot.entityData().copy();
-
-        data.remove("UUID");
-        data.remove("Pos");
-        data.remove("Motion");
-        data.remove("Rotation");
-
-        horse.load(data);
+        horse.readFromNBT(data);
 
         if (!this.isSupportedMount(horse))
             return null;
@@ -461,7 +443,7 @@ public class RiderFluteItem extends RelicItem {
         return horse;
     }
 
-    private boolean releaseHorse(ServerLevel level, Player player, ItemStack stack, int slotIndex, HorseSlotData slot, boolean removeFromFlute) {
+    private boolean releaseHorse(WorldServer level, EntityPlayer player, ItemStack stack, int slotIndex, HorseSlotData slot, boolean removeFromFlute) {
         if (!slot.isStored())
             return false;
 
@@ -470,36 +452,36 @@ public class RiderFluteItem extends RelicItem {
         if (horse == null)
             return false;
 
-        horse.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot());
+        horse.setLocationAndAngles(player.posX, player.boundingBox.minY, player.posZ, player.rotationYaw, player.rotationPitch);
 
-        if (!level.addFreshEntity(horse))
+        if (!level.spawnEntityInWorld(horse))
             return false;
 
-        horse.setDeltaMovement(player.getLookAngle().normalize());
+        Vec3.setDeltaMovement(horse, Vec3.viewVector(player).normalize());
         horse.fallDistance = 0F;
 
         if (removeFromFlute)
             this.setHorseSlot(stack, slotIndex, HorseSlotData.EMPTY);
         else
-            this.setHorseSlot(stack, slotIndex, slot.withDeployedUuid(horse.getUUID()));
+            this.setHorseSlot(stack, slotIndex, slot.withDeployedUuid(horse.getUniqueID()));
 
         var ability = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable");
 
         if (ability.canPlayerUse(player))
             ability.getStatisticData().getMetricData("released_mounts").addValue(1);
 
-        level.playSound(null, horse.blockPosition(), SoundEvents.BEEHIVE_EXIT, SoundSource.PLAYERS, 0.9F, 1F);
+        level.playSoundEffect(horse.posX, horse.posY, horse.posZ, "mob.horse.idle", 0.9F, 1F);
 
         return true;
     }
 
-    private boolean catchReleasedHorse(ServerLevel level, Player player, ItemStack stack, int slotIndex, HorseSlotData slot) {
+    private boolean catchReleasedHorse(WorldServer level, EntityPlayer player, ItemStack stack, int slotIndex, HorseSlotData slot) {
         if (!slot.isDeployed())
             return false;
 
-        var entity = level.getEntity(slot.deployedUuid());
+        var entity = WorldUtils.getEntityByUUID(level, slot.deployedUuid());
 
-        if (!(entity instanceof LivingEntity horse))
+        if (!(entity instanceof EntityLivingBase horse))
             return false;
 
         if (!this.isSupportedMount(horse))
@@ -508,7 +490,7 @@ public class RiderFluteItem extends RelicItem {
         return this.catchHorse(player, stack, horse, slotIndex);
     }
 
-    private boolean toggleSelectedHorse(ServerLevel level, Player player, ItemStack stack) {
+    private boolean toggleSelectedHorse(WorldServer level, EntityPlayer player, ItemStack stack) {
         var slots = this.getHorseSlots(stack);
 
         if (slots.isEmpty())
@@ -520,7 +502,7 @@ public class RiderFluteItem extends RelicItem {
             return false;
 
         var selected = slots.get(slotIndex);
-        var removeFromFlute = player.isShiftKeyDown();
+        var removeFromFlute = player.isSneaking();
 
         if (selected.isStored())
             return this.releaseHorse(level, player, stack, slotIndex, selected, removeFromFlute);
@@ -538,15 +520,18 @@ public class RiderFluteItem extends RelicItem {
         return false;
     }
 
-    @Override
-    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand) {
+    /**
+     * Upstream's interactLivingEntity, reached through PlayerMixin#interactOn before the mount's own interaction. Here
+     * {@link CommonEvents#onEntityInteract} calls it first, so right-clicking a horse with the flute does not mount it.
+     */
+    public InteractionResult interactLivingEntity(ItemStack stack, EntityPlayer player, EntityLivingBase entity, InteractionHand hand) {
         if (!this.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable").canPlayerUse(player))
             return InteractionResult.PASS;
 
         if (!this.isSupportedMount(entity))
             return InteractionResult.PASS;
 
-        var slotIndex = this.getHorseSlotByEntityUUID(stack, entity.getUUID());
+        var slotIndex = this.getHorseSlotByEntityUUID(stack, entity.getUniqueID());
 
         if (slotIndex < 0)
             slotIndex = this.getHorseSlots(stack).size();
@@ -559,26 +544,26 @@ public class RiderFluteItem extends RelicItem {
         if (slotIndex >= slots.size() && slots.size() >= this.getMaxHorseSlots(player, stack))
             return InteractionResult.PASS;
 
-        if (player.level().isClientSide())
+        if (player.worldObj.isRemote)
             return InteractionResult.SUCCESS;
 
         return this.catchHorse(player, stack, entity, slotIndex) ? InteractionResult.SUCCESS : InteractionResult.PASS;
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        var stack = player.getItemInHand(hand);
+    public InteractionResultHolder<ItemStack> use(World level, EntityPlayer player, InteractionHand hand) {
+        var stack = player.getHeldItem();
 
         if (!this.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable").canPlayerUse(player))
             return InteractionResultHolder.pass(stack);
 
-        if (level.isClientSide())
+        if (level.isRemote)
             return InteractionResultHolder.sidedSuccess(stack, true);
 
-        var handled = this.toggleSelectedHorse((ServerLevel) level, player, stack);
+        var handled = this.toggleSelectedHorse((WorldServer) level, player, stack);
 
-        if (!handled && player.getVehicle() instanceof LivingEntity horse && this.isSupportedMount(horse)) {
-            var slotIndex = this.getHorseSlotByEntityUUID(stack, horse.getUUID());
+        if (!handled && player.ridingEntity instanceof EntityLivingBase horse && this.isSupportedMount(horse)) {
+            var slotIndex = this.getHorseSlotByEntityUUID(stack, horse.getUniqueID());
 
             if (slotIndex < 0)
                 slotIndex = this.getHorseSlots(stack).size();
@@ -589,74 +574,88 @@ public class RiderFluteItem extends RelicItem {
         return handled ? InteractionResultHolder.sidedSuccess(stack, false) : InteractionResultHolder.pass(stack);
     }
 
+    /** Upstream's tooltip image: a line per mount slot. */
     @Override
-    public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-        var entries = new ArrayList<RiderFluteTooltipEntry>();
-        var ability = this.getRelicData(null, stack).getAbilitiesData().getAbilityData("stable");
-        var regenerationActive = ability.canPlayerUse(null) && ability.getRankModifierData("regeneration").isEnabled();
+    @SideOnly(Side.CLIENT)
+    public List<String> getTooltipImageLines(ItemStack stack, @Nullable EntityPlayer player) {
+        var tooltip = new java.util.ArrayList<String>();
+        var slots = this.getHorseSlots(stack);
 
-        for (var slot : this.getHorseSlots(stack)) {
-            var id = ResourceLocation.tryParse(slot.entityType());
-            var type = id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+        if (slots.isEmpty() || player == null)
+            return tooltip;
+
+        // Upstream's tooltip image (ClientRiderFluteTooltip): "[health/max ❤] - name", the heart flashing while the
+        // stored mount regenerates, and a pointer on the selected slot.
+        var ability = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable");
+        var regenerationActive = ability.canPlayerUse(player) && ability.getRankModifierData("regeneration").isEnabled();
+        var selected = Math.max(0, Math.min(slots.size() - 1, this.getSelectedHorseSlotIndex(stack)));
+        var ticks = player.ticksExisted;
+
+        for (int i = 0; i < slots.size(); i++) {
+            var slot = slots.get(i);
             var data = slot.entityData();
-            var current = data.contains("Health", Tag.TAG_ANY_NUMERIC) ? data.getFloat("Health") : 0F;
-            var max = 0F;
-
-            List<CompoundTag> attributes = List.of();
-
-            if (data.contains("attributes", Tag.TAG_LIST))
-                attributes = data.getList("attributes", Tag.TAG_COMPOUND).stream().map(tag -> (CompoundTag) tag).toList();
-            else if (data.contains("Attributes", Tag.TAG_LIST))
-                attributes = data.getList("Attributes", Tag.TAG_COMPOUND).stream().map(tag -> (CompoundTag) tag).toList();
-
-            for (var attribute : attributes) {
-                var attributeId = attribute.contains("id", Tag.TAG_STRING) ? attribute.getString("id") : attribute.getString("Name");
-
-                if (!attributeId.equals("minecraft:max_health") && !attributeId.equals("minecraft:generic.max_health") && !attributeId.equals("generic.max_health"))
-                    continue;
-
-                max = (float) (attribute.contains("base", Tag.TAG_ANY_NUMERIC) ? attribute.getDouble("base") : attribute.getDouble("Base"));
-
-                break;
-            }
-
-            if (max <= 0F && type != null && DefaultAttributes.hasSupplier(type)) {
-                @SuppressWarnings("unchecked")
-                var livingType = (net.minecraft.world.entity.EntityType<? extends LivingEntity>) type;
-                var supplier = DefaultAttributes.getSupplier(livingType);
-
-                if (supplier.hasAttribute(Attributes.MAX_HEALTH))
-                    max = (float) supplier.getBaseValue(Attributes.MAX_HEALTH);
-            }
+            var current = Math.max(0F, data.hasKey("HealF") ? data.getFloat("HealF") : data.getShort("Health"));
+            var max = storedMaxHealth(data);
 
             if (max <= 0F)
                 max = current > 0F ? current : 1F;
 
-            var safeCurrent = Math.max(0F, current);
-            var safeMax = Math.max(1F, max);
-            var regenerating = regenerationActive && !slot.isDeployed() && safeCurrent < safeMax;
+            max = Math.max(1F, max);
 
-            entries.add(new RiderFluteTooltipEntry(slot.entityType(), data.getString("CustomName"), slot.deployedUuid(), slot.isDeployed(), safeCurrent, safeMax, regenerating));
+            var animate = regenerationActive && !slot.isDeployed() && current < max;
+            var heart = animate && ticks % 30 <= 15 ? EnumChatFormatting.RED : animate ? EnumChatFormatting.DARK_RED : EnumChatFormatting.RED;
+            var line = new StringBuilder();
+
+            line.append(EnumChatFormatting.RED).append('[').append(formatHealth(current)).append('/').append(formatHealth(max)).append(' ');
+            line.append(heart).append('\u2764');
+            line.append(EnumChatFormatting.RED).append("] ");
+            line.append(EnumChatFormatting.GRAY).append("- ").append(this.getSlotName(player.worldObj, slot).getString());
+
+            if (i == selected)
+                line.append(ticks % 30 <= 15 ? EnumChatFormatting.WHITE : EnumChatFormatting.GOLD).append(" \u25c0");
+
+            tooltip.add(line.toString());
         }
 
-        return Optional.of(new RiderFluteTooltip(entries, this.getSelectedHorseSlotIndex(stack)));
+        return tooltip;
+    }
+
+    /** The stored mount's base max health, from its saved attributes; 0 when they do not say. */
+    private static float storedMaxHealth(NBTTagCompound data) {
+        var attributes = data.getTagList("Attributes", 10);
+
+        for (var i = 0; i < attributes.tagCount(); i++) {
+            var attribute = attributes.getCompoundTagAt(i);
+
+            if ("generic.maxHealth".equals(attribute.getString("Name")))
+                return (float) attribute.getDouble("Base");
+        }
+
+        return 0F;
+    }
+
+    private static String formatHealth(float value) {
+        if (Math.abs(value - Math.round(value)) < 0.05F)
+            return String.valueOf(Math.round(value));
+
+        return String.format(java.util.Locale.ROOT, "%.1f", value);
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-        super.inventoryTick(stack, level, entity, slotId, isSelected);
+    public void onUpdate(ItemStack stack, World level, Entity entity, int slotId, boolean isSelected) {
+        super.onUpdate(stack, level, entity, slotId, isSelected);
 
-        if (!(entity instanceof LivingEntity livingEntity))
+        if (!(entity instanceof EntityLivingBase livingEntity))
             return;
 
         this.tickStoredHorseRegeneration(livingEntity, stack);
 
-        if (livingEntity instanceof Player player) {
+        if (livingEntity instanceof EntityPlayer player) {
             this.tickAutoRecall(player, stack);
 
-            if (!level.isClientSide() && player.getVehicle() instanceof LivingEntity horse && this.getHorseSlotByEntityUUID(stack, horse.getUUID()) >= 0) {
+            if (!level.isRemote && player.ridingEntity instanceof EntityLivingBase horse && this.getHorseSlotByEntityUUID(stack, horse.getUniqueID()) >= 0) {
                 var ability = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable");
-                var movement = horse.getKnownMovement().multiply(1D, 0D, 1D).length();
+                var movement = KnownMovement.of(horse).multiply(1D, 0D, 1D).length();
 
                 if (ability.canPlayerUse(player) && movement > 0D) {
                     this.getRelicData(player, stack).getLevelingData().addExperience("stable", "riding", movement * 0.025D);
@@ -667,136 +666,28 @@ public class RiderFluteItem extends RelicItem {
         }
     }
 
-    public record RiderFluteTooltip(List<RiderFluteTooltipEntry> slots, int selectedSlot) implements TooltipComponent {
-
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public record ClientRiderFluteTooltip(RiderFluteTooltip tooltip) implements ClientTooltipComponent {
-        @Override
-        public int getHeight() {
-            return Math.max(1, this.constructTooltip().size()) * Minecraft.getInstance().font.lineHeight + 2;
-        }
-
-        @Override
-        public int getWidth(Font font) {
-            var maxWidth = 70;
-
-            for (var line : this.constructTooltip()) {
-                var width = Minecraft.getInstance().font.width(line);
-
-                if (width > maxWidth)
-                    maxWidth = width;
-            }
-
-            return maxWidth + 4;
-        }
-
-        @Override
-        public void renderImage(Font font, int mouseX, int mouseY, GuiGraphics guiGraphics) {
-            var textX = mouseX + 2;
-            var textY = mouseY + 1;
-
-            for (var line : this.constructTooltip()) {
-                guiGraphics.drawString(font, line, textX, textY, 0xFFFFFF, false);
-
-                textY += font.lineHeight;
-            }
-        }
-
-        private List<Component> constructTooltip() {
-            var lines = new ArrayList<Component>();
-            var slots = tooltip.slots();
-
-            if (slots.isEmpty())
-                return lines;
-
-            var selected = Math.clamp(tooltip.selectedSlot(), 0, slots.size() - 1);
-
-            var ticks = Minecraft.getInstance().player.tickCount;
-
-            for (int i = 0; i < slots.size(); i++) {
-                var slot = slots.get(i);
-                var health = this.getHealthText(slot, ticks);
-                var name = Component.literal("- ").append(this.getSlotName(slot).copy()).withStyle(ChatFormatting.GRAY);
-                var pointer = i == selected ? Component.literal(" ◀").withStyle(ticks % 30 <= 15 ? ChatFormatting.WHITE : ChatFormatting.GOLD) : Component.empty();
-
-                lines.add(Component.empty()
-                        .append(health)
-                        .append(name));
-
-                if (i == selected)
-                    lines.set(i, lines.get(i).copy().append(pointer));
-            }
-
-            return lines;
-        }
-
-        private Component getSlotName(RiderFluteTooltipEntry slot) {
-            var id = ResourceLocation.tryParse(slot.entityType());
-            var type = id == null ? null : BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
-            var typeName = type == null ? Component.literal(slot.entityType()) : type.getDescription();
-            var customName = this.parseCustomName(slot.customName());
-            var result = typeName.copy();
-
-            if (customName != null)
-                result.append(" ").append(customName.copy());
-
-            if (slot.deployed())
-                return result.append(Component.translatable("relics.message.rider_flute.deployed_suffix"));
-
-            return result;
-        }
-
-        private Component parseCustomName(String raw) {
-            if (raw == null || raw.isBlank())
-                return null;
-
-            var registries = Minecraft.getInstance().level != null ? Minecraft.getInstance().level.registryAccess() : RegistryAccess.EMPTY;
-
-            try {
-                return Component.Serializer.fromJsonLenient(raw, registries);
-            } catch (Exception ignored) {
-                return null;
-            }
-        }
-
-        private Component getHealthText(RiderFluteTooltipEntry slot, int ticks) {
-            var health = slot.currentHealth();
-            var max = slot.maxHealth();
-
-            var safeHealth = Math.max(0F, health);
-            var safeMax = Math.max(1F, max);
-            var animate = slot.regenerating() && safeHealth < safeMax;
-            var heartColor = animate && ticks % 30 <= 15 ? ChatFormatting.RED : animate ? ChatFormatting.DARK_RED : ChatFormatting.RED;
-
-            return Component.empty()
-                    .append(Component.literal("[" + this.formatHealth(safeHealth) + "/" + this.formatHealth(safeMax) + " ").withStyle(ChatFormatting.RED))
-                    .append(Component.literal("❤").withStyle(heartColor))
-                    .append(Component.literal("] ").withStyle(ChatFormatting.RED));
-        }
-        private String formatHealth(float value) {
-            if (Math.abs(value - Math.round(value)) < 0.05F)
-                return String.valueOf(Math.round(value));
-
-            return String.format(java.util.Locale.ROOT, "%.1f", value);
-        }
-    }
-
-    public record RiderFluteTooltipEntry(String entityType, String customName, UUID deployedUuid, boolean deployed, float currentHealth, float maxHealth, boolean regenerating) {
-
-    }
-
     @EventBusSubscriber
     public static class CommonEvents {
-        private static double getMountedResistance(Player player, LivingEntity horse) {
+        @SubscribeEvent
+        public static void onEntityInteract(EntityInteractEvent event) {
+            var player = event.entityPlayer;
+            var stack = player.getHeldItem();
+
+            if (!(stack != null && stack.getItem() instanceof RiderFluteItem item) || !(event.target instanceof EntityLivingBase living))
+                return;
+
+            if (item.interactLivingEntity(stack, player, living, InteractionHand.MAIN_HAND) != InteractionResult.PASS)
+                event.setCanceled(true);
+        }
+
+        private static double getMountedResistance(EntityPlayer player, EntityLivingBase horse) {
             var total = 0D;
 
             for (var stack : EntityUtils.getEquippedRelics(player)) {
-                if (!(stack.getItem() instanceof RiderFluteItem relic))
+                if (!(stack != null && stack.getItem() instanceof RiderFluteItem relic))
                     continue;
 
-                if (relic.getHorseSlotByEntityUUID(stack, horse.getUUID()) < 0)
+                if (relic.getHorseSlotByEntityUUID(stack, horse.getUniqueID()) < 0)
                     continue;
 
                 var ability = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable");
@@ -817,19 +708,19 @@ public class RiderFluteItem extends RelicItem {
             if (original <= 0F)
                 return;
 
-            Player player;
-            LivingEntity horse;
+            EntityPlayer player;
+            EntityLivingBase horse;
 
-            if (event.getEntity() instanceof Player damagedPlayer && damagedPlayer.getVehicle() instanceof LivingEntity riddenHorse) {
+            if (event.getEntity() instanceof EntityPlayer damagedPlayer && damagedPlayer.ridingEntity instanceof EntityLivingBase riddenHorse) {
                 player = damagedPlayer;
                 horse = riddenHorse;
-            } else if (event.getEntity() instanceof LivingEntity damagedHorse && damagedHorse.getFirstPassenger() instanceof Player rider) {
+            } else if (event.getEntity() instanceof EntityLivingBase damagedHorse && damagedHorse.riddenByEntity instanceof EntityPlayer rider) {
                 player = rider;
                 horse = damagedHorse;
             } else
                 return;
 
-            if (!(horse instanceof AbstractHorse || horse instanceof Saddleable))
+            if (!(horse instanceof EntityHorse || horse instanceof EntityPig))
                 return;
 
             var resistance = getMountedResistance(player, horse);
@@ -845,10 +736,10 @@ public class RiderFluteItem extends RelicItem {
                 return;
 
             for (var stack : EntityUtils.getEquippedRelics(player)) {
-                if (!(stack.getItem() instanceof RiderFluteItem relic))
+                if (!(stack != null && stack.getItem() instanceof RiderFluteItem relic))
                     continue;
 
-                if (relic.getHorseSlotByEntityUUID(stack, horse.getUUID()) < 0)
+                if (relic.getHorseSlotByEntityUUID(stack, horse.getUniqueID()) < 0)
                     continue;
 
                 var ability = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("stable");
@@ -864,78 +755,103 @@ public class RiderFluteItem extends RelicItem {
         }
     }
 
-    @EventBusSubscriber(modid = Relics.MODID, value = Dist.CLIENT)
+    @EventBusSubscriber(side = Side.CLIENT)
     public static class ClientEvents {
+        /**
+         * Sneak and scroll with the flute in hand to pick the mount.
+         */
         @SubscribeEvent
-        public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
-            var player = Minecraft.getInstance().player;
+        public static void onMouseScroll(MouseEvent event) {
+            var mc = Minecraft.getMinecraft();
+            var player = mc.thePlayer;
 
-            if (player == null || !player.isShiftKeyDown())
+            if (event.dwheel == 0 || player == null || mc.currentScreen != null || !player.isSneaking())
                 return;
 
-            var delta = (int) Math.round(event.getScrollDeltaY());
+            var stack = player.getHeldItem();
 
-            if (delta == 0)
+            if (!(stack != null && stack.getItem() instanceof RiderFluteItem item) || item.getHorseSlots(stack).isEmpty())
                 return;
 
-            for (var stack : Arrays.asList(player.getMainHandItem(), player.getOffhandItem())) {
-                if (!(stack.getItem() instanceof RiderFluteItem item))
-                    continue;
+            NetworkHandler.sendToServer(new C2SCycleRiderFluteSlot(event.dwheel > 0 ? 1 : -1));
 
-                if (item.getHorseSlots(stack).isEmpty())
-                    continue;
-
-                NetworkHandler.sendToServer(new C2SCycleRiderFluteSlot(delta));
-
-                event.setCanceled(true);
-
-                break;
-            }
+            event.setCanceled(true);
         }
     }
 
-    public record HorseSlotData(String entityType, CompoundTag entityData, UUID deployedUuid) {
+    public record HorseSlotData(String entityType, NBTTagCompound entityData, UUID deployedUuid) {
         public static final Codec<HorseSlotData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("entity_type").forGetter(HorseSlotData::entityType),
-                CompoundTag.CODEC.fieldOf("entity_data").forGetter(HorseSlotData::entityData),
-                UUIDUtil.CODEC.fieldOf("deployed_uuid").forGetter(HorseSlotData::deployedUuid)
+                Codec.COMPOUND_TAG.fieldOf("entity_data").forGetter(HorseSlotData::entityData),
+                Codec.UUID.fieldOf("deployed_uuid").forGetter(HorseSlotData::deployedUuid)
         ).apply(instance, HorseSlotData::new));
 
-        public static final HorseSlotData EMPTY = new HorseSlotData("", new CompoundTag(), Util.NIL_UUID);
+        public static final HorseSlotData EMPTY = new HorseSlotData("", new NBTTagCompound(), new UUID(0L, 0L));
 
-        public static HorseSlotData fromEntity(LivingEntity horse) {
-            var data = new CompoundTag();
+        public static HorseSlotData fromEntity(EntityLivingBase horse) {
+            var data = new NBTTagCompound();
 
-            horse.saveWithoutId(data);
+            horse.writeToNBT(data);
 
-            data.remove("UUID");
-            data.remove("Pos");
-            data.remove("Motion");
-            data.remove("Rotation");
+            data.removeTag("UUIDMost");
+            data.removeTag("UUIDLeast");
+            data.removeTag("Pos");
+            data.removeTag("Motion");
+            data.removeTag("Rotation");
 
-            var typeId = BuiltInRegistries.ENTITY_TYPE.getKey(horse.getType()).toString();
+            var typeId = EntityList.getEntityString(horse);
 
-            return new HorseSlotData(typeId, data, Util.NIL_UUID);
+            return new HorseSlotData(typeId, data, new UUID(0L, 0L));
         }
 
         public boolean isStored() {
-            return !this.entityType().isBlank() && !this.isDeployed();
+            return !this.entityType().isEmpty() && !this.isDeployed();
         }
 
         public boolean isDeployed() {
-            return !this.deployedUuid().equals(Util.NIL_UUID);
+            return !this.deployedUuid().equals(new UUID(0L, 0L));
         }
 
         public boolean isEmpty() {
-            return this.entityType().isBlank() && !this.isDeployed();
+            return this.entityType().isEmpty() && !this.isDeployed();
         }
 
         public HorseSlotData withDeployedUuid(UUID uuid) {
-            return new HorseSlotData(this.entityType(), this.entityData().copy(), uuid);
+            return new HorseSlotData(this.entityType(), (NBTTagCompound) this.entityData().copy(), uuid);
         }
 
         public HorseSlotData copy() {
-            return new HorseSlotData(this.entityType(), this.entityData().copy(), this.deployedUuid());
+            return new HorseSlotData(this.entityType(), (NBTTagCompound) this.entityData().copy(), this.deployedUuid());
         }
+    }
+
+    @SideOnly(Side.CLIENT)
+    private IIcon[] fullnessIcons;
+
+    /**
+     * Empty and full textures (upstream's {@code relics:full} item property: the selected slot holds a mount).
+     */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerIcons(IIconRegister register) {
+        var base = this.getIconString();
+
+        this.fullnessIcons = new IIcon[]{
+                register.registerIcon(base + "_empty"), register.registerIcon(base + "_full"),
+                register.registerIcon(base + "_empty_flawless"), register.registerIcon(base + "_full_flawless")};
+
+        this.itemIcon = this.fullnessIcons[0];
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIconIndex(ItemStack stack) {
+        if (this.fullnessIcons == null)
+            return super.getIconIndex(stack);
+
+        var slots = this.getHorseSlots(stack);
+        var full = !slots.isEmpty() && slots.get(Math.min(slots.size() - 1, this.getSelectedHorseSlotIndex(stack))).isStored();
+
+        return this.fullnessIcons[(full ? 1 : 0) + (this.isRenderedFlawless(stack) ? 2 : 0)];
     }
 }

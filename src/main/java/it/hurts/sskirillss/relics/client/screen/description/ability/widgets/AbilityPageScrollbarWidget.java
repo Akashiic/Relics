@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
+import net.minecraft.util.ResourceLocation;
+
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
@@ -8,9 +10,9 @@ import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
 import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.client.compat.GLFW;
 
 public class AbilityPageScrollbarWidget extends AbstractDescriptionWidget implements ITickingWidget {
     private final AbilityDescriptionScreen screen;
@@ -43,7 +45,7 @@ public class AbilityPageScrollbarWidget extends AbstractDescriptionWidget implem
 
         poseStack.pushPose();
 
-        GUIRenderer.begin(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/bottom_scroll_bar.png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/bottom_scroll_bar.png"), poseStack)
                 .pos(this.getX(), this.getY() - 20)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .end();
@@ -59,12 +61,12 @@ public class AbilityPageScrollbarWidget extends AbstractDescriptionWidget implem
 
             poseStack.scale((float) (1 - distance), (float) (1 + (distance * 2.5F)), 1);
 
-            GUIRenderer.begin(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/scroll_bar_slider.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/scroll_bar_slider.png"), poseStack)
                     .anchor(SpriteAnchor.CENTER)
                     .end();
 
             if (isHoveringSlider(mouseX, mouseY)) {
-                GUIRenderer.begin(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/scroll_bar_slider_selection.png"), poseStack)
+                GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/scroll_bar_slider_selection.png"), poseStack)
                         .anchor(SpriteAnchor.CENTER)
                         .end();
             }
@@ -160,7 +162,7 @@ public class AbilityPageScrollbarWidget extends AbstractDescriptionWidget implem
     }
 
     private int getTotalPages() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
 
         if (!(stack.getItem() instanceof IRelicItem relic))

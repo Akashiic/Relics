@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic;
 
-import com.mojang.blaze3d.platform.InputConstants;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.InputConstants;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.description.DescriptionCategories;
@@ -21,19 +22,19 @@ import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.ChatFormatting;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.AbstractButton;
+import it.hurts.sskirillss.relics.client.compat.GuiEventListener;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.EntityPlayer;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
-@OnlyIn(Dist.CLIENT)
+@SideOnly(Side.CLIENT)
 public class RelicDescriptionScreen extends DescriptionScreen implements ITabbedDescriptionScreen, IPagedDescriptionScreen {
     @Getter
     @Setter
@@ -42,7 +43,7 @@ public class RelicDescriptionScreen extends DescriptionScreen implements ITabbed
     @Getter
     private final RankupEffect rankupEffect = new RankupEffect();
 
-    public RelicDescriptionScreen(Player player, int container, int slot, Screen screen) {
+    public RelicDescriptionScreen(EntityPlayer player, int container, int slot, net.minecraft.client.gui.GuiScreen screen) {
         super(player, container, slot, screen);
     }
 
@@ -85,14 +86,14 @@ public class RelicDescriptionScreen extends DescriptionScreen implements ITabbed
 
         poseStack.scale(0.75F, 0.75F, 1F);
 
-        guiGraphics.drawString(minecraft.font, Component.literal(stack.getDisplayName().getString().replace("[", "").replace("]", ""))
-                .withStyle(ChatFormatting.BOLD), (int) ((x + 114) * 1.33F), (int) ((y + 62) * 1.33F), DescriptionUtils.TEXT_COLOR, false);
+        guiGraphics.drawString(Font.get(), Component.literal(stack.getDisplayName().replace("[", "").replace("]", ""))
+                .withStyle(EnumChatFormatting.BOLD), (int) ((x + 114) * 1.33F), (int) ((y + 62) * 1.33F), DescriptionUtils.TEXT_COLOR, false);
 
         poseStack.popPose();
 
         poseStack.pushPose();
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/top_background_delimiter.png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/top_background_delimiter.png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .pos(x + 107, y + 70)
                 .end();
@@ -113,7 +114,7 @@ public class RelicDescriptionScreen extends DescriptionScreen implements ITabbed
         for (GuiEventListener listener : this.children()) {
             if (listener instanceof AbstractButton button && button.isHovered()
                     && button instanceof IHoverableWidget widget) {
-                guiGraphics.pose().translate(0, 0, 100);
+                guiGraphics.pose().translate(0, 0, 200); // above the logo and the plates (z 100), which drew over it
 
                 widget.onHovered(guiGraphics, pMouseX, pMouseY);
             }
@@ -124,7 +125,7 @@ public class RelicDescriptionScreen extends DescriptionScreen implements ITabbed
 
     @Override
     public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers) {
-        if (minecraft.options.keyInventory.isActiveAndMatches(InputConstants.getKey(pKeyCode, pScanCode))) {
+        if (minecraft.gameSettings.keyBindInventory.getKeyCode() == pScanCode) { // the LWJGL key (the GLFW one is pKeyCode)
             this.onClose();
 
             return true;
@@ -135,9 +136,9 @@ public class RelicDescriptionScreen extends DescriptionScreen implements ITabbed
 
     @Override
     public void onClose() {
-        screen.rebuildWidgets();
+        // displayGuiScreen sets the parent up again (initGui).
 
-        Minecraft.getInstance().setScreen(screen);
+        Minecraft.getMinecraft().displayGuiScreen(screen);
     }
 
     @Override

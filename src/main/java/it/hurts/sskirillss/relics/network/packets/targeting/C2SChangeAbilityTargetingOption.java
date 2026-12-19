@@ -10,10 +10,10 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.network.packets.description.IRelicValidator;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 import java.util.Locale;
 
@@ -28,7 +28,7 @@ public class C2SChangeAbilityTargetingOption implements CustomPacketPayload, IRe
     private final String option;
     private final boolean value;
 
-    public static final Type<C2SChangeAbilityTargetingOption> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "description/ability/change_targeting_option"));
+    public static final Type<C2SChangeAbilityTargetingOption> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "description/ability/change_targeting_option"));
 
     public static final StreamCodec<ByteBuf, C2SChangeAbilityTargetingOption> STREAM_CODEC = StreamCodec.of(
             (buffer, packet) -> {
@@ -60,7 +60,7 @@ public class C2SChangeAbilityTargetingOption implements CustomPacketPayload, IRe
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
-            if (player.containerMenu.containerId != this.getContainer()) {
+            if (player.openContainer.windowId != this.getContainer()) {
                 this.causeError(player);
 
                 return;

@@ -2,7 +2,7 @@ package it.hurts.sskirillss.relics.items.relics.base.data.research;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.world.phys.Vec2;
+import org.joml.Vector2f;
 
 @Data
 @AllArgsConstructor
@@ -12,7 +12,7 @@ public class StarData {
     private int x;
     private int y;
 
-    public Vec2 getPos() {
-        return new Vec2(x, y);
+    public Vector2f getPos() {
+        return new Vector2f(x, y);
     }
 }

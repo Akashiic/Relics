@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.base.IScrollableWidget;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -8,11 +9,11 @@ import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.Descri
 import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import org.lwjgl.glfw.GLFW;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.AbstractWidget;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.client.compat.GLFW;
 
 public class ScrollbarWidget extends AbstractDescriptionWidget implements ITickingWidget {
     private final IScrollableWidget container;
@@ -40,7 +41,7 @@ public class ScrollbarWidget extends AbstractDescriptionWidget implements ITicki
     private final boolean useContainerHeight;
 
     public ScrollbarWidget(int x, int y, IScrollableWidget container) {
-        this(x, y, container, ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/top_scroll_bar.png"),
+        this(x, y, container, new ResourceLocation(Relics.MODID, "textures/gui/description/general/top_scroll_bar.png"),
                 TOP_TRACK_HEIGHT, TOP_SLIDER_OFFSET_Y, TOP_BAR_OFFSET_Y, false);
     }
 
@@ -79,13 +80,13 @@ public class ScrollbarWidget extends AbstractDescriptionWidget implements ITicki
 
             poseStack.scale((float) (1 - distance), (float) (1 + (distance * 2.5F)), 1);
 
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/scroll_bar_slider.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/scroll_bar_slider.png"), poseStack)
                     .color(color, color, color, 1F)
                     .anchor(SpriteAnchor.CENTER)
                     .end();
 
             if (isHoveringSlider(mouseX, mouseY)) {
-                GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/scroll_bar_slider_selection.png"), poseStack)
+                GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/scroll_bar_slider_selection.png"), poseStack)
                         .anchor(SpriteAnchor.CENTER)
                         .end();
             }
@@ -190,7 +191,7 @@ public class ScrollbarWidget extends AbstractDescriptionWidget implements ITicki
 
     @Override
     public boolean isLocked() {
-        var unit = (this.minecraft.font.lineHeight + 2) / 2F;
+        var unit = (Font.get().lineHeight + 2) / 2F;
         var threshold = this.useContainerHeight ? container.getContainerHeight() : DescriptionContainerWidget.MAX_LINES * unit;
 
         return container.getContentHeight() <= threshold;
@@ -201,7 +202,7 @@ public class ScrollbarWidget extends AbstractDescriptionWidget implements ITicki
         if (this.isLocked() || (!isMouseOver(mouseX, mouseY) && !((AbstractWidget) container).isHovered()))
             return false;
 
-        var unit = (this.minecraft.font.lineHeight + 2) / 2F;
+        var unit = (Font.get().lineHeight + 2) / 2F;
         var threshold = this.useContainerHeight ? container.getContainerHeight() : DescriptionContainerWidget.MAX_LINES * unit;
         var extraHeight = container.getContentHeight() - threshold;
         var maxScrollPixels = Math.max(1F, extraHeight);

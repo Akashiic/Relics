@@ -1,17 +1,18 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
-import com.mojang.math.Axis;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.base.AbstractPlateWidget;
 import it.hurts.sskirillss.relics.client.screen.utils.misc.FloatingTexts;
 import it.hurts.sskirillss.relics.utils.RenderUtils;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +33,7 @@ public class RankPlateWidget extends AbstractPlateWidget {
 
     @Override
     public void renderContent(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
 
         if (player == null)
             return;
@@ -50,11 +51,11 @@ public class RankPlateWidget extends AbstractPlateWidget {
         poseStack.scale(1F / scale, 1F / scale, 1F);
         poseStack.translate(-width / 2F - getWobbleX(pPartialTick), -height / 2F - getWobbleY(pPartialTick), 0D);
 
-        floatingTexts.render(guiGraphics, minecraft.font, pPartialTick);
+        floatingTexts.render(guiGraphics, Font.get(), pPartialTick);
 
         poseStack.popPose();
 
-        var time = player.tickCount + pPartialTick;
+        var time = player.ticksExisted + pPartialTick;
 
         if (!relic.getRelicData(player, stack).isMaxRank())
             return;
@@ -92,10 +93,10 @@ public class RankPlateWidget extends AbstractPlateWidget {
 
         var stack = getScreen().getStack();
 
-        if (minecraft.player == null || !(stack.getItem() instanceof IRelicItem relic))
+        if (minecraft.thePlayer == null || !(stack.getItem() instanceof IRelicItem relic))
             return;
 
-        var rank = relic.getRelicData(minecraft.player, stack).getLevelingData().getRank();
+        var rank = relic.getRelicData(minecraft.thePlayer, stack).getLevelingData().getRank();
 
         if (lastRank >= 0 && rank > lastRank) {
             pulse(RANK_PULSE);
@@ -115,12 +116,12 @@ public class RankPlateWidget extends AbstractPlateWidget {
         if (!(stack.getItem() instanceof IRelicItem relic))
             return entries;
 
-        entries.add(Component.literal("").append(Component.translatable("relics.description.researching.general.relic_rank.title").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + relic.getRelicData(minecraft.player, stack).getLevelingData().getRank()));
+        entries.add(Component.literal("").append(Component.translatable("relics.description.researching.general.relic_rank.title").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + relic.getRelicData(minecraft.thePlayer, stack).getLevelingData().getRank()));
 
         entries.add(Component.literal(" "));
 
         if (Screen.hasShiftDown())
-            entries.add(Component.translatable("relics.description.researching.general.relic_rank.extra_info").withStyle(ChatFormatting.ITALIC));
+            entries.add(Component.translatable("relics.description.researching.general.relic_rank.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));
 
@@ -129,6 +130,6 @@ public class RankPlateWidget extends AbstractPlateWidget {
 
     @Override
     public String getValue(ItemStack stack) {
-        return String.valueOf(stack.getItem() instanceof IRelicItem relic ? relic.getRelicData(minecraft.player, stack).getLevelingData().getRank() : 0);
+        return String.valueOf(stack.getItem() instanceof IRelicItem relic ? relic.getRelicData(minecraft.thePlayer, stack).getLevelingData().getRank() : 0);
     }
 }

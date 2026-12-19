@@ -1,18 +1,18 @@
 package it.hurts.sskirillss.relics.client.renderer.entities;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.models.entities.GoldenToothModel;
 import it.hurts.sskirillss.relics.entities.GoldenToothEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.model.LightTexture;
+import it.hurts.sskirillss.relics.client.compat.model.MultiBufferSource;
+import it.hurts.sskirillss.relics.client.compat.model.RenderType;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRenderer;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRendererProvider;
+import it.hurts.sskirillss.relics.client.compat.model.OverlayTexture;
+import net.minecraft.util.ResourceLocation;
 
 public class GoldenToothRenderer extends EntityRenderer<GoldenToothEntity> {
     public GoldenToothRenderer(EntityRendererProvider.Context pContext) {
@@ -23,7 +23,7 @@ public class GoldenToothRenderer extends EntityRenderer<GoldenToothEntity> {
     public void render(GoldenToothEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
 
-        var time = entity.tickCount + (Minecraft.getInstance().isPaused() ? 0 : partialTicks);
+        var time = entity.ticksExisted + (Minecraft.getMinecraft().isGamePaused() ? 0 : partialTicks);
 
         poseStack.pushPose();
 
@@ -54,6 +54,6 @@ public class GoldenToothRenderer extends EntityRenderer<GoldenToothEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(GoldenToothEntity entity) {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/entities/golden_tooth.png");
+        return new ResourceLocation(Relics.MODID, "textures/entities/golden_tooth.png");
     }
 }

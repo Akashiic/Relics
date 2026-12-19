@@ -7,11 +7,11 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.network.packets.description.IRelicValidator;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 @Data
 @AllArgsConstructor
@@ -21,7 +21,7 @@ public class C2SChangeAbilityEnabled implements CustomPacketPayload, IRelicValid
     private final String ability;
     private final boolean enabled;
 
-    public static final Type<C2SChangeAbilityEnabled> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "description/ability/change_enabled"));
+    public static final Type<C2SChangeAbilityEnabled> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "description/ability/change_enabled"));
 
     public static final StreamCodec<ByteBuf, C2SChangeAbilityEnabled> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, C2SChangeAbilityEnabled::getContainer,
@@ -40,7 +40,7 @@ public class C2SChangeAbilityEnabled implements CustomPacketPayload, IRelicValid
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
-            if (player.containerMenu.containerId != this.getContainer()) {
+            if (player.openContainer.windowId != this.getContainer()) {
                 this.causeError(player);
 
                 return;
@@ -65,7 +65,7 @@ public class C2SChangeAbilityEnabled implements CustomPacketPayload, IRelicValid
             abilityData.setEnabled(this.isEnabled());
 
             try {
-                player.containerMenu.getSlot(this.getSlot()).set(stack);
+                player.openContainer.getSlot(this.getSlot()).putStack(stack);
             } catch (Exception e) {
                 e.printStackTrace();
 

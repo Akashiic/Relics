@@ -1,6 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.data.RelicData;
@@ -13,18 +15,18 @@ import it.hurts.sskirillss.relics.network.packets.description.relic.C2SChangeRel
 import it.hurts.sskirillss.relics.utils.data.GUIScissors;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
 
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 public class RelicOptionsContainerWidget extends DescriptionContainerWidget {
-    private static final ResourceLocation SWITCH_OUTLINE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_outline.png");
+    private static final ResourceLocation SWITCH_OUTLINE = new ResourceLocation(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_outline.png");
 
     private static final int TOGGLE_X = 5;
     private static final int TOGGLE_Y = 0;
@@ -51,7 +53,7 @@ public class RelicOptionsContainerWidget extends DescriptionContainerWidget {
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
         var stack = this.getScreen().getStack();
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem))
@@ -89,7 +91,7 @@ public class RelicOptionsContainerWidget extends DescriptionContainerWidget {
             poseStack.translate(0, 0, 100);
             poseStack.scale(0.5F, 0.5F, 0.5F);
 
-            guiGraphics.drawString(this.minecraft.font, option.label(), (x + LABEL_X_OFFSET) * 2, (y + LABEL_Y_OFFSET) * 2, DescriptionUtils.TEXT_COLOR, false);
+            guiGraphics.drawString(Font.get(), option.label(), (x + LABEL_X_OFFSET) * 2, (y + LABEL_Y_OFFSET) * 2, DescriptionUtils.TEXT_COLOR, false);
 
             poseStack.popPose();
         }
@@ -114,7 +116,7 @@ public class RelicOptionsContainerWidget extends DescriptionContainerWidget {
                 continue;
 
             this.toggleOption(data, index);
-            this.playDownSound(this.minecraft.getSoundManager());
+            this.playDownSound(SoundManager.get());
 
             return true;
         }
@@ -123,7 +125,7 @@ public class RelicOptionsContainerWidget extends DescriptionContainerWidget {
     }
 
     @Override
-    public void playDownSound(net.minecraft.client.sounds.SoundManager handler) {
+    public void playDownSound(it.hurts.sskirillss.relics.client.compat.SoundManager handler) {
         handler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
     }
 
@@ -136,7 +138,7 @@ public class RelicOptionsContainerWidget extends DescriptionContainerWidget {
     }
 
     private RelicData resolveRelicData() {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
         var stack = this.getScreen().getStack();
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic))

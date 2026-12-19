@@ -1,58 +1,57 @@
 package it.hurts.sskirillss.relics.handlers;
 
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.PlayerEvent;
 import it.hurts.sskirillss.relics.api.relics.PlayerAbilityTargetingComponent;
 import it.hurts.sskirillss.relics.init.RelicsAttachments;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.targeting.S2CSyncPlayerAbilityTargeting;
-import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent;
+import net.minecraft.entity.player.EntityPlayerMP;
 
 @EventBusSubscriber
 public class PlayerAbilityTargetingHandler {
     @SubscribeEvent
-    public static void onPlayerLogin(PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player)
-            sync(player);
+    public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.player instanceof EntityPlayerMP player)
+            PlayerAbilityTargetingHandler.sync(player);
     }
 
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player)
-            sync(player);
+        if (event.player instanceof EntityPlayerMP player)
+            PlayerAbilityTargetingHandler.sync(player);
     }
 
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player)
-            sync(player);
+        if (event.player instanceof EntityPlayerMP player)
+            PlayerAbilityTargetingHandler.sync(player);
     }
 
     @SubscribeEvent
-    public static void onPlayerStartedTracking(PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof ServerPlayer tracked && event.getEntity() instanceof ServerPlayer tracker)
-            syncTo(tracked, tracker);
+    public static void onPlayerStartedTracking(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking event) {
+        if (event.target instanceof EntityPlayerMP tracked && event.entityPlayer instanceof EntityPlayerMP tracker)
+            PlayerAbilityTargetingHandler.syncTo(tracked, tracker);
     }
 
-    public static void sync(ServerPlayer player) {
-        var component = player.getData(RelicsAttachments.PLAYER_ABILITY_TARGETING);
-        var packet = new S2CSyncPlayerAbilityTargeting(player.getId(), component.getAbilities());
+    public static void sync(EntityPlayerMP player) {
+        var component = RelicsAttachments.PLAYER_ABILITY_TARGETING.get(player);
+        var packet = new S2CSyncPlayerAbilityTargeting(player.getEntityId(), component.getAbilities());
 
         NetworkHandler.sendToClient(packet, player);
         NetworkHandler.sendToClientsTrackingEntity(packet, player);
     }
 
-    public static void syncTo(ServerPlayer player, ServerPlayer target) {
-        var component = player.getData(RelicsAttachments.PLAYER_ABILITY_TARGETING);
+    public static void syncTo(EntityPlayerMP player, EntityPlayerMP target) {
+        var component = RelicsAttachments.PLAYER_ABILITY_TARGETING.get(player);
 
-        NetworkHandler.sendToClient(new S2CSyncPlayerAbilityTargeting(player.getId(), component.getAbilities()), target);
+        NetworkHandler.sendToClient(new S2CSyncPlayerAbilityTargeting(player.getEntityId(), component.getAbilities()), target);
     }
 
-    public static void set(ServerPlayer player, PlayerAbilityTargetingComponent component) {
-        player.setData(RelicsAttachments.PLAYER_ABILITY_TARGETING, component);
+    public static void set(EntityPlayerMP player, PlayerAbilityTargetingComponent component) {
+        RelicsAttachments.PLAYER_ABILITY_TARGETING.set(player, component);
 
-        sync(player);
+        PlayerAbilityTargetingHandler.sync(player);
     }
 }

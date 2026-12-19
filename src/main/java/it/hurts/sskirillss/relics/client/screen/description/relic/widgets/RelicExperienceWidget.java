@@ -1,9 +1,10 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
-import it.hurts.octostudios.octolib.client.particle.UIParticle;
-import it.hurts.octostudios.octolib.util.OctoColor;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.octolib.client.particle.UIParticle;
+import it.hurts.sskirillss.relics.octolib.util.OctoColor;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -17,14 +18,13 @@ import it.hurts.sskirillss.relics.client.screen.utils.misc.ProgressPath;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.ChatFormatting;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.FormattedCharSequence;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
 import org.joml.Vector2f;
 
 import java.util.List;
@@ -46,7 +46,7 @@ public class RelicExperienceWidget extends AbstractDescriptionWidget implements 
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        var player = Minecraft.getInstance().player;
+        var player = Minecraft.getMinecraft().thePlayer;
 
         if (player == null || !(screen.getStack().getItem() instanceof IRelicItem relic))
             return;
@@ -55,7 +55,7 @@ public class RelicExperienceWidget extends AbstractDescriptionWidget implements 
 
         poseStack.pushPose();
 
-        var color = (float) (1.025F + (Math.sin(player.tickCount * 0.5F) * 0.05F)) + progressEffect.flash(pPartialTick) * FLASH_STRENGTH;
+        var color = (float) (1.025F + (Math.sin(player.ticksExisted * 0.5F) * 0.05F)) + progressEffect.flash(pPartialTick) * FLASH_STRENGTH;
 
         GUIRenderer.begin(DescriptionTextures.RELIC_EXPERIENCE_BACKGROUND, poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
@@ -82,28 +82,28 @@ public class RelicExperienceWidget extends AbstractDescriptionWidget implements 
 
         poseStack.scale(0.5F, 0.5F, 0.5F);
 
-        var percentage = Component.literal(relic.getRelicData(minecraft.player, screen.getStack()).isMaxLevel() ? "MAX" : MathUtils.round(calculateFillerPercentage(relic), 1) + "%").withStyle(ChatFormatting.BOLD);
+        var percentage = Component.literal(relic.getRelicData(minecraft.thePlayer, screen.getStack()).isMaxLevel() ? "MAX" : MathUtils.round(calculateFillerPercentage(relic), 1) + "%").withStyle(EnumChatFormatting.BOLD);
 
-        guiGraphics.drawString(minecraft.font, percentage, (getX() + 67) * 2 - (minecraft.font.width(percentage) / 2), (getY() + 6) * 2, DescriptionUtils.TEXT_COLOR, false);
+        guiGraphics.drawString(Font.get(), percentage, (getX() + 67) * 2 - (Font.get().width(percentage) / 2), (getY() + 6) * 2, DescriptionUtils.TEXT_COLOR, false);
 
         poseStack.popPose();
     }
 
     @Override
     public void onTick() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         if (!(screen.getStack().getItem() instanceof IRelicItem relic) || player == null)
             return;
 
-        var random = player.getRandom();
+        var random = player.getRNG();
 
         progressEffect.update(calculateFillerWidth(relic) / (float) FILLER_WIDTH);
         progressEffect.tick(screen, random, getX() + 3, getY() + 2, 1F, 1F);
 
         int fillerWidth = this.calculateFillerWidth(relic);
 
-        if (player.tickCount % 5 == 0) {
+        if (player.ticksExisted % 5 == 0) {
             for (float i = 0; i < fillerWidth / 30F; i++) {
                 var particle = new PixelUIParticle(0.4f, random.nextInt(20, 40), this.getX() + 5 + random.nextInt(fillerWidth), this.getY() + random.nextInt(2), UIParticle.Layer.SCREEN, 10);
 
@@ -130,33 +130,33 @@ public class RelicExperienceWidget extends AbstractDescriptionWidget implements 
 
         var poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
         int maxWidth = 150;
         int renderWidth = 0;
 
-        var level = relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().getLevel();
+        var level = relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().getLevel();
 
-        var experience = String.valueOf(MathUtils.round(relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().getExperience(), 1));
+        var experience = String.valueOf(MathUtils.round(relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().getExperience(), 1));
 
         List<MutableComponent> entries = Lists.newArrayList(
-                Component.literal("").append(Component.translatable("relics.description.researching.relic.experience.title").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE))
-                        .append(" " + (relic.getRelicData(minecraft.player, screen.getStack()).isMaxLevel() ? "MAX" : (experience.endsWith(".0") ? experience.replace(".0", "") : experience) + "/" + relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().getTotalExperienceBetweenLevels(level, level + 1))),
+                Component.literal("").append(Component.translatable("relics.description.researching.relic.experience.title").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE))
+                        .append(" " + (relic.getRelicData(minecraft.thePlayer, screen.getStack()).isMaxLevel() ? "MAX" : (experience.endsWith(".0") ? experience.replace(".0", "") : experience) + "/" + relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().getTotalExperienceBetweenLevels(level, level + 1))),
                 Component.literal(" ")
         );
 
         if (Screen.hasShiftDown())
-            entries.add(Component.translatable("relics.description.researching.relic.experience.extra_info").withStyle(ChatFormatting.ITALIC));
+            entries.add(Component.translatable("relics.description.researching.relic.experience.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));
 
         for (MutableComponent entry : entries) {
-            var entryWidth = (minecraft.font.width(entry) / 2);
+            var entryWidth = (Font.get().width(entry) / 2);
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 2, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         poseStack.pushPose();
@@ -169,8 +169,8 @@ public class RelicExperienceWidget extends AbstractDescriptionWidget implements 
 
         var yOff = 0;
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }
@@ -184,9 +184,9 @@ public class RelicExperienceWidget extends AbstractDescriptionWidget implements 
     }
 
     private float calculateFillerPercentage(IRelicItem relic) {
-        var level = relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().getLevel();
+        var level = relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().getLevel();
 
-        return (float) (relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().getExperience() / (relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().getTotalExperienceBetweenLevels(level, level + 1) / 100D));
+        return (float) (relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().getExperience() / (relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().getTotalExperienceBetweenLevels(level, level + 1) / 100D));
     }
 
     private int calculateAnimatedFillerWidth(IRelicItem relic, float partialTick) {
@@ -194,6 +194,6 @@ public class RelicExperienceWidget extends AbstractDescriptionWidget implements 
     }
 
     private int calculateFillerWidth(IRelicItem relic) {
-        return relic.getRelicData(minecraft.player, screen.getStack()).isMaxLevel() ? FILLER_WIDTH : (int) Math.ceil(calculateFillerPercentage(relic) / 100F * FILLER_WIDTH);
+        return relic.getRelicData(minecraft.thePlayer, screen.getStack()).isMaxLevel() ? FILLER_WIDTH : (int) Math.ceil(calculateFillerPercentage(relic) / 100F * FILLER_WIDTH);
     }
 }

@@ -2,9 +2,9 @@ package it.hurts.sskirillss.relics.client.screen.description.general.particles.b
 
 import lombok.Data;
 import lombok.experimental.Accessors;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import net.minecraft.util.ResourceLocation;
 
 import java.awt.*;
 

@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.api.relics.abilities.targeting;
 
-import net.minecraft.world.entity.Entity;
+import net.minecraft.entity.Entity;
 
 public interface AbilityTargetingTeamProvider {
     boolean areAllied(Entity source, Entity target);

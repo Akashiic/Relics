@@ -8,14 +8,14 @@ import it.hurts.sskirillss.relics.items.relics.feet.RollerSkateItem;
 import it.hurts.sskirillss.relics.misc.stream_codec.ExtendedStreamCodec;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerLevel;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.WorldServer;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 import org.joml.Vector3f;
-import top.theillusivec4.curios.api.CuriosApi;
+import it.hurts.sskirillss.relics.relic_containers.RelicStackResolver;
 
 import java.util.UUID;
 
@@ -32,7 +32,12 @@ public class C2SCreateSpark implements CustomPacketPayload {
     private final float ignite;
     private final boolean flawless;
 
-    public static final Type<C2SCreateSpark> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "roller_skate/create_spark"));
+    /**
+     * Highest horizontal speed (blocks per tick) a skating player plausibly reaches.
+     */
+    private static final float MAX_SPEED = 1.5F;
+
+    public static final Type<C2SCreateSpark> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "roller_skate/create_spark"));
 
     public static final StreamCodec<ByteBuf, C2SCreateSpark> STREAM_CODEC = ExtendedStreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, C2SCreateSpark::getIdentifier,
@@ -54,31 +59,43 @@ public class C2SCreateSpark implements CustomPacketPayload {
     public void handle(IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             var player = ctx.player();
-            var level = player.level();
+            var level = player.worldObj;
 
-            CuriosApi.getCuriosInventory(player).flatMap(inventory -> inventory.findCurio(this.getIdentifier(), this.getIndex())).ifPresent(slot -> {
-                var stack = slot.stack();
-                var relic = (RollerSkateItem) stack.getItem();
+            var stack = RelicStackResolver.resolve(player, RelicStackResolver.BAUBLES, this.getIndex());
 
-                var spark = new RollerSparkEntity(RelicsEntities.ROLLER_SPARK.get(), level);
+            if (stack == null || !(stack.getItem() instanceof RollerSkateItem relic))
+                return;
 
-                spark.setDeltaMovement(this.motion.x(), this.motion.y(), this.motion.z());
-                spark.setPos(this.pos.x(), this.pos.y(), this.pos.z());
-                spark.setFlawless(this.flawless);
-                spark.setDamage(this.damage);
-                spark.setIgnite(this.ignite);
-                spark.setStack(stack);
+            // The client works out the spark from its speed; the server caps what it accepts at the relic's stats.
+            var ability = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("skating");
 
-                if (level instanceof ServerLevel serverLevel)
-                    spark.setOwner(serverLevel.getEntity(UUID.fromString(this.owner)));
+            if (!ability.getRankModifierData("sparkling").isEnabled())
+                return;
 
-                level.addFreshEntity(spark);
+            var damage = Math.min(this.damage, (float) ability.getStatData("damage").getValue() * MAX_SPEED);
+            var ignite = Math.min(this.ignite, (float) ability.getStatData("ignite").getValue() * MAX_SPEED);
 
-                relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("skating").getStatisticData().getMetricData("sparks_created").addValue(1);
+            // Sparks come from the skater's feet; ignore positions far from the player.
+            if (player.getDistanceSq(this.pos.x(), this.pos.y(), this.pos.z()) > 16D)
+                return;
 
-                if (relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("skating").getStatisticData().getMetricData("sparks_created").getValue() % 10 == 0)
-                    relic.getRelicData(player, stack).getLevelingData().addExperience("skating", "creating_sparks", 1);
-            });
+            var spark = new RollerSparkEntity(RelicsEntities.ROLLER_SPARK.get(), level);
+
+            spark.setDeltaMovement(this.motion.x(), this.motion.y(), this.motion.z());
+            spark.setPos(this.pos.x(), this.pos.y(), this.pos.z());
+            spark.setFlawless(this.flawless);
+            spark.setDamage(damage);
+            spark.setIgnite(ignite);
+            spark.setStack(stack);
+
+            spark.setOwner(player);
+
+            level.spawnEntityInWorld(spark);
+
+            relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("skating").getStatisticData().getMetricData("sparks_created").addValue(1);
+
+            if (relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("skating").getStatisticData().getMetricData("sparks_created").getValue() % 10 == 0)
+                relic.getRelicData(player, stack).getLevelingData().addExperience("skating", "creating_sparks", 1);
         });
     }
 }

@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.client.screen.base.IScrollableWidget;
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.RelicIntroScrollbarWidget;
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.ScrollbarWidget;
@@ -9,10 +10,10 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.TextJustificato
 import it.hurts.sskirillss.relics.client.screen.description.relic.RelicDescriptionScreen;
 import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIScissors;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -49,7 +50,7 @@ public class RelicIntroContainerWidget extends AbstractDescriptionWidget impleme
         poseStack.scale(0.5F, 0.5F, 0.5F);
         poseStack.translate(0, -shiftY, 0);
 
-        TextJustificator.renderJustifiedDescriptionWithStatBoxes(guiGraphics, (this.getX() + X_PADDING) * 2, this.getY() * 2, TEXT_WIDTH, this.minecraft.font, lines);
+        TextJustificator.renderJustifiedDescriptionWithStatBoxes(guiGraphics, (this.getX() + X_PADDING) * 2, this.getY() * 2, TEXT_WIDTH, Font.get(), lines);
 
         poseStack.popPose();
 
@@ -75,7 +76,7 @@ public class RelicIntroContainerWidget extends AbstractDescriptionWidget impleme
 
     @Override
     public int getContentHeight() {
-        return (int) Math.ceil(this.getLines().size() * (this.minecraft.font.lineHeight + 1) / 2D);
+        return (int) Math.ceil(this.getLines().size() * (Font.get().lineHeight + 1) / 2D);
     }
 
     @Override
@@ -94,25 +95,25 @@ public class RelicIntroContainerWidget extends AbstractDescriptionWidget impleme
     }
 
     private List<TextJustificator.LayoutLine> getLines() {
-        return TextJustificator.layoutJustifiedLines(this.minecraft.font, this.getRawLines(), List.of(), TEXT_WIDTH);
+        return TextJustificator.layoutJustifiedLines(Font.get(), this.getRawLines(), List.of(), TEXT_WIDTH);
     }
 
     private List<TextJustificator.LineEntry> getRawLines() {
         var lines = new ArrayList<TextJustificator.LineEntry>();
 
-        lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.title").withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE).withColor(DescriptionUtils.NEUTRAL_COLOR(true)), false));
+        lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.title").withStyle(EnumChatFormatting.BOLD, EnumChatFormatting.UNDERLINE).withColor(DescriptionUtils.NEUTRAL_COLOR(true)), false));
         lines.add(new TextJustificator.LineEntry(Component.literal(""), false));
         lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.customization"), true));
         lines.add(new TextJustificator.LineEntry(Component.literal(""), false));
-        lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.top_scroll.title").withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE).withColor(DescriptionUtils.NEGATIVE_COLOR(true)), true));
+        lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.top_scroll.title").withStyle(EnumChatFormatting.BOLD, EnumChatFormatting.UNDERLINE).withColor(DescriptionUtils.NEGATIVE_COLOR(true)), true));
         lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.top_scroll.description"), true));
         lines.add(new TextJustificator.LineEntry(Component.literal(""), false));
-        lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.bottom_scroll.title").withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE).withColor(DescriptionUtils.NEGATIVE_COLOR(true)), true));
+        lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.bottom_scroll.title").withStyle(EnumChatFormatting.BOLD, EnumChatFormatting.UNDERLINE).withColor(DescriptionUtils.NEGATIVE_COLOR(true)), true));
         lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.bottom_scroll.description"), true));
         lines.add(new TextJustificator.LineEntry(Component.literal(""), false));
         lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.buttons"), true));
         lines.add(new TextJustificator.LineEntry(Component.literal(""), false));
-        lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.good_luck").withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE).withColor(DescriptionUtils.POSITIVE_COLOR(true)), true));
+        lines.add(new TextJustificator.LineEntry(Component.translatable("relics.description.relic.intro.good_luck").withStyle(EnumChatFormatting.BOLD, EnumChatFormatting.UNDERLINE).withColor(DescriptionUtils.POSITIVE_COLOR(true)), true));
 
         return lines;
     }

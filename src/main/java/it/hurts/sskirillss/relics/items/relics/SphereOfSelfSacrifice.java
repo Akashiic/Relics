@@ -1,7 +1,8 @@
 package it.hurts.sskirillss.relics.items.relics;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.hurts.sskirillss.relics.utils.mc.DamageSources;
+import it.hurts.sskirillss.relics.misc.codec.Codec;
+import it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
@@ -27,21 +28,25 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.ServerScheduler;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
-import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.items.compat.InteractionHand;
+import it.hurts.sskirillss.relics.items.compat.InteractionResultHolder;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
+import net.minecraft.client.renderer.texture.IIconRegister;
+import cpw.mods.fml.relauncher.SideOnly;
+import cpw.mods.fml.relauncher.Side;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.entities.compat.EntityHitResult;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.EventPriority;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,14 +127,14 @@ public class SphereOfSelfSacrifice extends RelicItem {
     }
 
     public List<HealingStack> getHealingStacks(ItemStack stack) {
-        return new ArrayList<>(stack.getOrDefault(RelicsDataComponents.SPHERE_OF_SELF_SACRIFICE_STACKS, List.of()));
+        return new ArrayList<>(RelicsDataComponents.SPHERE_OF_SELF_SACRIFICE_STACKS.getOrDefault(stack, List.of()));
     }
 
     public void setHealingStacks(ItemStack stack, List<HealingStack> stacks) {
-        stack.set(RelicsDataComponents.SPHERE_OF_SELF_SACRIFICE_STACKS, new ArrayList<>(stacks));
+        RelicsDataComponents.SPHERE_OF_SELF_SACRIFICE_STACKS.set(stack, new ArrayList<>(stacks));
     }
 
-    public void addHealingStack(LivingEntity entity, ItemStack stack, HealingStack healingStack) {
+    public void addHealingStack(EntityLivingBase entity, ItemStack stack, HealingStack healingStack) {
         var stacks = this.getHealingStacks(stack);
         var maxStacks = Math.max(1, (int) Math.ceil(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("sacrifice").getStatData("stacks").getValue()));
 
@@ -143,11 +148,11 @@ public class SphereOfSelfSacrifice extends RelicItem {
         this.setHealingStacks(stack, stacks);
     }
 
-    private float getHealthCost(LivingEntity entity) {
+    private float getHealthCost(EntityLivingBase entity) {
         return entity.getMaxHealth() * 0.33F;
     }
 
-    public HealingStack buildHealingStack(LivingEntity entity) {
+    public HealingStack buildHealingStack(EntityLivingBase entity) {
         var ticks = 10 * 20;
         var totalHeal = this.getHealthCost(entity) * 2F;
 
@@ -155,17 +160,17 @@ public class SphereOfSelfSacrifice extends RelicItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        var stack = player.getItemInHand(hand);
+    public InteractionResultHolder<ItemStack> use(World level, EntityPlayer player, InteractionHand hand) {
+        var stack = player.getHeldItem();
 
         if (!this.getRelicData(player, stack).getAbilitiesData().getAbilityData("sacrifice").canPlayerUse(player))
             return InteractionResultHolder.pass(stack);
 
-        if (player.isShiftKeyDown() && this.getRelicData(player, stack).getAbilitiesData().getAbilityData("sacrifice").getRankModifierData("salvo").isEnabled()) {
-            if (!level.isClientSide()) {
-                var hit = EntityUtils.rayTraceEntity(player, entity -> entity instanceof LivingEntity living && !living.isDeadOrDying() && !EntityUtils.isAlliedTo(player, living) && !living.is(player), 64D);
+        if (player.isSneaking() && this.getRelicData(player, stack).getAbilitiesData().getAbilityData("sacrifice").getRankModifierData("salvo").isEnabled()) {
+            if (!level.isRemote) {
+                var hit = EntityUtils.rayTraceEntity(player, entity -> entity instanceof EntityLivingBase living && !(living.getHealth() <= 0F) && !EntityUtils.isAlliedTo(player, living) && living != player, 64D);
 
-                if (!(hit instanceof EntityHitResult entityHit) || !(entityHit.getEntity() instanceof LivingEntity target))
+                if (hit == null || !(hit.entityHit instanceof EntityLivingBase target))
                     return InteractionResultHolder.pass(stack);
 
                 var stacks = this.getHealingStacks(stack);
@@ -173,8 +178,8 @@ public class SphereOfSelfSacrifice extends RelicItem {
                 if (stacks.isEmpty())
                     return InteractionResultHolder.pass(stack);
 
-                var look = player.getLookAngle();
-                var eye = player.getEyePosition();
+                var look = Vec3.viewVector(player);
+                var eye = Vec3.eyePosition(player);
                 var right = look.cross(new Vec3(0, 1, 0));
 
                 if (right.lengthSqr() < 1e-4)
@@ -191,7 +196,7 @@ public class SphereOfSelfSacrifice extends RelicItem {
                     var healingStack = stacks.get(i);
                     var projectileDamage = Math.max(0F, healingStack.remainingHeal());
 
-                    var angle = (Math.PI * 2D / count) * i + player.getRandom().nextDouble() * (Math.PI / count);
+                    var angle = (Math.PI * 2D / count) * i + player.getRNG().nextDouble() * (Math.PI / count);
                     var offset = right.scale(Math.cos(angle) * radius).add(up.scale(Math.sin(angle) * radius));
                     var spawnPos = basePos.add(offset);
 
@@ -201,12 +206,12 @@ public class SphereOfSelfSacrifice extends RelicItem {
                         projectile.setOwner(player);
                         projectile.setPos(spawnPos);
                         projectile.setStack(stack);
-                        projectile.setDeltaMovement(look.scale(0.25F).add(offset.normalize().scale(0.25F)).add(0, 0.05F, 0));
+                        Vec3.setDeltaMovement(projectile, look.scale(0.25F).add(offset.normalize().scale(0.25F)).add(0, 0.05F, 0));
                         projectile.setDamage(projectileDamage);
                         projectile.setTarget(target);
                         projectile.setFlawless(this.getRelicData(player, stack).isVisuallyFlawless());
 
-                        level.addFreshEntity(projectile);
+                        level.spawnEntityInWorld(projectile);
 
                         this.getRelicData(player, stack).getAbilitiesData().getAbilityData("sacrifice").getStatisticData().getMetricData("projectiles_created").addValue(1);
                     });
@@ -215,10 +220,10 @@ public class SphereOfSelfSacrifice extends RelicItem {
                 this.setHealingStacks(stack, List.of());
             }
 
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+            return InteractionResultHolder.sidedSuccess(stack, level.isRemote);
         }
 
-        if (!level.isClientSide()) {
+        if (!level.isRemote) {
             if (player.getHealth() / player.getMaxHealth() < 0.33F || this.getHealingStacks(stack).size() >= this.getRelicData(player, stack).getAbilitiesData().getAbilityData("sacrifice").getStatData("stacks").getValue())
                 return InteractionResultHolder.pass(stack);
 
@@ -228,22 +233,22 @@ public class SphereOfSelfSacrifice extends RelicItem {
 
             damage = Math.min(damage, remaining);
 
-            player.invulnerableTime = 0;
-            player.hurt(level.damageSources().magic(), damage);
+            player.hurtResistantTime = 0;
+            player.attackEntityFrom(DamageSources.magic(), damage);
 
             this.getRelicData(player, stack).getLevelingData().addExperience("sacrifice", "self_inflicted", 1);
 
             this.addHealingStack(player, stack, this.buildHealingStack(player));
         }
 
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return InteractionResultHolder.sidedSuccess(stack, level.isRemote);
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-        super.inventoryTick(stack, level, entity, slotId, isSelected);
+    public void onUpdate(ItemStack stack, World level, Entity entity, int slotId, boolean isSelected) {
+        super.onUpdate(stack, level, entity, slotId, isSelected);
 
-        if (level.isClientSide() || !(entity instanceof LivingEntity livingEntity))
+        if (level.isRemote || !(entity instanceof EntityLivingBase livingEntity))
             return;
 
         var stacks = this.getHealingStacks(stack);
@@ -296,9 +301,39 @@ public class SphereOfSelfSacrifice extends RelicItem {
         return !this.getHealingStacks(stack).isEmpty();
     }
 
+    @SideOnly(Side.CLIENT)
+    private IIcon[] fullnessIcons;
+    @SideOnly(Side.CLIENT)
+    private IIcon[] flawlessFullnessIcons;
+
+    /**
+     * Three textures by fullness (upstream's {@code relics:fullness} item property): empty, filling, full.
+     */
     @Override
-    public int getMaxDamage(ItemStack stack) {
-        return (int) this.getRelicData(null, stack).getAbilitiesData().getAbilityData("sacrifice").getStatData("stacks").getValue();
+    @SideOnly(Side.CLIENT)
+    public void registerIcons(IIconRegister register) {
+        this.fullnessIcons = new IIcon[3];
+        this.flawlessFullnessIcons = new IIcon[3];
+
+        for (int i = 0; i < 3; i++) {
+            this.fullnessIcons[i] = register.registerIcon(this.getIconString() + "_" + i);
+            this.flawlessFullnessIcons[i] = register.registerIcon(this.getIconString() + "_" + i + "_flawless");
+        }
+
+        this.itemIcon = this.fullnessIcons[0];
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIconIndex(ItemStack stack) {
+        if (this.fullnessIcons == null)
+            return super.getIconIndex(stack);
+
+        var stacks = this.getHealingStacks(stack).size();
+        var maxStacks = this.getRelicData(null, stack).getAbilitiesData().getAbilityData("sacrifice").getStatData("stacks").getValue();
+        var fullness = stacks == 0 ? 0 : stacks < maxStacks ? 1 : 2;
+
+        return (this.isRenderedFlawless(stack) ? this.flawlessFullnessIcons : this.fullnessIcons)[fullness];
     }
 
     public record HealingStack(float totalHeal, int remainingTicks, int totalTicks) {
@@ -346,7 +381,7 @@ public class SphereOfSelfSacrifice extends RelicItem {
         public static void onLivingDamage1(LivingDamageEvent.Pre event) {
             var entity = event.getEntity();
 
-            if (!(entity instanceof Player player))
+            if (!(entity instanceof EntityPlayer player))
                 return;
 
             for (var stack : EntityUtils.findItemsInInventory(player, RelicsItems.SPHERE_OF_SELF_SACRIFICE.get())) {
@@ -387,7 +422,7 @@ public class SphereOfSelfSacrifice extends RelicItem {
         public static void onLivingDamage2(LivingDamageEvent.Pre event) {
             var entity = event.getEntity();
 
-            if (!(entity instanceof Player player))
+            if (!(entity instanceof EntityPlayer player))
                 return;
 
             for (var stack : EntityUtils.findItemsInInventory(player, RelicsItems.SPHERE_OF_SELF_SACRIFICE.get())) {

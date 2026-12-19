@@ -25,3 +25,9 @@ runs
 
 # Files from Forge MDK
 forge*changelog.txt
+
+# GTNH buildscript generated
+/config/
+/saves/
+/crash-reports/
+__pycache__/

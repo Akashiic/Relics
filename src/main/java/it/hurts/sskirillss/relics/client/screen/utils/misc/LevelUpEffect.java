@@ -1,9 +1,9 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import it.hurts.octostudios.octolib.util.OctoColor;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.octolib.util.OctoColor;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import java.util.Random;
 import org.lwjgl.opengl.GL11;
 
 public class LevelUpEffect {
@@ -52,14 +52,14 @@ public class LevelUpEffect {
     private int count;
 
     private Screen screen;
-    private RandomSource random;
+    private Random random;
     private float x;
     private float y;
     private float width;
     private float height;
     private OctoColor color;
 
-    public void start(Screen screen, RandomSource random, float x, float y, float width, float height, int tint, int count) {
+    public void start(Screen screen, Random random, float x, float y, float width, float height, int tint, int count) {
         this.screen = screen;
         this.random = random;
         this.x = x;
@@ -90,7 +90,7 @@ public class LevelUpEffect {
         return Mth.clamp(1F - (ticks + partialTick) / FLASH_DURATION, 0F, 1F);
     }
 
-    public static void burstAt(Screen screen, RandomSource random, float x, float y, int tint, int count) {
+    public static void burstAt(Screen screen, Random random, float x, float y, int tint, int count) {
         var base = UIParticles.bright(tint);
 
         for (var i = 0; i < count; i++) {
@@ -105,7 +105,7 @@ public class LevelUpEffect {
         }
     }
 
-    public static void crumbleAt(Screen screen, RandomSource random, float x, float y, int tint, int count) {
+    public static void crumbleAt(Screen screen, Random random, float x, float y, int tint, int count) {
         var base = UIParticles.opaque(tint);
 
         for (var i = 0; i < count; i++) {

@@ -1,11 +1,11 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import it.hurts.octostudios.octolib.client.particle.UIParticle;
-import it.hurts.octostudios.octolib.util.OctoColor;
+import it.hurts.sskirillss.relics.octolib.client.particle.UIParticle;
+import it.hurts.sskirillss.relics.octolib.util.OctoColor;
 import it.hurts.sskirillss.relics.client.screen.particle.PixelUIParticle;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import java.util.Random;
 import org.joml.Vector2f;
 import org.lwjgl.opengl.GL11;
 
@@ -17,7 +17,7 @@ public class UIParticles {
     private static final float ROLL_VELOCITY = 30F;
     private static final float MIN_BRIGHTNESS = 200F;
 
-    public static void spawn(Screen screen, RandomSource random, float x, float y, float directionX, float directionY, float speed, int lifetime, float size, float gravity, float friction, int blend, OctoColor... colors) {
+    public static void spawn(Screen screen, Random random, float x, float y, float directionX, float directionY, float speed, int lifetime, float size, float gravity, float friction, int blend, OctoColor... colors) {
         var particle = new PixelUIParticle(MAX_SPEED, lifetime, x, y, UIParticle.Layer.SCREEN, Z_OFFSET);
 
         particle.setColors(colors);

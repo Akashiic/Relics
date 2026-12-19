@@ -2,30 +2,30 @@ package it.hurts.sskirillss.relics.utils;
 
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.data.AbilityData;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 import java.util.function.Predicate;
 
 public final class RelicStackingUtils {
-    public static RelicStacks stacks(LivingEntity entity, Item item, String ability) {
+    public static RelicStacks stacks(EntityLivingBase entity, Item item, String ability) {
         return RelicStacks.of(entity, item, ability);
     }
 
-    public static RelicStacks stacks(LivingEntity entity, Item item, String ability, Predicate<AbilityData> predicate) {
+    public static RelicStacks stacks(EntityLivingBase entity, Item item, String ability, Predicate<AbilityData> predicate) {
         return RelicStacks.of(entity, item, ability, predicate);
     }
 
-    public static List<ItemStack> findActiveStacks(LivingEntity entity, Item item, Predicate<ItemStack> predicate) {
+    public static List<ItemStack> findActiveStacks(EntityLivingBase entity, Item item, Predicate<ItemStack> predicate) {
         return EntityUtils.findEquippedCurios(entity, item).stream()
                 .filter(predicate)
                 .toList();
     }
 
     public static ItemStack getControllerStack(List<ItemStack> stacks) {
-        return stacks.isEmpty() ? ItemStack.EMPTY : stacks.getFirst();
+        return stacks.isEmpty() ? null : stacks.getFirst();
     }
 
     public static boolean isControllerStack(ItemStack stack, List<ItemStack> stacks) {
@@ -54,7 +54,7 @@ public final class RelicStackingUtils {
         return statTemplate != null && statTemplate.getTargetValue().getTargetValue() < statTemplate.getInitialValue().getMaxValue();
     }
 
-    private static List<AbilityData> getActiveAbilityData(LivingEntity entity, ItemStack stack, String ability, Predicate<AbilityData> predicate) {
+    private static List<AbilityData> getActiveAbilityData(EntityLivingBase entity, ItemStack stack, String ability, Predicate<AbilityData> predicate) {
         if (!(stack.getItem() instanceof IRelicItem))
             return List.of();
 
@@ -69,18 +69,18 @@ public final class RelicStackingUtils {
                 .toList();
     }
 
-    private static AbilityData getFallbackAbilityData(LivingEntity entity, ItemStack stack, String ability) {
+    private static AbilityData getFallbackAbilityData(EntityLivingBase entity, ItemStack stack, String ability) {
         if (!(stack.getItem() instanceof IRelicItem relic))
             return null;
 
         return relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData(ability);
     }
 
-    public static double sumValue(LivingEntity entity, ItemStack stack, String ability, String stat) {
+    public static double sumValue(EntityLivingBase entity, ItemStack stack, String ability, String stat) {
         return sumValue(entity, stack, ability, stat, abilityData -> true);
     }
 
-    public static double sumValue(LivingEntity entity, ItemStack stack, String ability, String stat, Predicate<AbilityData> predicate) {
+    public static double sumValue(EntityLivingBase entity, ItemStack stack, String ability, String stat, Predicate<AbilityData> predicate) {
         var fallback = getFallbackAbilityData(entity, stack, ability);
         var abilities = getActiveAbilityData(entity, stack, ability, predicate);
 
@@ -93,11 +93,11 @@ public final class RelicStackingUtils {
         return clampByThreshold(reference, stat, sum);
     }
 
-    public static double maxValue(LivingEntity entity, ItemStack stack, String ability, String stat) {
+    public static double maxValue(EntityLivingBase entity, ItemStack stack, String ability, String stat) {
         return maxValue(entity, stack, ability, stat, abilityData -> true);
     }
 
-    public static double maxValue(LivingEntity entity, ItemStack stack, String ability, String stat, Predicate<AbilityData> predicate) {
+    public static double maxValue(EntityLivingBase entity, ItemStack stack, String ability, String stat, Predicate<AbilityData> predicate) {
         var fallback = getFallbackAbilityData(entity, stack, ability);
         var abilities = getActiveAbilityData(entity, stack, ability, predicate);
 
@@ -110,11 +110,11 @@ public final class RelicStackingUtils {
         return clampByThreshold(reference, stat, max);
     }
 
-    public static double minValue(LivingEntity entity, ItemStack stack, String ability, String stat) {
+    public static double minValue(EntityLivingBase entity, ItemStack stack, String ability, String stat) {
         return minValue(entity, stack, ability, stat, abilityData -> true);
     }
 
-    public static double minValue(LivingEntity entity, ItemStack stack, String ability, String stat, Predicate<AbilityData> predicate) {
+    public static double minValue(EntityLivingBase entity, ItemStack stack, String ability, String stat, Predicate<AbilityData> predicate) {
         var fallback = getFallbackAbilityData(entity, stack, ability);
         var abilities = getActiveAbilityData(entity, stack, ability, predicate);
 
@@ -127,11 +127,11 @@ public final class RelicStackingUtils {
         return clampByThreshold(reference, stat, min);
     }
 
-    public static double bestValue(LivingEntity entity, ItemStack stack, String ability, String stat) {
+    public static double bestValue(EntityLivingBase entity, ItemStack stack, String ability, String stat) {
         return bestValue(entity, stack, ability, stat, abilityData -> true);
     }
 
-    public static double bestValue(LivingEntity entity, ItemStack stack, String ability, String stat, Predicate<AbilityData> predicate) {
+    public static double bestValue(EntityLivingBase entity, ItemStack stack, String ability, String stat, Predicate<AbilityData> predicate) {
         if (!(stack.getItem() instanceof IRelicItem relic))
             return 0D;
 

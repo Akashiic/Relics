@@ -1,7 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.description.research.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -17,16 +18,15 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.data.AnimationData;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.ChatFormatting;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import java.util.Random;
 
 import java.awt.*;
 import java.util.List;
@@ -45,7 +45,7 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
         if (!(screen.stack.getItem() instanceof IRelicItem relic))
             return;
 
-        var abilityData = relic.getRelicData(minecraft.player, screen.stack).getAbilitiesData().getAbilityData(screen.ability);
+        var abilityData = relic.getRelicData(minecraft.thePlayer, screen.stack).getAbilitiesData().getAbilityData(screen.ability);
         var template = abilityData.getTemplate();
 
         if (template == null || abilityData.getResearchData().isResearched())
@@ -54,7 +54,7 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
         int links = template.getResearchTemplate().getLinks().size();
 
         int requiredExperience = abilityData.getResearchData().getHintPlayerExperienceCost() * (Screen.hasShiftDown() ? links : 1);
-        long experience = EntityUtils.getPlayerTotalExperience(minecraft.player);
+        long experience = EntityUtils.getPlayerTotalExperience(minecraft.thePlayer);
 
         if (experience >= requiredExperience)
             NetworkHandler.sendToServer(new PacketResearchHint(screen.container, screen.slot, screen.ability, Screen.hasShiftDown() ? links : 1));
@@ -62,7 +62,7 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        LocalPlayer player = Minecraft.getInstance().player;
+        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
 
         if (player == null || !(screen.stack.getItem() instanceof IRelicItem relic))
             return;
@@ -76,14 +76,14 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
                 .pos(getX(), getY() - 10)
                 .end();
 
-        if (relic.getRelicData(minecraft.player, screen.stack).getAbilitiesData().getAbilityData(screen.ability).getResearchData().isResearched()) {
+        if (relic.getRelicData(minecraft.thePlayer, screen.stack).getAbilitiesData().getAbilityData(screen.ability).getResearchData().isResearched()) {
             GUIRenderer.begin(DescriptionTextures.BULB_BROKEN, poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(getX() + 33, getY() - 6)
                     .end();
         } else {
             if (isHovered()) {
-                float color = (float) (1.025F + (Math.sin(player.tickCount + pPartialTick) * 0.05F));
+                float color = (float) (1.025F + (Math.sin(player.ticksExisted + pPartialTick) * 0.05F));
 
                 if (Screen.hasShiftDown())
                     GUIRenderer.begin(DescriptionTextures.BULB_BURNING, poseStack)
@@ -117,12 +117,12 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
 
     @Override
     public void onTick() {
-        if (!isHovered() || !(screen.stack.getItem() instanceof IRelicItem relic) || relic.getRelicData(minecraft.player, screen.stack).getAbilitiesData().getAbilityData(screen.ability).getResearchData().isResearched())
+        if (!isHovered() || !(screen.stack.getItem() instanceof IRelicItem relic) || relic.getRelicData(minecraft.thePlayer, screen.stack).getAbilitiesData().getAbilityData(screen.ability).getResearchData().isResearched())
             return;
 
-        RandomSource random = minecraft.player.getRandom();
+        Random random = minecraft.thePlayer.getRNG();
 
-        if (minecraft.player.tickCount % 5 == 0) {
+        if (minecraft.thePlayer.ticksExisted % 5 == 0) {
             ParticleStorage.addParticle(screen, new ExperienceParticleData(new Color(255, 200 + random.nextInt(50), random.nextInt(50)),
                     getX() + 34 + random.nextInt(16), getY() - 6 + random.nextInt(16), 1F + (random.nextFloat() * 0.25F), 50 + random.nextInt(50)));
         }
@@ -135,47 +135,47 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
 
         PoseStack poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
         int maxWidth = 150;
         int renderWidth = 0;
 
-        var abilityData = relic.getRelicData(minecraft.player, screen.stack).getAbilitiesData().getAbilityData(screen.ability);
+        var abilityData = relic.getRelicData(minecraft.thePlayer, screen.stack).getAbilitiesData().getAbilityData(screen.ability);
         var template = abilityData.getTemplate();
 
         if (template == null)
             return;
 
         int requiredExperience = abilityData.getResearchData().getHintPlayerExperienceCost() * (Screen.hasShiftDown() ? template.getResearchTemplate().getLinks().size() : 1);
-        long experience = EntityUtils.getPlayerTotalExperience(minecraft.player);
+        long experience = EntityUtils.getPlayerTotalExperience(minecraft.thePlayer);
 
         MutableComponent negativeStatus = Component.translatable("relics.description.relic.status.negative");
         MutableComponent positiveStatus = Component.translatable("relics.description.relic.status.positive");
 
         List<MutableComponent> entries = Lists.newArrayList(
-                Component.translatable("relics.description.researching.research.hint.description").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE),
+                Component.translatable("relics.description.researching.research.hint.description").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE),
                 Component.literal(" ")
         );
 
         boolean hasExperience = requiredExperience <= experience;
 
-        if (relic.getRelicData(minecraft.player, screen.stack).getAbilitiesData().getAbilityData(screen.ability).getResearchData().isResearched())
+        if (relic.getRelicData(minecraft.thePlayer, screen.stack).getAbilitiesData().getAbilityData(screen.ability).getResearchData().isResearched())
             entries.add(Component.translatable("relics.description.researching.research.hint.locked"));
         else {
             entries.add(Component.translatable("relics.description.researching.research.hint.cost", requiredExperience,
-                    hasExperience ? EntityUtils.calculateExperienceLevelLoss(minecraft.player, requiredExperience) : EntityUtils.getLevelFromTotalExperience(requiredExperience),
+                    hasExperience ? EntityUtils.calculateExperienceLevelLoss(minecraft.thePlayer, requiredExperience) : EntityUtils.getLevelFromTotalExperience(requiredExperience),
                     hasExperience ? positiveStatus : negativeStatus));
             entries.add(Component.literal(" "));
             entries.add(Component.literal("▶ ").append(Component.translatable("relics.description.researching.research.hint.quick")));
         }
 
         for (MutableComponent entry : entries) {
-            int entryWidth = (minecraft.font.width(entry) / 2);
+            int entryWidth = (Font.get().width(entry) / 2);
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 2, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         poseStack.pushPose();
@@ -188,8 +188,8 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
 
         int yOff = 0;
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }

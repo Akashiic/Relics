@@ -6,8 +6,8 @@ import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScre
 import it.hurts.sskirillss.relics.client.screen.description.relic.RelicDescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.DescriptionContainerWidget;
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.RelicStatisticContainerWidget;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 public class RelicStatisticDescriptionSubcategory extends DescriptionSubcategory {
     public RelicStatisticDescriptionSubcategory() {
@@ -15,7 +15,7 @@ public class RelicStatisticDescriptionSubcategory extends DescriptionSubcategory
     }
 
     @Override
-    public int getOrder(LivingEntity entity, ItemStack stack) {
+    public int getOrder(EntityLivingBase entity, ItemStack stack) {
         return 2;
     }
 
@@ -25,7 +25,7 @@ public class RelicStatisticDescriptionSubcategory extends DescriptionSubcategory
     }
 
     @Override
-    public boolean shouldAppear(DescriptionScreen source, LivingEntity entity, ItemStack stack) {
+    public boolean shouldAppear(DescriptionScreen source, EntityLivingBase entity, ItemStack stack) {
         if (!(source instanceof RelicDescriptionScreen screen))
             return false;
 

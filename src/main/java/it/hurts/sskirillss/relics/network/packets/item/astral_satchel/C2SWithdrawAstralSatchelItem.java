@@ -2,16 +2,20 @@ package it.hurts.sskirillss.relics.network.packets.item.astral_satchel;
 
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
+import it.hurts.sskirillss.relics.api.events.utility.ClickAction;
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.util.ResourceLocation;
+import org.joml.Vector3f;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Data
@@ -20,11 +24,11 @@ public class C2SWithdrawAstralSatchelItem implements CustomPacketPayload {
     private final UUID id;
     private final int amount;
 
-    public static final Type<C2SWithdrawAstralSatchelItem> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "astral_satchel/withdraw"));
+    public static final Type<C2SWithdrawAstralSatchelItem> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "astral_satchel/withdraw_item"));
 
     public static final StreamCodec<ByteBuf, C2SWithdrawAstralSatchelItem> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC, C2SWithdrawAstralSatchelItem::getId,
-            ByteBufCodecs.VAR_INT, C2SWithdrawAstralSatchelItem::getAmount,
+            ByteBufCodecs.UUID, C2SWithdrawAstralSatchelItem::getId,
+            ByteBufCodecs.INT, C2SWithdrawAstralSatchelItem::getAmount,
             C2SWithdrawAstralSatchelItem::new
     );
 

@@ -2,16 +2,16 @@ package it.hurts.sskirillss.relics.client.models.items;
 
 import com.google.common.collect.ImmutableList;
 import it.hurts.sskirillss.relics.Relics;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
+import it.hurts.sskirillss.relics.client.compat.model.HumanoidModel;
+import it.hurts.sskirillss.relics.client.compat.model.ModelLayerLocation;
+import it.hurts.sskirillss.relics.client.compat.model.ModelPart;
+import it.hurts.sskirillss.relics.client.compat.model.PartPose;
+import it.hurts.sskirillss.relics.client.compat.model.*;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.EntityLivingBase;
 
-public class SpringyBootModel extends HumanoidModel<LivingEntity> {
-    public static final ModelLayerLocation LAYER = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "springy_boot"), "springy_boot");
+public class SpringyBootModel extends HumanoidModel<EntityLivingBase> {
+    public static final ModelLayerLocation LAYER = new ModelLayerLocation(new ResourceLocation(Relics.MODID, "springy_boot"), "springy_boot");
 
     public ModelPart feetPart;
 

@@ -1,16 +1,16 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import it.hurts.octostudios.octolib.client.animation.Tween;
-import it.hurts.octostudios.octolib.client.animation.easing.EaseType;
-import it.hurts.octostudios.octolib.client.animation.easing.TransitionType;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
+import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.util.RandomSource;
+import java.util.Random;
 
 public class ClickAnimation {
-    private static final RandomSource RANDOM = RandomSource.create();
+    private static final Random RANDOM = new Random();
 
     private static final double POP_IN = 0.08D;
     private static final double POP_OUT = 0.12D;

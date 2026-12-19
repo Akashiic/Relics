@@ -6,8 +6,8 @@ import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescr
 import it.hurts.sskirillss.relics.client.screen.description.ability.widgets.AbilityTargetingContainerWidget;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.DescriptionContainerWidget;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 public class AbilityTargetingDescriptionSubcategory extends DescriptionSubcategory {
     public AbilityTargetingDescriptionSubcategory() {
@@ -15,7 +15,7 @@ public class AbilityTargetingDescriptionSubcategory extends DescriptionSubcatego
     }
 
     @Override
-    public int getOrder(LivingEntity entity, ItemStack stack) {
+    public int getOrder(EntityLivingBase entity, ItemStack stack) {
         return 4;
     }
 
@@ -25,7 +25,7 @@ public class AbilityTargetingDescriptionSubcategory extends DescriptionSubcatego
     }
 
     @Override
-    public boolean shouldAppear(DescriptionScreen source, LivingEntity entity, ItemStack stack) {
+    public boolean shouldAppear(DescriptionScreen source, EntityLivingBase entity, ItemStack stack) {
         if (!(source instanceof AbilityDescriptionScreen screen) || screen.getSelectedAbility() == null || !(stack.getItem() instanceof IRelicItem relic))
             return false;
 

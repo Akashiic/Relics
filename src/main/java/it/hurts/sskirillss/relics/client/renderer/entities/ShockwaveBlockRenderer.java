@@ -1,50 +1,53 @@
 package it.hurts.sskirillss.relics.client.renderer.entities;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRenderer;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRendererProvider;
 import it.hurts.sskirillss.relics.entities.ShockwaveBlockEntity;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.RenderShape;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraft.client.renderer.RenderBlocks;
+import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.ResourceLocation;
+import org.lwjgl.opengl.GL11;
 
+/**
+ * Draws the block a shockwave lifts, like 1.7.10 draws falling sand (upstream tessellates the block's model).
+ */
 public class ShockwaveBlockRenderer extends EntityRenderer<ShockwaveBlockEntity> {
-    public ShockwaveBlockRenderer(EntityRendererProvider.Context pContext) {
-        super(pContext);
+    private final RenderBlocks renderBlocks = new RenderBlocks();
+
+    public ShockwaveBlockRenderer(EntityRendererProvider.Context context) {
+        super(context);
     }
 
     @Override
-    public void render(ShockwaveBlockEntity entity, float pEntityYaw, float pPartialTicks, PoseStack pMatrixStack, MultiBufferSource pBuffer, int pPackedLight) {
-        super.render(entity, pEntityYaw, pPartialTicks, pMatrixStack, pBuffer, pPackedLight);
+    public void doRender(Entity entity, double x, double y, double z, float entityYaw, float partialTicks) {
+        var shockwave = (ShockwaveBlockEntity) entity;
+        var state = shockwave.getBlockState();
+        var block = state.getBlock();
 
-        var state = entity.getBlockState();
-
-        if (state.getRenderShape() != RenderShape.MODEL)
+        if (block == null || block.getMaterial() == net.minecraft.block.material.Material.air || block.getRenderType() == -1)
             return;
 
-        var dispatcher = Minecraft.getInstance().getBlockRenderer();
-        var model = dispatcher.getBlockModel(state);
+        var world = entity.worldObj;
 
-        var pos = new BlockPos((int) entity.getX(), (int) entity.getBoundingBox().maxY, (int) entity.getZ());
+        GL11.glPushMatrix();
+        GL11.glTranslated(x, y + 0.5D, z);
+        GL11.glDisable(GL11.GL_LIGHTING);
 
-        pMatrixStack.pushPose();
+        bindTexture(TextureMap.locationBlocksTexture);
 
-        pMatrixStack.translate(-0.5F, 0F, -0.5F);
+        renderBlocks.blockAccess = world;
+        renderBlocks.useInventoryTint = false;
+        renderBlocks.renderBlockSandFalling(block, world, MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.boundingBox.maxY),
+                MathHelper.floor_double(entity.posZ), state.getMeta());
 
-        for (var renderType : model.getRenderTypes(state, RandomSource.create(), ModelData.EMPTY))
-            dispatcher.getModelRenderer().tesselateBlock(entity.level(), model, state, pos, pMatrixStack, pBuffer.getBuffer(renderType), false, RandomSource.create(), state.getSeed(pos), OverlayTexture.NO_OVERLAY, ModelData.EMPTY, renderType);
-
-        pMatrixStack.popPose();
+        GL11.glEnable(GL11.GL_LIGHTING);
+        GL11.glPopMatrix();
     }
 
     @Override
-    public ResourceLocation getTextureLocation(ShockwaveBlockEntity pEntity) {
-        return TextureAtlas.LOCATION_BLOCKS;
+    public ResourceLocation getTextureLocation(ShockwaveBlockEntity entity) {
+        return TextureMap.locationBlocksTexture;
     }
 }

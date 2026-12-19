@@ -4,9 +4,9 @@ import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.events.relic.GatherRelicTemplateCacheKeyEvent;
 import it.hurts.sskirillss.relics.api.events.relic.ModifyRelicTemplateEvent;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import cpw.mods.fml.common.eventhandler.EventPriority;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 
 @EventBusSubscriber
 public class RankHandler {
@@ -15,7 +15,7 @@ public class RankHandler {
         var entity = event.getBearer();
         var stack = event.getStack();
 
-        if (!(stack.getItem() instanceof IRelicItem relic))
+        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
             return;
 
         event.add(Relics.MODID + ":rank", relic.getRelicData(entity, stack).getLevelingData().getRank());
@@ -26,7 +26,7 @@ public class RankHandler {
         var entity = event.getBearer();
         var stack = event.getStack();
 
-        if (!(stack.getItem() instanceof IRelicItem relic))
+        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
             return;
 
         var data = relic.getRelicData(entity, stack);

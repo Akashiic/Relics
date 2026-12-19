@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.items.relics.feet;
 
+import it.hurts.sskirillss.relics.utils.KnownMovement;
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.events.utility.EntityBlockSpeedFactorEvent;
 import it.hurts.sskirillss.relics.api.events.utility.LivingSlippingEvent;
@@ -27,17 +30,17 @@ import it.hurts.sskirillss.relics.network.packets.item.roller_skate.C2SCreateSpa
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import net.minecraft.item.ItemStack;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
 import org.joml.Vector3f;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 public class RollerSkateItem extends WearableRelicItem {
     @Override
@@ -127,11 +130,11 @@ public class RollerSkateItem extends WearableRelicItem {
     }
 
     public int getDuration(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.ROLLER_SKATE_DURATION, 0);
+        return RelicsDataComponents.ROLLER_SKATE_DURATION.getOrDefault(stack, 0);
     }
 
     public void setDuration(ItemStack stack, int duration) {
-        stack.set(RelicsDataComponents.ROLLER_SKATE_DURATION, Math.clamp(duration, 0, this.getMaxDuration()));
+        RelicsDataComponents.ROLLER_SKATE_DURATION.set(stack, Math.clamp(duration, 0, this.getMaxDuration()));
     }
 
     public void addDuration(ItemStack stack, int progress) {
@@ -144,21 +147,21 @@ public class RollerSkateItem extends WearableRelicItem {
 
     @Override
     public void curioTick(SlotContext slotContext, ItemStack stack) {
-        if (!(slotContext.entity() instanceof LivingEntity entity))
+        if (!(slotContext.entity() instanceof EntityLivingBase entity))
             return;
 
-        var level = entity.level();
-        var random = level.getRandom();
-        var movementSpeedAttributeId = EntityUtils.getAttributeId(slotContext, stack, Attributes.MOVEMENT_SPEED.value(), "skating");
-        var stepHeightAttributeId = EntityUtils.getAttributeId(slotContext, stack, Attributes.STEP_HEIGHT.value(), "skating");
+        var level = entity.worldObj;
+        var random = level.rand;
+        var movementSpeedAttributeId = EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MOVEMENT_SPEED, "skating");
+        var stepHeightAttributeId = EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.STEP_HEIGHT, "skating");
 
         var duration = this.getDuration(stack);
 
-        if (entity.isSprinting() && entity.onGround() && !entity.isInLiquid() && !entity.isFallFlying()) {
+        if (entity.isSprinting() && entity.onGround && !EntityUtils.isInLiquid(entity) && !false) {
             if (duration < this.getMaxDuration())
                 this.addDuration(stack, 1);
 
-            var movement = entity.getKnownMovement().multiply(1, 0, 1).length();
+            var movement = KnownMovement.of(entity).multiply(1, 0, 1).length();
 
             if (movement > 0F) {
                 this.getRelicData(entity, stack).getLevelingData().addExperience("skating", "skating", 1D / 20D);
@@ -169,30 +172,30 @@ public class RollerSkateItem extends WearableRelicItem {
             this.addDuration(stack, -1);
 
         if (duration > 0) {
-            EntityUtils.resetAttribute(entity, Attributes.MOVEMENT_SPEED, (float) (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getStatData("speed").getValue() / this.getMaxDuration() * this.getDuration(stack)), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, movementSpeedAttributeId);
+            EntityUtils.resetAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, (float) (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getStatData("speed").getValue() / this.getMaxDuration() * this.getDuration(stack)), RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, movementSpeedAttributeId);
 
             if (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getRankModifierData("step_height").isEnabled())
-                EntityUtils.resetAttribute(entity, Attributes.STEP_HEIGHT, (float) this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getStatData("step_height").getValue(), AttributeModifier.Operation.ADD_VALUE, stepHeightAttributeId);
+                EntityUtils.resetAttribute(entity, RelicsAttributes.STEP_HEIGHT, (float) this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getStatData("step_height").getValue(), RelicAttributeModifier.Operation.ADD_VALUE, stepHeightAttributeId);
             else
-                EntityUtils.removeAttribute(entity, Attributes.STEP_HEIGHT, AttributeModifier.Operation.ADD_VALUE, stepHeightAttributeId);
+                EntityUtils.removeAttribute(entity, RelicsAttributes.STEP_HEIGHT, RelicAttributeModifier.Operation.ADD_VALUE, stepHeightAttributeId);
         } else {
-            EntityUtils.removeAttribute(entity, Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, movementSpeedAttributeId);
-            EntityUtils.removeAttribute(entity, Attributes.STEP_HEIGHT, AttributeModifier.Operation.ADD_VALUE, stepHeightAttributeId);
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, movementSpeedAttributeId);
+            EntityUtils.removeAttribute(entity, RelicsAttributes.STEP_HEIGHT, RelicAttributeModifier.Operation.ADD_VALUE, stepHeightAttributeId);
         }
 
-        if (level.isClientSide() && entity instanceof LocalPlayer && this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getRankModifierData("sparkling").isEnabled()) {
-            var motion = entity.getDeltaMovement();
+        if (level.isRemote && entity instanceof EntityClientPlayerMP && this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getRankModifierData("sparkling").isEnabled()) {
+            var motion = Vec3.deltaMovement(entity);
 
             var xMotion = motion.x;
             var zMotion = motion.z;
 
             var speed = Mth.sqrt((float) (xMotion * xMotion + zMotion * zMotion));
 
-            if (speed > 0.25F && entity.onGround()) {
-                var yawRad = entity.getYRot() * (float) Math.PI / 180F;
+            if (speed > 0.25F && entity.onGround) {
+                var yawRad = entity.rotationYaw * (float) Math.PI / 180F;
 
-                var inputX = entity.xxa;
-                var inputZ = entity.zza;
+                var inputX = entity.moveStrafing;
+                var inputZ = entity.moveForward;
 
                 var inLen = Mth.sqrt(inputX * inputX + inputZ * inputZ);
 
@@ -217,7 +220,7 @@ public class RollerSkateItem extends WearableRelicItem {
                             var deltaY = 0.2F + random.nextFloat() * 0.2F * speed;
                             var deltaZ = -directionZ * force + directionX * offset;
 
-                            NetworkHandler.sendToServer(new C2SCreateSpark(slotContext.identifier(), slotContext.index(), entity.position().toVector3f(), new Vector3f(deltaX, deltaY, deltaZ), entity.getStringUUID(),
+                            NetworkHandler.sendToServer(new C2SCreateSpark(slotContext.identifier(), slotContext.index(), Vec3.position(entity).toVector3f(), new Vector3f(deltaX, deltaY, deltaZ), entity.getUniqueID().toString(),
                                     (float) (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getStatData("damage").getValue() * speed), (float) (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("skating").getStatData("ignite").getValue() * speed), this.getRelicData(entity, stack).isVisuallyFlawless()));
                         }
                     }
@@ -228,22 +231,22 @@ public class RollerSkateItem extends WearableRelicItem {
 
     @Override
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
-        if (stack.getItem() == newStack.getItem())
+        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
             return;
 
-        LivingEntity entity = slotContext.entity();
+        EntityLivingBase entity = slotContext.entity();
 
-        EntityUtils.removeAttribute(entity, Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, Attributes.MOVEMENT_SPEED.value(), "skating"));
-        EntityUtils.removeAttribute(entity, Attributes.STEP_HEIGHT, AttributeModifier.Operation.ADD_VALUE, EntityUtils.getAttributeId(slotContext, stack, Attributes.STEP_HEIGHT.value(), "skating"));
+        EntityUtils.removeAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MOVEMENT_SPEED, "skating"));
+        EntityUtils.removeAttribute(entity, RelicsAttributes.STEP_HEIGHT, RelicAttributeModifier.Operation.ADD_VALUE, EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.STEP_HEIGHT, "skating"));
     }
 
-    @EventBusSubscriber(modid = Relics.MODID)
+    @EventBusSubscriber
     public static class Events {
         @SubscribeEvent
         public static void onLivingSlipping(LivingSlippingEvent event) {
             var entity = event.getEntity();
 
-            if (entity.isInLiquid() || entity.isFallFlying() || !entity.onGround())
+            if (EntityUtils.isInLiquid(entity) || false || !entity.onGround)
                 return;
 
             var stacks = EntityUtils.findEquippedCurios(entity, RelicsItems.ROLLER_SKATE.get());
@@ -265,7 +268,7 @@ public class RollerSkateItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onSpeedFactor(EntityBlockSpeedFactorEvent event) {
-            if (!(event.getEntity() instanceof LivingEntity entity) || entity.isInLiquid() || entity.isFallFlying() || !entity.onGround())
+            if (!(event.getEntity() instanceof EntityLivingBase entity) || EntityUtils.isInLiquid(entity) || false || !entity.onGround)
                 return;
 
             if (EntityUtils.findEquippedCurios(entity, RelicsItems.ROLLER_SKATE.get()).isEmpty())

@@ -1,11 +1,15 @@
 package it.hurts.sskirillss.relics.client.handlers;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.math.Axis;
-import it.hurts.octostudios.octolib.client.animation.Tween;
-import it.hurts.octostudios.octolib.client.animation.easing.EaseType;
-import it.hurts.octostudios.octolib.client.animation.easing.TransitionType;
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.Window;
+import it.hurts.sskirillss.relics.client.compat.InputConstants;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.Axis;
+import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relic_containers.AbilityReference;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
@@ -17,20 +21,23 @@ import it.hurts.sskirillss.relics.init.RelicsSounds;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.abilities.C2SActivateAbility;
 import it.hurts.sskirillss.relics.network.packets.abilities.C2SSwitchSynergyMode;
-import it.hurts.sskirillss.relics.relic_containers.CuriosRelicStackReference;
+import it.hurts.sskirillss.relics.relic_containers.BaublesRelicStackReference;
+import it.hurts.sskirillss.relics.relic_containers.RelicStackResolver;
 import it.hurts.sskirillss.relics.relic_containers.InventoryRelicStackReference;
+import it.hurts.sskirillss.relics.client.compat.MouseHandler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import org.lwjgl.glfw.GLFW;
+import net.minecraftforge.client.event.MouseEvent;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import net.minecraft.util.ResourceLocation;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import it.hurts.sskirillss.relics.client.compat.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,17 +45,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
-@EventBusSubscriber(modid = Relics.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(side = Side.CLIENT)
 public class ActiveAbilitiesClientHandler {
-    private static final Minecraft MC = Minecraft.getInstance();
-    private static final ResourceLocation CARD_FRAME_ACTIVE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/abilities/card_frame_active.png");
-    private static final ResourceLocation CARD_FRAME_INACTIVE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/abilities/card_frame_inactive.png");
-    private static final ResourceLocation CARD_FRAME_OUTLINE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/abilities/card_frame_outline.png");
-    private static final ResourceLocation ARROW_LEFT = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/abilities/arrow_left.png");
-    private static final ResourceLocation ARROW_RIGHT = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/abilities/arrow_right.png");
-    private static final ResourceLocation ARROW_LEFT_OUTLINE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/abilities/arrow_left_outline.png");
-    private static final ResourceLocation ARROW_RIGHT_OUTLINE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/abilities/arrow_right_outline.png");
-    private static final ResourceLocation CURSOR = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/abilities/cursor.png");
+    private static final Minecraft MC = Minecraft.getMinecraft();
+    private static final ResourceLocation CARD_FRAME_ACTIVE = new ResourceLocation(Relics.MODID, "textures/hud/abilities/card_frame_active.png");
+    private static final ResourceLocation CARD_FRAME_INACTIVE = new ResourceLocation(Relics.MODID, "textures/hud/abilities/card_frame_inactive.png");
+    private static final ResourceLocation CARD_FRAME_OUTLINE = new ResourceLocation(Relics.MODID, "textures/hud/abilities/card_frame_outline.png");
+    private static final ResourceLocation ARROW_LEFT = new ResourceLocation(Relics.MODID, "textures/hud/abilities/arrow_left.png");
+    private static final ResourceLocation ARROW_RIGHT = new ResourceLocation(Relics.MODID, "textures/hud/abilities/arrow_right.png");
+    private static final ResourceLocation ARROW_LEFT_OUTLINE = new ResourceLocation(Relics.MODID, "textures/hud/abilities/arrow_left_outline.png");
+    private static final ResourceLocation ARROW_RIGHT_OUTLINE = new ResourceLocation(Relics.MODID, "textures/hud/abilities/arrow_right_outline.png");
+    private static final ResourceLocation CURSOR = new ResourceLocation(Relics.MODID, "textures/hud/abilities/cursor.png");
 
     private static final int CARD_WIDTH = 40;
     private static final int CARD_HEIGHT = 48;
@@ -102,7 +109,7 @@ public class ActiveAbilitiesClientHandler {
     private static final Map<String, CardAnimation> CARD_ANIMATIONS = new HashMap<>();
 
     public static void render(GuiGraphics guiGraphics, float partialTick) {
-        if (MC.player == null || MC.screen != null)
+        if (MC.thePlayer == null || MC.currentScreen != null)
             return;
 
         var keyDown = isAbilityListKeyDown();
@@ -131,8 +138,8 @@ public class ActiveAbilitiesClientHandler {
             updateVirtualCursor();
 
         var references = gatherReferences();
-        var centerX = MC.getWindow().getGuiScaledWidth() / 2;
-        var centerY = MC.getWindow().getGuiScaledHeight() / 2;
+        var centerX = Window.get().getGuiScaledWidth() / 2;
+        var centerY = Window.get().getGuiScaledHeight() / 2;
         if (references.isEmpty()) {
             if (closing)
                 finishClosing();
@@ -185,8 +192,11 @@ public class ActiveAbilitiesClientHandler {
     }
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
-        if (MC.player == null) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END)
+            return;
+
+        if (MC.thePlayer == null) {
             if (closing)
                 finishClosing();
 
@@ -195,7 +205,7 @@ public class ActiveAbilitiesClientHandler {
             return;
         }
 
-        if (MC.screen != null) {
+        if (MC.currentScreen != null) {
             if (wasOpen)
                 close();
 
@@ -210,7 +220,7 @@ public class ActiveAbilitiesClientHandler {
         if (closing && getCloseProgress() >= 1D)
             finishClosing();
 
-        var open = MC.player != null && MC.screen == null && isAbilityListKeyDown();
+        var open = MC.thePlayer != null && MC.currentScreen == null && isAbilityListKeyDown();
 
         if (!open && shouldKeepOpenDuringMouseChord())
             open = true;
@@ -236,28 +246,30 @@ public class ActiveAbilitiesClientHandler {
         handleCasting();
     }
 
+    /**
+     * 1.7.10 sends clicks and the wheel through one cancelable {@link MouseEvent}; cancelling it keeps attacks, item
+     * use and hotbar scrolling from reaching the game while the list is open.
+     */
     @SubscribeEvent
-    public static void onMouseButton(InputEvent.MouseButton.Pre event) {
-        if (MC.screen != null || (!wasOpen && !closing))
+    public static void onMouse(MouseEvent event) {
+        if (MC.currentScreen != null)
             return;
 
-        event.setCanceled(true);
+        if (event.dwheel != 0) {
+            if (wasOpen)
+                onMouseScroll(event.dwheel);
+
+            if (wasOpen || closing)
+                event.setCanceled(true);
+
+            return;
+        }
+
+        if (event.button >= 0 && (wasOpen || closing))
+            event.setCanceled(true);
     }
 
-    @SubscribeEvent
-    public static void onMouseInput(InputEvent.InteractionKeyMappingTriggered event) {
-        if (MC.screen != null || (!wasOpen && !closing))
-            return;
-
-        event.setSwingHand(false);
-        event.setCanceled(true);
-    }
-
-    @SubscribeEvent
-    public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
-        if (!wasOpen)
-            return;
-
+    private static void onMouseScroll(double scrollDeltaY) {
         var references = gatherReferences();
 
         if (isRightMouseDown()) {
@@ -266,8 +278,8 @@ public class ActiveAbilitiesClientHandler {
             var visibleReferences = getVisibleReferences(references);
 
             if (!visibleReferences.isEmpty()) {
-                var centerX = MC.getWindow().getGuiScaledWidth() / 2;
-                var centerY = MC.getWindow().getGuiScaledHeight() / 2;
+                var centerX = Window.get().getGuiScaledWidth() / 2;
+                var centerY = Window.get().getGuiScaledHeight() / 2;
                 var radius = getRadius(visibleReferences.size());
                 var visualRotation = getVisualRotation();
 
@@ -275,28 +287,22 @@ public class ActiveAbilitiesClientHandler {
                     rightMouseSelectedIndex = getNearestIndex(visibleReferences, centerX, centerY, radius, visualRotation);
 
                 rightMouseSelecting = true;
-                rightMouseSelectedIndex = Math.floorMod(rightMouseSelectedIndex + (event.getScrollDeltaY() < 0 ? 1 : -1), visibleReferences.size());
+                rightMouseSelectedIndex = Math.floorMod(rightMouseSelectedIndex + (scrollDeltaY < 0 ? 1 : -1), visibleReferences.size());
 
                 tweenCursorToIndex(rightMouseSelectedIndex, visibleReferences, centerX, centerY, radius, visualRotation);
             }
 
-            event.setCanceled(true);
-
             return;
         }
 
-        var nextPage = page + (event.getScrollDeltaY() < 0 ? 1 : -1);
-
-        setPage(nextPage, references.size());
-
-        event.setCanceled(true);
+        setPage(page + (scrollDeltaY < 0 ? 1 : -1), references.size());
     }
 
     private static void open() {
         cursorX = -1D;
         cursorY = 0D;
-        lastMouseX = MC.mouseHandler.xpos();
-        lastMouseY = MC.mouseHandler.ypos();
+        lastMouseX = MouseHandler.xpos();
+        lastMouseY = MouseHandler.ypos();
         openStartedNanos = System.nanoTime();
         closeStartedNanos = 0L;
         pageSpinOffset = 0D;
@@ -348,8 +354,8 @@ public class ActiveAbilitiesClientHandler {
         page = clampPage(page, references.size());
 
         var visibleReferences = getVisibleReferences(references);
-        var centerX = MC.getWindow().getGuiScaledWidth() / 2;
-        var centerY = MC.getWindow().getGuiScaledHeight() / 2;
+        var centerX = Window.get().getGuiScaledWidth() / 2;
+        var centerY = Window.get().getGuiScaledHeight() / 2;
         var radius = getRadius(visibleReferences.size());
         var selectedIndex = getSelectedIndex(visibleReferences, centerX, centerY, radius, getVisualRotation());
         var leftDown = isLeftMouseDown();
@@ -421,8 +427,8 @@ public class ActiveAbilitiesClientHandler {
     }
 
     private static void updateVirtualCursor() {
-        var mouseX = MC.mouseHandler.xpos();
-        var mouseY = MC.mouseHandler.ypos();
+        var mouseX = MouseHandler.xpos();
+        var mouseY = MouseHandler.ypos();
 
         if (isLeftMouseDown()) {
             lastMouseX = mouseX;
@@ -438,7 +444,7 @@ public class ActiveAbilitiesClientHandler {
             return;
         }
 
-        var guiScale = MC.getWindow().getGuiScale();
+        var guiScale = Window.get().getGuiScale();
 
         cursorX += (mouseX - lastMouseX) / guiScale * CURSOR_SENSITIVITY;
         cursorY += (mouseY - lastMouseY) / guiScale * CURSOR_SENSITIVITY;
@@ -456,7 +462,7 @@ public class ActiveAbilitiesClientHandler {
     }
 
     public static List<AbilityReference> gatherReferences() {
-        var player = MC.player;
+        var player = MC.thePlayer;
 
         if (player == null)
             return List.of();
@@ -472,7 +478,7 @@ public class ActiveAbilitiesClientHandler {
     }
 
     private static boolean isUnlockedReference(AbilityReference reference) {
-        var player = MC.player;
+        var player = MC.thePlayer;
 
         if (player == null)
             return false;
@@ -509,12 +515,12 @@ public class ActiveAbilitiesClientHandler {
             return;
         }
 
-        if (stackReference instanceof CuriosRelicStackReference curiosReference)
-            NetworkHandler.sendToServer(new C2SActivateAbility("curios", curiosReference.index(), curiosReference.identifier(), reference.ability(), stage));
+        if (stackReference instanceof BaublesRelicStackReference baublesReference)
+            NetworkHandler.sendToServer(new C2SActivateAbility(RelicStackResolver.BAUBLES, baublesReference.slot(), "", reference.ability(), stage));
     }
 
     private static void sendSynergyModeSwitch(AbilityReference reference) {
-        var player = MC.player;
+        var player = MC.thePlayer;
 
         if (player == null)
             return;
@@ -543,8 +549,8 @@ public class ActiveAbilitiesClientHandler {
             return;
         }
 
-        if (stackReference instanceof CuriosRelicStackReference(String identifier, int index))
-            NetworkHandler.sendToServer(new C2SSwitchSynergyMode("curios", index, identifier, reference.ability(), nextMode));
+        if (stackReference instanceof BaublesRelicStackReference(int index))
+            NetworkHandler.sendToServer(new C2SSwitchSynergyMode(RelicStackResolver.BAUBLES, index, "", reference.ability(), nextMode));
     }
 
     private static List<AbilityReference> getVisibleReferences(List<AbilityReference> references) {
@@ -589,20 +595,13 @@ public class ActiveAbilitiesClientHandler {
     }
 
     public static boolean isAbilityListKeyDown() {
-        var key = RelicsHotkeys.ACTIVE_ABILITIES_LIST.getKey();
+        // Read the raw key, so the list works even when another binding shares the key.
+        var key = RelicsHotkeys.ACTIVE_ABILITIES_LIST.getKeyCode();
 
-        if (RelicsHotkeys.ACTIVE_ABILITIES_LIST.isUnbound())
+        if (key == 0)
             return false;
 
-        var window = MC.getWindow().getWindow();
-
-        if (key.getType() == InputConstants.Type.MOUSE)
-            return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
-
-        if (key.getType() == InputConstants.Type.KEYSYM)
-            return GLFW.glfwGetKey(window, key.getValue()) == GLFW.GLFW_PRESS;
-
-        return RelicsHotkeys.ACTIVE_ABILITIES_LIST.isDown();
+        return key < 0 ? Mouse.isButtonDown(key + 100) : Keyboard.isKeyDown(key);
     }
 
     private static boolean shouldKeepOpenDuringMouseChord() {
@@ -610,15 +609,15 @@ public class ActiveAbilitiesClientHandler {
     }
 
     private static boolean isLeftMouseDown() {
-        return GLFW.glfwGetMouseButton(MC.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        return Mouse.isButtonDown(0);
     }
 
     private static boolean isRightMouseDown() {
-        return GLFW.glfwGetMouseButton(MC.getWindow().getWindow(), GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+        return Mouse.isButtonDown(1);
     }
 
     private static void renderAbility(GuiGraphics guiGraphics, AbilityReference reference, double x, double y, boolean selected, float openScale, float alpha) {
-        var player = MC.player;
+        var player = MC.thePlayer;
         var stack = reference.stackReference().getStack(player);
 
         if (!(stack.getItem() instanceof IRelicItem relic))
@@ -705,7 +704,7 @@ public class ActiveAbilitiesClientHandler {
     }
 
     private static void playAbilityCastSound() {
-        MC.getSoundManager().play(SimpleSoundInstance.forUI(RelicsSounds.ABILITY_CAST.get(), 1F, 1F));
+        SoundManager.get().play(SimpleSoundInstance.forUI(RelicsSounds.ABILITY_CAST.get(), 1F, 1F));
     }
 
     private static CardAnimation getAnimation(AbilityReference reference) {
@@ -722,13 +721,13 @@ public class ActiveAbilitiesClientHandler {
     }
 
     private static void renderSelectedTitle(GuiGraphics guiGraphics, AbilityReference reference, int centerX, int y) {
-        var player = MC.player;
+        var player = MC.thePlayer;
         var stack = reference.stackReference().getStack(player);
 
         if (!(stack.getItem() instanceof IRelicItem relic))
             return;
 
-        var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        var itemId = ItemUtils.getId(stack.getItem()).getResourcePath();
         var ability = reference.ability();
         if (reference.isSynergy()) {
             var synergyData = relic.getRelicData(player, stack).getAbilitiesData().getSynergyData(ability);
@@ -743,7 +742,7 @@ public class ActiveAbilitiesClientHandler {
                     .append(Component.translatable("relics.description." + itemId + ".synergy." + ability + ".mode." + synergyData.getMode()))
                     .append(Component.literal("]"));
 
-            guiGraphics.drawString(MC.font, title, centerX - MC.font.width(title) / 2, y, 0xFFFFFF, true);
+            guiGraphics.drawString(Font.get(), title, centerX - Font.get().width(title) / 2, y, 0xFFFFFF, true);
 
             return;
         }
@@ -761,7 +760,7 @@ public class ActiveAbilitiesClientHandler {
                     .append(Component.translatable("relics.description." + itemId + ".ability." + ability + ".mode." + abilityData.getMode()))
                     .append(Component.literal("]"));
 
-        guiGraphics.drawString(MC.font, title, centerX - MC.font.width(title) / 2, y, 0xFFFFFF, true);
+        guiGraphics.drawString(Font.get(), title, centerX - Font.get().width(title) / 2, y, 0xFFFFFF, true);
     }
 
     private static void renderCursorMarker(GuiGraphics guiGraphics, int x, int y) {

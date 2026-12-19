@@ -1,13 +1,13 @@
 package it.hurts.sskirillss.relics.api.relics.data;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.MultimapBuilder;
 import it.hurts.sskirillss.relics.api.relics.ResearchComponent;
 import it.hurts.sskirillss.relics.handlers.PlayerResearchHandler;
 import it.hurts.sskirillss.relics.init.RelicsAttachments;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.player.EntityPlayer;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.util.ArrayList;
@@ -30,10 +30,10 @@ public class ResearchData {
     public ResearchComponent getComponent() {
         var entity = this.getAbilityData().getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player))
+        if (!(entity instanceof EntityPlayer player))
             return ResearchComponent.EMPTY;
 
-        return player.getData(RelicsAttachments.PLAYER_RESEARCH)
+        return RelicsAttachments.PLAYER_RESEARCH.get(player)
                 .getResearch()
                 .getOrDefault(this.getResearchKey(), ResearchComponent.EMPTY);
     }
@@ -41,10 +41,10 @@ public class ResearchData {
     public void setComponent(ResearchComponent component) {
         var entity = this.getAbilityData().getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof net.minecraft.server.level.ServerPlayer player))
+        if (!(entity instanceof net.minecraft.entity.player.EntityPlayerMP player))
             return;
 
-        var playerResearch = player.getData(RelicsAttachments.PLAYER_RESEARCH);
+        var playerResearch = RelicsAttachments.PLAYER_RESEARCH.get(player);
         var map = new java.util.HashMap<>(playerResearch.getResearch());
         map.put(this.getResearchKey(), component);
 
@@ -98,10 +98,10 @@ public class ResearchData {
 
         var entity = this.getAbilityData().getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player))
+        if (!(entity instanceof EntityPlayer player))
             return false;
 
-        return player.getData(RelicsAttachments.PLAYER_RESEARCH)
+        return RelicsAttachments.PLAYER_RESEARCH.get(player)
                 .getResearch()
                 .getOrDefault(this.getResearchKey(), ResearchComponent.EMPTY)
                 .isResearched();
@@ -110,9 +110,9 @@ public class ResearchData {
     public void setResearched(boolean researched) {
         var entity = this.getAbilityData().getAbilitiesData().getRelicData().getEntity();
 
-        if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
+        if (entity instanceof net.minecraft.entity.player.EntityPlayerMP player) {
             var key = this.getResearchKey();
-            var playerResearch = player.getData(RelicsAttachments.PLAYER_RESEARCH);
+            var playerResearch = RelicsAttachments.PLAYER_RESEARCH.get(player);
             var map = new java.util.HashMap<>(playerResearch.getResearch());
             var research = map.getOrDefault(key, ResearchComponent.EMPTY);
 
@@ -134,7 +134,7 @@ public class ResearchData {
 
     private String getResearchKey() {
         var stack = this.getAbilityData().getAbilitiesData().getRelicData().getStack();
-        var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        var itemId = ItemUtils.getId(stack.getItem()).toString();
 
         return itemId + "#" + this.getAbilityData().getId();
     }

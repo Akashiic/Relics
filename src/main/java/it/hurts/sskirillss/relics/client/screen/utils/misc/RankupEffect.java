@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 public class RankupEffect {
     private static final int SHAKE_DURATION = 8;

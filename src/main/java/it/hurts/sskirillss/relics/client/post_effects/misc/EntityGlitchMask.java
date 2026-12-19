@@ -1,101 +1,101 @@
 package it.hurts.sskirillss.relics.client.post_effects.misc;
 
-import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.entity.RendererLivingEntity;
+import net.minecraft.client.shader.Framebuffer;
+import net.minecraft.entity.EntityLivingBase;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
 
-import java.util.List;
+/**
+ * Where the glitched mobs are on screen (upstream's {@code EntityGlitchMask}): each living entity with the Glitch
+ * effect is drawn a second time into this target, over a copy of the frame's depth so walls still hide it; the
+ * entity glitch post effect then glitches only those pixels.
+ *
+ * <p>The depth is copied with {@code glBlitFramebuffer} (GL 3.0); without it the mask is not drawn.
+ */
+public final class EntityGlitchMask {
+    private static final Minecraft MC = Minecraft.getMinecraft();
 
-public class EntityGlitchMask {
-    private static final Minecraft MC = Minecraft.getInstance();
-
-    private static TextureTarget target;
+    private static Framebuffer target;
     private static boolean renderingMask;
     private static boolean depthCopied;
     private static boolean renderedThisFrame;
+    private static Boolean supported;
+
+    private EntityGlitchMask() {
+    }
+
+    public static boolean isSupported() {
+        if (supported == null)
+            supported = OpenGlHelper.isFramebufferEnabled() && GLContext.getCapabilities().OpenGL30;
+
+        return supported;
+    }
+
+    public static Framebuffer getTarget() {
+        var main = MC.getFramebuffer();
+
+        if (target == null) {
+            target = new Framebuffer(main.framebufferWidth, main.framebufferHeight, true);
+            target.setFramebufferColor(0F, 0F, 0F, 0F);
+        } else if (target.framebufferWidth != main.framebufferWidth || target.framebufferHeight != main.framebufferHeight) {
+            target.createBindFramebuffer(main.framebufferWidth, main.framebufferHeight);
+            target.setFramebufferColor(0F, 0F, 0F, 0F);
+        }
+
+        return target;
+    }
 
     public static void beginFrame() {
-        var mask = getTarget();
-
-        if (mask == null)
-            return;
-
-        var window = MC.getWindow();
-
-        if (mask.width != window.getWidth() || mask.height != window.getHeight())
-            mask.resize(window.getWidth(), window.getHeight(), Minecraft.ON_OSX);
-
-        mask.setClearColor(0.0F, 0.0F, 0.0F, 0.0F);
-        mask.clear(Minecraft.ON_OSX);
-
         depthCopied = false;
         renderedThisFrame = false;
-
-        MC.getMainRenderTarget().bindWrite(false);
     }
 
     public static boolean hasRenderedThisFrame() {
         return renderedThisFrame;
     }
 
-    public static TextureTarget getTarget() {
-        var window = MC.getWindow();
-
-        if (target == null)
-            target = new TextureTarget(window.getWidth(), window.getHeight(), true, Minecraft.ON_OSX);
-
-        return target;
+    public static boolean shouldRender(EntityLivingBase entity) {
+        return !renderingMask && MC.thePlayer != null && entity.isEntityAlive() && Effects.has(entity, RelicsMobEffects.GLITCH);
     }
 
-    public static boolean shouldRender(LivingEntity entity) {
-        return !renderingMask && MC.player != null && entity.isAlive() && entity.hasEffect(RelicsMobEffects.GLITCH);
-    }
-
-    public static <T extends LivingEntity, M extends EntityModel<T>> void render(T entity, M model, List<RenderLayer<T, M>> layers, ResourceLocation texture, PoseStack poseStack, int packedLight, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        var mask = getTarget();
-
-        if (mask == null || !shouldRender(entity))
+    /**
+     * Draws the entity again, the same way, into the mask.
+     */
+    public static void render(RendererLivingEntity renderer, EntityLivingBase entity, double x, double y, double z, float yaw, float partialTicks) {
+        if (!shouldRender(entity) || !isSupported())
             return;
 
-        var main = MC.getMainRenderTarget();
-        var maskBuffer = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
-        var buffer = MultiBufferSource.immediate(maskBuffer);
+        var main = MC.getFramebuffer();
+        var mask = getTarget();
 
         renderingMask = true;
 
         try {
             if (!depthCopied) {
-                mask.copyDepthFrom(main);
+                mask.framebufferClear();
+
+                OpenGlHelper.func_153171_g(GL30.GL_READ_FRAMEBUFFER, main.framebufferObject);
+                OpenGlHelper.func_153171_g(GL30.GL_DRAW_FRAMEBUFFER, mask.framebufferObject);
+                GL30.glBlitFramebuffer(0, 0, main.framebufferWidth, main.framebufferHeight, 0, 0, mask.framebufferWidth, mask.framebufferHeight, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+
                 depthCopied = true;
             }
 
-            mask.bindWrite(false);
+            mask.bindFramebuffer(false);
 
-            var vertexConsumer = buffer.getBuffer(model.renderType(texture));
+            renderer.doRender(entity, x, y, z, yaw, partialTicks);
 
-            model.renderToBuffer(poseStack, vertexConsumer, packedLight, OverlayTexture.NO_OVERLAY, -1);
             renderedThisFrame = true;
-
-            if (!entity.isSpectator()) {
-                for (var layer : layers)
-                    layer.render(poseStack, buffer, packedLight, entity, limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch);
-            }
         } finally {
-            buffer.endBatch();
-            maskBuffer.discard();
-
             renderingMask = false;
 
-            main.bindWrite(false);
+            main.bindFramebuffer(false);
         }
     }
 }

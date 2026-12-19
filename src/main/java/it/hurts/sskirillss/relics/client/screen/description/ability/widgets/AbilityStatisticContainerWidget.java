@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.VisibilityState;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -9,13 +10,12 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.SimpleDescriptionContainerWidget;
 import it.hurts.sskirillss.relics.client.screen.utils.misc.RerollAnimation;
 import it.hurts.sskirillss.relics.client.screen.utils.ScreenUtils;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.util.FastColor;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Style;
+import it.hurts.sskirillss.relics.utils.mc.FastColor;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,10 +33,10 @@ public class AbilityStatisticContainerWidget extends SimpleDescriptionContainerW
 
     @Override
     public void onTick() {
-        if (!(this.getScreen() instanceof AbilityDescriptionScreen screen) || minecraft.player == null || !(screen.getStack().getItem() instanceof IRelicItem relic))
+        if (!(this.getScreen() instanceof AbilityDescriptionScreen screen) || minecraft.thePlayer == null || !(screen.getStack().getItem() instanceof IRelicItem relic))
             return;
 
-        var abilityData = relic.getRelicData(minecraft.player, screen.getStack()).getAbilitiesData().getAbilityData(screen.getSelectedAbility());
+        var abilityData = relic.getRelicData(minecraft.thePlayer, screen.getStack()).getAbilitiesData().getAbilityData(screen.getSelectedAbility());
 
         if (abilityData == null)
             return;
@@ -46,16 +46,16 @@ public class AbilityStatisticContainerWidget extends SimpleDescriptionContainerW
     }
 
     @Override
-    public List<FormattedCharSequence> getContent() {
+    public List<Component> getContent() {
         if (!(this.getScreen() instanceof AbilityDescriptionScreen screen))
             return new ArrayList<>();
 
-        var sequences = new ArrayList<FormattedCharSequence>();
+        var sequences = new ArrayList<Component>();
 
         var stack = this.getScreen().getStack();
         var relic = (IRelicItem) stack.getItem();
-        var player = this.minecraft.player;
-        var font = this.minecraft.font;
+        var player = this.minecraft.thePlayer;
+        var font = Font.get();
         var maxWidth = 320;
 
         var dot = ".";
@@ -68,7 +68,7 @@ public class AbilityStatisticContainerWidget extends SimpleDescriptionContainerW
         if (template == null)
             return new ArrayList<>();
 
-        var group = new LinkedHashMap<String, List<List<FormattedCharSequence>>>();
+        var group = new LinkedHashMap<String, List<List<Component>>>();
         var conditions = new HashMap<String, MutableComponent>();
 
         for (var metric : template.getStatistic().getMetrics().values()) {
@@ -79,7 +79,7 @@ public class AbilityStatisticContainerWidget extends SimpleDescriptionContainerW
 
             var condition = metric.getConditionComponent()
                     .apply(player, stack, ability)
-                    .withStyle(ChatFormatting.BOLD);
+                    .withStyle(EnumChatFormatting.BOLD);
             var key = condition.getString().trim();
 
             var prefix = Component.literal("● ")
@@ -92,7 +92,7 @@ public class AbilityStatisticContainerWidget extends SimpleDescriptionContainerW
                                 .withFont(ScreenUtils.ILLAGER_ALT_FONT)
                                 .withColor(DescriptionUtils.NEGATIVE_COLOR(true)));
 
-            var metricLines = new ArrayList<FormattedCharSequence>();
+            var metricLines = new ArrayList<Component>();
 
             if (state == VisibilityState.OBFUSCATED) {
                 var lines = font.split(prefix, maxWidth);
@@ -100,7 +100,7 @@ public class AbilityStatisticContainerWidget extends SimpleDescriptionContainerW
             } else {
                 var value = Component.literal(metric.getFormatValue()
                                 .apply(abilityData.getStatisticData().getMetricData(metric.getId()).getValue()))
-                        .withStyle(ChatFormatting.BOLD);
+                        .withStyle(EnumChatFormatting.BOLD);
 
                 if (rerollAnimation.isActive())
                     value.withColor(FastColor.ARGB32.lerp(Mth.clamp(1F - rerollAnimation.getAge() / (float) GLOW_DURATION, 0F, 1F), DescriptionUtils.TEXT_COLOR, rerollAnimation.tint()) & 0xFFFFFF);
@@ -120,17 +120,17 @@ public class AbilityStatisticContainerWidget extends SimpleDescriptionContainerW
                         var avail = Math.max(0, maxWidth - font.width(line) - suffixWidth);
                         var dotsCount = Math.max(0, avail / dotWidth);
                         var dots = dotsCount > 0
-                                ? FormattedCharSequence.forward(dot.repeat(dotsCount), Style.EMPTY)
-                                : FormattedCharSequence.EMPTY;
+                                ? Component.literal(dot.repeat(dotsCount)).setStyle(Style.EMPTY)
+                                : Component.empty();
 
-                        var seq = FormattedCharSequence.composite(line, dots, suffix.getVisualOrderText());
+                        var seq = Component.empty().append(line).append(dots).append(suffix);
 
                         while (font.width(seq) > maxWidth && dotsCount > 0) {
                             dotsCount--;
                             dots = dotsCount > 0
-                                    ? FormattedCharSequence.forward(dot.repeat(dotsCount), Style.EMPTY)
-                                    : FormattedCharSequence.EMPTY;
-                            seq = FormattedCharSequence.composite(line, dots, suffix.getVisualOrderText());
+                                    ? Component.literal(dot.repeat(dotsCount)).setStyle(Style.EMPTY)
+                                    : Component.empty();
+                            seq = Component.empty().append(line).append(dots).append(suffix);
                         }
 
                         metricLines.add(seq);

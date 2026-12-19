@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.utils;
 
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 public class SelectionSlide {
     private static final int SLIDE_DURATION = 6;

@@ -1,16 +1,16 @@
 package it.hurts.sskirillss.relics.dev.shake;
 
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.dev.anchor.Anchor;
 import it.hurts.sskirillss.relics.dev.anchor.EntityAnchor;
 import it.hurts.sskirillss.relics.dev.anchor.PositionAnchor;
 import lombok.Data;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3f;
 
@@ -73,7 +73,7 @@ public class Shake {
     }
 
     public static ShakeBuilder builder(Entity entity) {
-        return Shake.builder(new EntityAnchor(entity.getId()));
+        return Shake.builder(new EntityAnchor(entity.getEntityId()));
     }
 
     public static ShakeBuilder builder(Vec3 position) {
@@ -84,7 +84,7 @@ public class Shake {
         return elapsedTime >= getDurationResolved();
     }
 
-    public boolean update(Player player) {
+    public boolean update(EntityPlayer player) {
         elapsedTime++;
         timeSec += 1F / 20F;
 
@@ -125,7 +125,7 @@ public class Shake {
         return isFinished();
     }
 
-    public void getShakeOffset(@NotNull Player player, float partialTicks, @NotNull Vector3f out) {
+    public void getShakeOffset(@NotNull EntityPlayer player, float partialTicks, @NotNull Vector3f out) {
         out.set(
                 Mth.lerp(partialTicks, lastTickOffset.x(), currentTickOffset.x()),
                 Mth.lerp(partialTicks, lastTickOffset.y(), currentTickOffset.y()),
@@ -133,13 +133,13 @@ public class Shake {
         );
     }
 
-    public Vector3f getShakeOffset(@NotNull Player player, float partialTicks) {
+    public Vector3f getShakeOffset(@NotNull EntityPlayer player, float partialTicks) {
         var out = new Vector3f();
         getShakeOffset(player, partialTicks, out);
         return out;
     }
 
-    public void getShakeRotation(@NotNull Player player, float partialTicks, @NotNull Vector3f out) {
+    public void getShakeRotation(@NotNull EntityPlayer player, float partialTicks, @NotNull Vector3f out) {
         out.set(
                 Mth.lerp(partialTicks, lastTickRotation.x(), currentTickRotation.x()),
                 Mth.lerp(partialTicks, lastTickRotation.y(), currentTickRotation.y()),
@@ -147,20 +147,20 @@ public class Shake {
         );
     }
 
-    public Vector3f getShakeRotation(@NotNull Player player, float partialTicks) {
+    public Vector3f getShakeRotation(@NotNull EntityPlayer player, float partialTicks) {
         var out = new Vector3f();
         getShakeRotation(player, partialTicks, out);
         return out;
     }
 
-    public float getShakeFOV(@NotNull Player player, float partialTicks) {
+    public float getShakeFOV(@NotNull EntityPlayer player, float partialTicks) {
         return Mth.lerp(partialTicks, lastTickFov, currentTickFov);
     }
 
-    private Vector3f computeOffsetForTick(Player player, float amplitude, float speed, float currentTimeSec) {
+    private Vector3f computeOffsetForTick(EntityPlayer player, float amplitude, float speed, float currentTimeSec) {
         var wave = (float) Math.sin(TAU * speed * currentTimeSec);
-        var srcPos = anchor.getPosition(player.level());
-        var eye = player.getEyePosition();
+        var srcPos = anchor.getPosition(player.worldObj);
+        var eye = Vec3.eyePosition(player);
         var dirV = eye.subtract(srcPos);
         var len = dirV.length();
         if (len < EPSILON) return new Vector3f();
@@ -171,12 +171,12 @@ public class Shake {
         return new Vector3f(offsetX, offsetY, offsetZ);
     }
 
-    private Vector3f computeRotationForTick(Player player, float amplitude, float speed, float currentTimeSec) {
-        var playerView = player.getLookAngle();
+    private Vector3f computeRotationForTick(EntityPlayer player, float amplitude, float speed, float currentTimeSec) {
+        var playerView = Vec3.viewVector(player);
         var pitchFactor = (float) playerView.dot(new Vec3(0, 1, 0));
         var up = new Vec3(0, 1, 0);
         var cross = playerView.cross(up);
-        var toSrc = anchor.getPosition(player.level()).subtract(player.position());
+        var toSrc = anchor.getPosition(player.worldObj).subtract(Vec3.position(player));
         var len = toSrc.length();
         if (len < EPSILON) return new Vector3f();
         var dir = toSrc.scale(1.0 / len);
@@ -191,31 +191,31 @@ public class Shake {
         return (float) Math.sin(TAU * speed * currentTimeSec) * amplitude;
     }
 
-    public float getCumulativeRotationAmplitude(Player player) {
+    public float getCumulativeRotationAmplitude(EntityPlayer player) {
         return getCumulativeAmplitude(player, rotationAmplitude);
     }
 
-    public float getCumulativeOffsetAmplitude(Player player) {
+    public float getCumulativeOffsetAmplitude(EntityPlayer player) {
         return getCumulativeAmplitude(player, offsetAmplitude);
     }
 
-    public float getCumulativeFovAmplitude(Player player) {
+    public float getCumulativeFovAmplitude(EntityPlayer player) {
         return getCumulativeAmplitude(player, fovAmplitude);
     }
 
-    public float getCumulativeRotationSpeed(Player player) {
+    public float getCumulativeRotationSpeed(EntityPlayer player) {
         return getCumulativeSpeed(player, rotationSpeed);
     }
 
-    public float getCumulativeOffsetSpeed(Player player) {
+    public float getCumulativeOffsetSpeed(EntityPlayer player) {
         return getCumulativeSpeed(player, offsetSpeed);
     }
 
-    public float getCumulativeFovSpeed(Player player) {
+    public float getCumulativeFovSpeed(EntityPlayer player) {
         return getCumulativeSpeed(player, fovSpeed);
     }
 
-    private float getCumulativeAmplitude(Player player, float amplitude) {
+    private float getCumulativeAmplitude(EntityPlayer player, float amplitude) {
         var df = distanceFactor(player);
         if (df <= 0F) return 0F;
         var tf = timeFactorSmooth();
@@ -223,17 +223,17 @@ public class Shake {
         return amplitude * df * tf;
     }
 
-    private float getCumulativeSpeed(Player player, float speed) {
+    private float getCumulativeSpeed(EntityPlayer player, float speed) {
         var df = distanceFactor(player);
         if (df <= 0F) return 0F;
         return speed * df;
     }
 
-    private float distanceFactor(Player player) {
+    private float distanceFactor(EntityPlayer player) {
         var r = radius;
         if (r <= 0F) return 0F;
-        var src = anchor.getPosition(player.level());
-        var distance = (float) player.position().distanceTo(src);
+        var src = anchor.getPosition(player.worldObj);
+        var distance = (float) Vec3.position(player).distanceTo(src);
         if (distance >= r) return 0F;
         return Mth.clamp(1F - (distance / r), 0F, 1F);
     }
@@ -302,7 +302,7 @@ public class Shake {
             var type = Anchor.AnchorType.values()[buffer.readByte()];
 
             var anchor = switch (type) {
-                case POSITION -> new PositionAnchor(new Vec3(FriendlyByteBuf.readVector3f(buffer)));
+                case POSITION -> new PositionAnchor(new Vec3(ByteBufCodecs.readVector3f(buffer)));
                 case ENTITY -> new EntityAnchor(buffer.readInt());
             };
 
@@ -329,7 +329,7 @@ public class Shake {
             buffer.writeByte(anchor.getType().ordinal());
 
             switch (anchor.getType()) {
-                case POSITION -> FriendlyByteBuf.writeVector3f(buffer, ((PositionAnchor) anchor).getPosition().toVector3f());
+                case POSITION -> ByteBufCodecs.writeVector3f(buffer, ((PositionAnchor) anchor).getPosition().toVector3f());
                 case ENTITY -> buffer.writeInt(((EntityAnchor) anchor).getId());
             }
 

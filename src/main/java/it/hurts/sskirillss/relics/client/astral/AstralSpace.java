@@ -1,6 +1,12 @@
 package it.hurts.sskirillss.relics.client.astral;
 
-import it.hurts.sskirillss.relics.Relics;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import cpw.mods.fml.common.eventhandler.EventPriority;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.relauncher.Side;
+import it.hurts.sskirillss.relics.api.events.client.MovementInputUpdateEvent;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
 import it.hurts.sskirillss.relics.dev.chromatic_aberration.ChromaticAberration;
 import it.hurts.sskirillss.relics.dev.chromatic_aberration.ChromaticAberrationManager;
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
@@ -10,33 +16,35 @@ import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SSetAstr
 import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SSetAstralSatchelAim;
 import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SSyncAstralSatchelCamera;
 import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SWithdrawAstralSatchelItem;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
-import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.client.event.MouseEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraftforge.event.world.WorldEvent;
 
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * The client side of being inside the satchel: the enter and exit transitions, the free flight of the camera among
+ * the entries, aiming, pushing and withdrawing.
+ *
+ * <p>1.7.10 adaptations: the attack and use keys are read from {@link MouseEvent} (there is no
+ * {@code InteractionKeyMappingTriggered}); a dimension change or a disconnect is seen as the client world unloading.
+ */
 public class AstralSpace {
     public static final float HIT_RADIUS = 0.65F;
     public static final float TRANSITION_DURATION = 1.6F;
     public static final int WITHDRAW_ALL = -1;
     public static final int WITHDRAW_STACK = 0;
 
-    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Minecraft MC = Minecraft.getMinecraft();
     private static final long CLOCK_START = System.nanoTime();
 
     private static Phase phase = Phase.NONE;
@@ -54,7 +62,7 @@ public class AstralSpace {
     @Getter
     private static double radius = AstralSatchelItem.DEFAULT_RADIUS;
     @Getter
-    private static ItemStack labelStack = ItemStack.EMPTY;
+    private static ItemStack labelStack;
     @Getter
     private static float labelRadius;
     @Getter
@@ -89,7 +97,7 @@ public class AstralSpace {
     }
 
     public static void enter(int slot) {
-        var player = MC.player;
+        var player = MC.thePlayer;
 
         if (player == null || isEngaged())
             return;
@@ -121,7 +129,7 @@ public class AstralSpace {
     }
 
     private static void hardExit() {
-        if (MC.player != null && isEngaged() && !released)
+        if (MC.thePlayer != null && isEngaged() && !released)
             NetworkHandler.sendToServer(new C2SSetAstralSatchelActive(false, -1));
 
         endScene();
@@ -130,10 +138,10 @@ public class AstralSpace {
     }
 
     private static void echo() {
-        if (MC.player == null || MC.level == null)
+        if (MC.thePlayer == null || MC.theWorld == null)
             return;
 
-        ChromaticAberrationManager.add(MC.level, ChromaticAberration.builder(MC.player)
+        ChromaticAberrationManager.add(MC.theWorld, ChromaticAberration.builder(MC.thePlayer)
                 .radius(Integer.MAX_VALUE)
                 .strength(0.045F)
                 .duration(32)
@@ -150,14 +158,14 @@ public class AstralSpace {
     private static void beginScene() {
         scene = true;
         released = false;
-        radius = AstralSatchelItem.getRadius(MC.player);
+        radius = AstralSatchelItem.getRadius(MC.thePlayer);
         camera = Vec3.ZERO;
         previousCamera = Vec3.ZERO;
         velocity = Vec3.ZERO;
         previousVelocity = Vec3.ZERO;
         sentCamera = Vec3.ZERO;
         sentAim = null;
-        labelStack = ItemStack.EMPTY;
+        labelStack = null;
         labelStrength = 0F;
 
         AstralMotion.begin(getEntries());
@@ -167,8 +175,8 @@ public class AstralSpace {
     private static void endScene() {
         scene = false;
 
-        if (MC.player != null)
-            AstralSatchelItem.setSlot(MC.player, -1);
+        if (MC.thePlayer != null)
+            AstralSatchelItem.setSlot(MC.thePlayer, -1);
 
         AstralMotion.reset();
         AstralFX.reset();
@@ -176,7 +184,7 @@ public class AstralSpace {
     }
 
     public static int getWithdrawAmount() {
-        return Screen.hasShiftDown() ? WITHDRAW_ALL : WITHDRAW_STACK;
+        return GuiScreen.isShiftKeyDown() ? WITHDRAW_ALL : WITHDRAW_STACK;
     }
 
     public static void markUse() {
@@ -234,7 +242,7 @@ public class AstralSpace {
     }
 
     public static List<AstralSatchelItem.Entry> getEntries() {
-        var player = MC.player;
+        var player = MC.thePlayer;
 
         if (player == null)
             return List.of();
@@ -242,10 +250,14 @@ public class AstralSpace {
         return AstralSatchelItem.getEntries(AstralSatchelItem.find(player));
     }
 
-    public static void tick() {
-        var player = MC.player;
+    public static Vec3 look() {
+        return Vec3.of(MC.thePlayer.getLook(1F));
+    }
 
-        if (player == null || AstralSatchelItem.find(player).isEmpty()) {
+    public static void tick() {
+        var player = MC.thePlayer;
+
+        if (player == null || AstralSatchelItem.find(player) == null) {
             hardExit();
 
             return;
@@ -268,33 +280,34 @@ public class AstralSpace {
 
         previousCamera = camera;
 
-        var look = player.getViewVector(1F);
-        var yaw = Math.toRadians(player.getYRot());
+        var look = look();
+        var yaw = Math.toRadians(player.rotationYaw);
         var right = new Vec3(-Math.cos(yaw), 0D, -Math.sin(yaw));
-        var options = MC.options;
+        var options = MC.gameSettings;
         var wish = Vec3.ZERO;
 
-        if (MC.screen == null && phase != Phase.EXIT) {
-            if (options.keyUp.isDown())
+        // The movement keys are read from the key bindings: the player's own movement input is zeroed while inside.
+        if (MC.currentScreen == null && phase != Phase.EXIT) {
+            if (options.keyBindForward.getIsKeyPressed())
                 wish = wish.add(look);
 
-            if (options.keyDown.isDown())
+            if (options.keyBindBack.getIsKeyPressed())
                 wish = wish.subtract(look);
 
-            if (options.keyRight.isDown())
+            if (options.keyBindRight.getIsKeyPressed())
                 wish = wish.add(right);
 
-            if (options.keyLeft.isDown())
+            if (options.keyBindLeft.getIsKeyPressed())
                 wish = wish.subtract(right);
 
-            if (options.keyJump.isDown())
+            if (options.keyBindJump.getIsKeyPressed())
                 wish = wish.add(0D, 1D, 0D);
 
-            if (options.keyShift.isDown())
+            if (options.keyBindSneak.getIsKeyPressed())
                 wish = wish.subtract(0D, 1D, 0D);
         }
 
-        var speed = options.keySprint.isDown() ? 0.09D : 0.045D;
+        var speed = options.keyBindSprint.getIsKeyPressed() ? 0.09D : 0.045D;
 
         previousVelocity = velocity;
         velocity = velocity.scale(0.82D);
@@ -312,7 +325,7 @@ public class AstralSpace {
         if (phase == Phase.EXIT)
             return;
 
-        if (player.tickCount % 2 == 0 && !camera.equals(sentCamera)) {
+        if (player.ticksExisted % 2 == 0 && !camera.equals(sentCamera)) {
             sentCamera = camera;
 
             NetworkHandler.sendToServer(new C2SSyncAstralSatchelCamera(camera.toVector3f()));
@@ -329,7 +342,7 @@ public class AstralSpace {
     }
 
     private static void push() {
-        var player = MC.player;
+        var player = MC.thePlayer;
         var entries = getEntries();
         var aimed = pick(entries, 1F);
 
@@ -342,18 +355,18 @@ public class AstralSpace {
 
         markUse();
 
-        NetworkHandler.sendToServer(new C2SPushAstralSatchelItem(entry.id(), player.getViewVector(1F).toVector3f()));
+        NetworkHandler.sendToServer(new C2SPushAstralSatchelItem(entry.id(), look().toVector3f()));
     }
 
     public static int pick(List<AstralSatchelItem.Entry> entries, float partialTick) {
-        var player = MC.player;
+        var player = MC.thePlayer;
 
         if (player == null)
             return -1;
 
         var origin = getCamera(partialTick);
-        var look = player.getViewVector(1F);
-        var reach = player.entityInteractionRange() * AstralSatchelItem.REACH_MULTIPLIER;
+        var look = look();
+        var reach = AstralSatchelItem.INTERACTION_RANGE * AstralSatchelItem.REACH_MULTIPLIER;
         var best = -1;
         var bestDistance = Double.MAX_VALUE;
 
@@ -375,81 +388,89 @@ public class AstralSpace {
         return best;
     }
 
-    @EventBusSubscriber(modid = Relics.MODID, value = Dist.CLIENT)
+    /**
+     * The use key inside the space: withdraw the aimed entry, or leave when aiming at nothing with the satchel in
+     * hand. Answers whether the click was taken.
+     */
+    private static boolean use() {
+        var player = MC.thePlayer;
+        var entries = getEntries();
+        var aimed = pick(entries, 1F);
+        var held = player.getHeldItem();
+        var holdsSatchel = held != null && held.getItem() instanceof AstralSatchelItem;
+
+        if (aimed < 0 && !holdsSatchel)
+            return false;
+
+        if (aimed >= 0) {
+            markUse();
+
+            NetworkHandler.sendToServer(new C2SWithdrawAstralSatchelItem(entries.get(aimed).id(), getWithdrawAmount()));
+        } else if (canExit() && AstralSatchelItem.isLocked(player, AstralSatchelItem.getSelectedSlot(player))) {
+            exit();
+        }
+
+        return true;
+    }
+
+    @EventBusSubscriber(side = Side.CLIENT)
     public static class Events {
         @SubscribeEvent
-        public static void onClientTickPost(ClientTickEvent.Post event) {
-            if (AstralSpace.isEngaged())
+        public static void onClientTick(TickEvent.ClientTickEvent event) {
+            if (event.phase == TickEvent.Phase.END && AstralSpace.isEngaged())
                 AstralSpace.tick();
         }
 
-        @SubscribeEvent
+        @SubscribeEvent(priority = EventPriority.LOWEST)
         public static void onMovementInput(MovementInputUpdateEvent event) {
             if (!AstralSpace.isLocked())
                 return;
 
             var input = event.getInput();
 
-            input.leftImpulse = 0F;
-            input.forwardImpulse = 0F;
-            input.up = false;
-            input.down = false;
-            input.left = false;
-            input.right = false;
-            input.jumping = false;
-            input.shiftKeyDown = false;
+            input.moveStrafe = 0F;
+            input.moveForward = 0F;
+            input.jump = false;
+            input.sneak = false;
         }
 
         @SubscribeEvent
-        public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
-            if (!AstralSpace.isLocked() || MC.player == null)
+        public static void onMouse(MouseEvent event) {
+            if (!AstralSpace.isLocked() || MC.thePlayer == null || MC.currentScreen != null)
                 return;
 
-            if (AstralSpace.isActive() && event.isUseItem()) {
-                var entries = AstralSpace.getEntries();
-                var aimed = AstralSpace.pick(entries, 1F);
-                var holdsSatchel = MC.player.getItemInHand(event.getHand()).getItem() instanceof AstralSatchelItem;
+            var attack = event.button == MC.gameSettings.keyBindAttack.getKeyCode() + 100;
+            var useItem = event.button == MC.gameSettings.keyBindUseItem.getKeyCode() + 100;
 
-                if (aimed < 0 && !holdsSatchel)
-                    return;
+            if (!attack && !useItem)
+                return;
 
-                event.setSwingHand(false);
-                event.setCanceled(true);
+            event.setCanceled(true);
 
-                if (aimed >= 0) {
-                    AstralSpace.markUse();
+            if (!event.buttonstate || !AstralSpace.isActive())
+                return;
 
-                    NetworkHandler.sendToServer(new C2SWithdrawAstralSatchelItem(entries.get(aimed).id(), AstralSpace.getWithdrawAmount()));
-                } else if (AstralSpace.canExit() && AstralSatchelItem.isLocked(MC.player, AstralSatchelItem.getSlot(MC.player, event.getHand()))) {
-                    AstralSpace.exit();
-                }
+            if (useItem) {
+                AstralSpace.use();
 
                 return;
             }
 
-            var pushing = AstralSpace.isActive() && event.isAttack();
+            MC.thePlayer.swingItem();
 
-            event.setSwingHand(pushing);
-            event.setCanceled(true);
-
-            if (pushing)
-                AstralSpace.push();
+            AstralSpace.push();
         }
 
         @SubscribeEvent
-        public static void onPlayerClone(ClientPlayerNetworkEvent.Clone event) {
-            if (AstralSpace.isEngaged() && !event.getOldPlayer().level().dimension().equals(event.getNewPlayer().level().dimension()))
+        public static void onWorldUnload(WorldEvent.Unload event) {
+            if (event.world.isRemote && AstralSpace.isEngaged())
                 AstralSpace.reset();
         }
 
         @SubscribeEvent
-        public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-            AstralSpace.reset();
-        }
-
-        @SubscribeEvent
-        public static void onRenderGui(RenderGuiEvent.Post event) {
-            AstralTooltip.render(event.getGuiGraphics());
+        public static void onRenderOverlay(RenderGameOverlayEvent.Post event) {
+            if (event.type == RenderGameOverlayEvent.ElementType.ALL)
+                AstralTooltip.render(new GuiGraphics(MC));
         }
     }
 }

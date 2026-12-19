@@ -3,16 +3,16 @@ package it.hurts.sskirillss.relics.client.models.items;
 import com.google.common.collect.ImmutableList;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.renderer.items.base.INecklaceModel;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
+import it.hurts.sskirillss.relics.client.compat.model.HumanoidModel;
+import it.hurts.sskirillss.relics.client.compat.model.ModelLayerLocation;
+import it.hurts.sskirillss.relics.client.compat.model.ModelPart;
+import it.hurts.sskirillss.relics.client.compat.model.PartPose;
+import it.hurts.sskirillss.relics.client.compat.model.*;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.EntityLivingBase;
 
-public class JellyfishNecklaceModel extends HumanoidModel<LivingEntity> implements INecklaceModel<LivingEntity> {
-    public static final ModelLayerLocation LAYER = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "jellyfish_necklace"), "jellyfish_necklace");
+public class JellyfishNecklaceModel extends HumanoidModel<EntityLivingBase> implements INecklaceModel<EntityLivingBase> {
+    public static final ModelLayerLocation LAYER = new ModelLayerLocation(new ResourceLocation(Relics.MODID, "jellyfish_necklace"), "jellyfish_necklace");
 
     public ModelPart bodyPart;
 

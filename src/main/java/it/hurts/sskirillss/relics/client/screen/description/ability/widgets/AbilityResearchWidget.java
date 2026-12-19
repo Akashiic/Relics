@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
@@ -9,8 +9,8 @@ import it.hurts.sskirillss.relics.client.screen.description.research.AbilityRese
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.util.ResourceLocation;
 
 public class AbilityResearchWidget extends AbstractDescriptionWidget {
     @Getter
@@ -27,7 +27,7 @@ public class AbilityResearchWidget extends AbstractDescriptionWidget {
         if (!(screen.getStack().getItem() instanceof IRelicItem))
             return;
 
-        minecraft.setScreen(new AbilityResearchScreen(minecraft.player, screen.getContainer(), screen.getSlot(), screen, screen.getSelectedAbility()));
+        minecraft.displayGuiScreen(new AbilityResearchScreen(minecraft.thePlayer, screen.getContainer(), screen.getSlot(), screen, screen.getSelectedAbility()));
     }
 
     @Override
@@ -42,13 +42,13 @@ public class AbilityResearchWidget extends AbstractDescriptionWidget {
                 .findFirst()
                 .ifPresent(card -> card.applyPunch(poseStack, partialTick));
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/research.png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/research.png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .pos(this.getX(), this.getY())
                 .end();
 
         if (this.isHovered())
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/research_selection.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/research_selection.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(this.getX() - 1, this.getY() - 1)
                     .end();

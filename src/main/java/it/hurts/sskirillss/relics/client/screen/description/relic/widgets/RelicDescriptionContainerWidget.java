@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
@@ -7,10 +10,8 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.TextJustificato
 import it.hurts.sskirillss.relics.client.screen.utils.ScreenUtils;
 import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIScissors;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
 
 public class RelicDescriptionContainerWidget extends DescriptionContainerWidget {
     public RelicDescriptionContainerWidget(DescriptionScreen screen) {
@@ -19,7 +20,7 @@ public class RelicDescriptionContainerWidget extends DescriptionContainerWidget 
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
         var stack = this.getScreen().getStack();
 
         if (stack == null || !(stack.getItem() instanceof IRelicItem relic) || player == null)
@@ -33,8 +34,8 @@ public class RelicDescriptionContainerWidget extends DescriptionContainerWidget 
 
         poseStack.scale(0.5F, 0.5F, 0.5F);
 
-        var lineOffset = this.minecraft.font.lineHeight + 1;
-        var lines = TextJustificator.justifyStyledText(Component.translatable("relics.description." + BuiltInRegistries.ITEM.getKey(this.getScreen().getStack().getItem()).getPath() + ".description"), 320);
+        var lineOffset = Font.get().lineHeight + 1;
+        var lines = TextJustificator.justifyStyledText(Component.translatable("relics.description." + ItemUtils.getId(this.getScreen().getStack().getItem()).getResourcePath() + ".description"), 320);
 
         var scroll = getScrollbar();
 
@@ -46,8 +47,8 @@ public class RelicDescriptionContainerWidget extends DescriptionContainerWidget 
 
         var yOff = 0;
 
-        for (FormattedCharSequence line : lines) {
-            guiGraphics.drawString(minecraft.font, line, (this.getX() + 7) * 2, (this.getY() * 2) + yOff, DescriptionUtils.TEXT_COLOR, false);
+        for (Component line : lines) {
+            guiGraphics.drawString(Font.get(), line, (this.getX() + 7) * 2, (this.getY() * 2) + yOff, DescriptionUtils.TEXT_COLOR, false);
 
             yOff += lineOffset;
         }
@@ -59,6 +60,6 @@ public class RelicDescriptionContainerWidget extends DescriptionContainerWidget 
 
     @Override
     public int getContentHeight() {
-        return (int) (TextJustificator.justifyStyledText(Component.translatable("relics.description." + BuiltInRegistries.ITEM.getKey(this.getScreen().getStack().getItem()).getPath() + ".description"), 320).size() * (this.minecraft.font.lineHeight + 1) / 2F);
+        return (int) (TextJustificator.justifyStyledText(Component.translatable("relics.description." + ItemUtils.getId(this.getScreen().getStack().getItem()).getResourcePath() + ".description"), 320).size() * (Font.get().lineHeight + 1) / 2F);
     }
 }

@@ -1,8 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import it.hurts.octostudios.octolib.client.animation.Tween;
-import it.hurts.octostudios.octolib.client.animation.easing.EaseType;
-import it.hurts.octostudios.octolib.client.animation.easing.TransitionType;
+import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
 import lombok.Getter;
 import lombok.Setter;
 

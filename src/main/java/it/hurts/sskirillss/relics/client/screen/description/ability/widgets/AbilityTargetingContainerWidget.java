@@ -1,6 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.AbilityTargetingOption;
@@ -18,19 +20,19 @@ import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIScissors;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
 public class AbilityTargetingContainerWidget extends DescriptionContainerWidget {
-    private static final ResourceLocation SWITCH_OUTLINE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_outline.png");
+    private static final ResourceLocation SWITCH_OUTLINE = new ResourceLocation(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_outline.png");
 
     private static final int TOGGLE_X = 5;
     private static final int TOGGLE_Y = 0;
@@ -72,7 +74,7 @@ public class AbilityTargetingContainerWidget extends DescriptionContainerWidget 
                 poseStack.translate(0, 0, 100);
                 poseStack.scale(0.5F, 0.5F, 0.5F);
 
-                guiGraphics.drawString(this.minecraft.font, getModeLabel(row.mode()), (this.getX() + TOGGLE_X) * 2, (int) Math.round((y + LABEL_Y_OFFSET) * 2), DescriptionUtils.TEXT_COLOR, false);
+                guiGraphics.drawString(Font.get(), getModeLabel(row.mode()), (this.getX() + TOGGLE_X) * 2, (int) Math.round((y + LABEL_Y_OFFSET) * 2), DescriptionUtils.TEXT_COLOR, false);
 
                 poseStack.popPose();
                 yOffset += HEADER_STEP;
@@ -102,7 +104,7 @@ public class AbilityTargetingContainerWidget extends DescriptionContainerWidget 
             poseStack.translate(0, 0, 100);
             poseStack.scale(0.5F, 0.5F, 0.5F);
 
-            guiGraphics.drawString(this.minecraft.font, getLabel(option), (x + LABEL_X_OFFSET) * 2, (int) Math.round((y + LABEL_Y_OFFSET) * 2), DescriptionUtils.TEXT_COLOR, false);
+            guiGraphics.drawString(Font.get(), getLabel(option), (x + LABEL_X_OFFSET) * 2, (int) Math.round((y + LABEL_Y_OFFSET) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             poseStack.popPose();
             yOffset += ROW_STEP;
@@ -145,7 +147,7 @@ public class AbilityTargetingContainerWidget extends DescriptionContainerWidget 
 
             data.getTargetingData().setOption(option, row.mode(), enabled);
             NetworkHandler.sendToServer(new C2SChangeAbilityTargetingOption(this.getScreen().getContainer(), this.getScreen().getSlot(), data.getId(), false, row.mode().getSerializedName(), option.name().toLowerCase(Locale.ROOT), enabled));
-            this.playDownSound(this.minecraft.getSoundManager());
+            this.playDownSound(SoundManager.get());
 
             return true;
         }
@@ -154,12 +156,12 @@ public class AbilityTargetingContainerWidget extends DescriptionContainerWidget 
     }
 
     @Override
-    public void playDownSound(net.minecraft.client.sounds.SoundManager handler) {
+    public void playDownSound(it.hurts.sskirillss.relics.client.compat.SoundManager handler) {
         handler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
     }
 
     private AbilityData resolveAbilityData() {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
         var stack = this.getScreen().getStack();
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic) || !(this.getScreen() instanceof AbilityDescriptionScreen screen))

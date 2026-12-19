@@ -2,8 +2,8 @@ package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.base.AbstractDescriptionWidget;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.sounds.SoundManager;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
 
 public class AbilityCardsContainerWidget extends AbstractDescriptionWidget {
     private final AbilityDescriptionScreen screen;

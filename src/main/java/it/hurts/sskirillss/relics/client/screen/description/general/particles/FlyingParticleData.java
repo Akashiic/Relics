@@ -1,20 +1,20 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.particles;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.description.general.particles.base.ParticleData;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.*;
 
 public class FlyingParticleData extends ParticleData {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/particles/pixel.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(Relics.MODID, "textures/gui/description/general/particles/pixel.png");
 
     private static final int TRAIL_SAMPLES = 28;
     private static final int CLOUD_DOTS = 3;

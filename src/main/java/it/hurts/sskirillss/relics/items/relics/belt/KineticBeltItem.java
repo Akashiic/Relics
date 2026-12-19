@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.items.relics.belt;
 
+import it.hurts.sskirillss.relics.utils.mc.Particles;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
@@ -35,18 +36,20 @@ import it.hurts.sskirillss.relics.utils.ParticleUtils;
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.RelicStacks;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
-import top.theillusivec4.curios.api.SlotContext;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import it.hurts.sskirillss.relics.entities.compat.ModernProjectile;
+import net.minecraft.item.ItemStack;
+import cpw.mods.fml.relauncher.SideOnly;
+import cpw.mods.fml.relauncher.Side;
+import net.minecraft.client.Minecraft;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingFallEvent;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.awt.*;
 
@@ -142,12 +145,12 @@ public class KineticBeltItem extends WearableRelicItem {
                                         .formatValue(value -> value)
                                         .build())
                                 .condition(RelicConditionTemplate.builder(RelicsItems.KINETIC_BELT::get)
-                                        .container(RelicsRelicContainers.CURIOS.get())
+                                        .container(RelicsRelicContainers.BAUBLES.get())
                                         .condition(AbilityConditionTemplate.builder("gliding")
                                                 .build())
                                         .build())
                                 .condition(RelicConditionTemplate.builder(RelicsItems.JELLYFISH_NECKLACE::get)
-                                        .container(RelicsRelicContainers.CURIOS.get())
+                                        .container(RelicsRelicContainers.BAUBLES.get())
                                         .condition(AbilityConditionTemplate.builder("shock")
                                                 .build())
                                         .build())
@@ -165,28 +168,28 @@ public class KineticBeltItem extends WearableRelicItem {
     }
 
     public void setActive(ItemStack stack, boolean active) {
-        stack.set(RelicsDataComponents.KINETIC_BELT_ACTIVE, active);
+        RelicsDataComponents.KINETIC_BELT_ACTIVE.set(stack, active);
     }
 
     public boolean isActive(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.KINETIC_BELT_ACTIVE, false);
+        return RelicsDataComponents.KINETIC_BELT_ACTIVE.getOrDefault(stack, false);
     }
 
     public void setLanded(ItemStack stack, boolean landed) {
-        stack.set(RelicsDataComponents.KINETIC_BELT_LANDED, landed);
+        RelicsDataComponents.KINETIC_BELT_LANDED.set(stack, landed);
     }
 
     public boolean isLanded(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.KINETIC_BELT_LANDED, false);
+        return RelicsDataComponents.KINETIC_BELT_LANDED.getOrDefault(stack, false);
     }
 
-    private ChainedElectricityEntity getLastElectricityEntity(LivingEntity owner, ItemStack stack) {
-        var entityId = stack.getOrDefault(RelicsDataComponents.KINETIC_BELT_LAST_ELECTRICITY_ID, -1);
+    private ChainedElectricityEntity getLastElectricityEntity(EntityLivingBase owner, ItemStack stack) {
+        var entityId = RelicsDataComponents.KINETIC_BELT_LAST_ELECTRICITY_ID.getOrDefault(stack, -1);
 
         if (entityId < 0)
             return null;
 
-        var raw = owner.level().getEntity(entityId);
+        var raw = owner.worldObj.getEntityByID(entityId);
 
         if (raw instanceof ChainedElectricityEntity electricity && electricity.isAlive())
             return electricity;
@@ -197,11 +200,11 @@ public class KineticBeltItem extends WearableRelicItem {
     }
 
     private void setLastElectricityEntityId(ItemStack stack, int entityId) {
-        stack.set(RelicsDataComponents.KINETIC_BELT_LAST_ELECTRICITY_ID, entityId);
+        RelicsDataComponents.KINETIC_BELT_LAST_ELECTRICITY_ID.set(stack, entityId);
     }
 
     @Override
-    public RelicSlotModifier getSlotModifiers(LivingEntity entity, ItemStack stack) {
+    public RelicSlotModifier getSlotModifiers(EntityLivingBase entity, ItemStack stack) {
         return RelicSlotModifier.builder()
                 .modifier("charm", (int) Math.round(getRelicData(entity, stack).getAbilitiesData().getAbilityData("slots").getStatData("amount").getValue()))
                 .build();
@@ -212,36 +215,30 @@ public class KineticBeltItem extends WearableRelicItem {
         super.curioTick(slotContext, stack);
 
         var entity = slotContext.entity();
-        var level = entity.level();
-        var gravityAttributeId = EntityUtils.getAttributeId(slotContext, stack, Attributes.GRAVITY.value(), "gliding");
+        var level = entity.worldObj;
+        var gravityAttributeId = EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.GRAVITY, "gliding");
 
         if (!this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").canPlayerUse(entity) || this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getMode().equals("disabled")) {
-            EntityUtils.removeAttribute(entity, Attributes.GRAVITY, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
+            EntityUtils.removeAttribute(entity, RelicsAttributes.GRAVITY, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
 
-            if (!level.isClientSide())
+            if (!level.isRemote)
                 this.setLastElectricityEntityId(stack, -1);
 
             return;
         }
-        var random = level.getRandom();
+        var random = level.rand;
         var isActive = this.isActive(stack);
         var isLanded = this.isLanded(stack);
 
-        if (!level.isClientSide() && !isActive)
+        if (!level.isRemote && !isActive)
             this.setLastElectricityEntityId(stack, -1);
 
-        var onGround = entity.onGround();
+        var onGround = entity.onGround;
 
-        var hasAttribute = EntityUtils.hasAttribute(entity, Attributes.GRAVITY, gravityAttributeId);
+        var hasAttribute = EntityUtils.hasAttribute(entity, RelicsAttributes.GRAVITY, gravityAttributeId);
 
-        if (level.isClientSide()) {
-            if (entity instanceof LocalPlayer player) {
-                if (player.input.jumping && !player.isFallFlying() && !player.getAbilities().flying && !player.isSwimming())
-                    NetworkHandler.sendToServer(new C2SSetActive(slotContext.identifier(), slotContext.index(), true));
-                else if (isActive)
-                    NetworkHandler.sendToServer(new C2SSetActive(slotContext.identifier(), slotContext.index(), false));
-            }
-        }
+        if (level.isRemote)
+            ClientSide.sendJumpState(entity, slotContext, isActive);
 
         if (isLanded) {
             if (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getRankModifierData("momentum").isEnabled() && !onGround && isActive)
@@ -251,7 +248,7 @@ public class KineticBeltItem extends WearableRelicItem {
                 this.setLanded(stack, true);
         }
 
-        var motion = entity.getDeltaMovement();
+        var motion = Vec3.deltaMovement(entity);
         var verticalMotion = (float) -motion.y;
 
         var minVy = 0.25F;
@@ -267,17 +264,18 @@ public class KineticBeltItem extends WearableRelicItem {
         entity.fallDistance = Math.max(entity.fallDistance - reduction, 0.1F);
 
         if (isActive) {
-            if (entity.tickCount % 20 == 0) {
+            if (entity.ticksExisted % 20 == 0) {
                 this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getStatisticData().getMetricData("duration").addValue(1);
 
                 this.getRelicData(entity, stack).getLevelingData().addExperience("gliding", "gliding", 1);
             }
 
             if (!hasAttribute)
-                EntityUtils.applyAttribute(entity, Attributes.GRAVITY, (float) -Math.min(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getStatData("efficiency").getValue(), 0.9F), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
+                EntityUtils.applyAttribute(entity, RelicsAttributes.GRAVITY, (float) -Math.min(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getStatData("efficiency").getValue(), 0.9F), RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
 
-            var prevPosition = new Vec3(entity.xOld, entity.yOld, entity.zOld);
-            var position = entity.position();
+            // Last tick's feet: 1.7.10 client players keep posY at the eyes, so the same offset is taken off.
+            var prevPosition = new Vec3(entity.lastTickPosX, entity.lastTickPosY - (entity.posY - entity.boundingBox.minY), entity.lastTickPosZ);
+            var position = Vec3.position(entity);
             var movementDelta = position.subtract(prevPosition);
             var horizontalDelta = new Vec3(movementDelta.x, 0, movementDelta.z);
             var horizontalDistance = horizontalDelta.length();
@@ -287,7 +285,7 @@ public class KineticBeltItem extends WearableRelicItem {
             var spawnStep = 0.075D;
             int spawnCount = (int) (distance / spawnStep) + 1;
 
-            var yawRadians = Math.toRadians(entity.yBodyRot);
+            var yawRadians = Math.toRadians(entity.renderYawOffset);
             var facingForward = new Vec3(-Math.sin(yawRadians), 0, Math.cos(yawRadians)).normalize();
             var forward = horizontalDelta.lengthSqr() > 1.0E-6D ? horizontalDelta.normalize() : facingForward;
             var right = forward.cross(new Vec3(0, 1, 0)).normalize();
@@ -297,13 +295,13 @@ public class KineticBeltItem extends WearableRelicItem {
             var speedBackOffset = backOffset + Math.min(horizontalDistance * 0.5D, 1.4D);
             var electricitySpawnPosition = prevPosition.add(laggedMovementDelta).subtract(forward.scale(speedBackOffset));
 
-            if (level.isClientSide() && this.getRelicData(entity, stack).getAbilitiesData().getSynergyData("electricity").isUnlocked()
+            if (level.isRemote && this.getRelicData(entity, stack).getAbilitiesData().getSynergyData("electricity").isUnlocked()
                     && this.getRelicData(entity, stack).getAbilitiesData().getSynergyData("electricity").getMode().equals("enabled")) {
                 var synergy = this.getRelicData(entity, stack).getAbilitiesData().getSynergyData("electricity");
 
                 NetworkHandler.sendToServer(new C2SChainedElectricityPacket(
                         electricitySpawnPosition.x,
-                        electricitySpawnPosition.y + entity.getBbHeight() / 2F - 0.15F,
+                        electricitySpawnPosition.y + entity.height / 2F - 0.15F,
                         electricitySpawnPosition.z,
                         (float) synergy.getStatData("damage").getValue(),
                         (int) synergy.getStatData("lifetime").getValue(),
@@ -317,7 +315,7 @@ public class KineticBeltItem extends WearableRelicItem {
                 var t = spawnCount == 0 ? 0 : (double) i / spawnCount;
                 var basePosition = prevPosition.add(laggedMovementDelta.scale(t)).subtract(forward.scale(speedBackOffset));
                 var centerX = basePosition.x;
-                var centerY = basePosition.y + entity.getBbHeight() / 2F - 0.15F;
+                var centerY = basePosition.y + entity.height / 2F - 0.15F;
                 var centerZ = basePosition.z;
 
                 for (var side : new Vec3[]{right, left}) {
@@ -329,27 +327,27 @@ public class KineticBeltItem extends WearableRelicItem {
                     var vy = (random.nextFloat() * 2 - 1) * 0.01F;
                     var vz = (random.nextFloat() * 2 - 1) * 0.01F;
 
-                    level.addParticle(ParticleUtils.constructSimpleSpark(this.getRelicData(entity, stack).isVisuallyFlawless() ? new Color(200 + random.nextInt(50), 150 + random.nextInt(50), 0) : new Color(random.nextInt(50), 75 + random.nextInt(100), 255), 0.1F + random.nextFloat() * 0.15F, 100 + random.nextInt(20), 0.995F), x, y, z, vx, vy, vz);
+                    Particles.add(level, ParticleUtils.constructSimpleSpark(this.getRelicData(entity, stack).isVisuallyFlawless() ? new Color(200 + random.nextInt(50), 150 + random.nextInt(50), 0) : new Color(random.nextInt(50), 75 + random.nextInt(100), 255), 0.1F + random.nextFloat() * 0.15F, 100 + random.nextInt(20), 0.995F), x, y, z, vx, vy, vz);
                 }
             }
         } else if (hasAttribute)
-            EntityUtils.removeAttribute(entity, Attributes.GRAVITY, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
+            EntityUtils.removeAttribute(entity, RelicsAttributes.GRAVITY, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
     }
 
     @EventBusSubscriber
     public static class CommonEvents {
-        private static RelicStacks getGlidingStacks(LivingEntity entity) {
+        private static RelicStacks getGlidingStacks(EntityLivingBase entity) {
             return RelicStackingUtils.stacks(entity, RelicsItems.KINETIC_BELT.get(), "gliding", RelicStacks.modeIsNot("disabled"));
         }
 
         @SubscribeEvent
         public static void onLivingFall(LivingFallEvent event) {
-            var entity = event.getEntity();
+            var entity = event.entityLiving;
 
             if (getGlidingStacks(entity).withRank("momentum").filter(entry -> ((KineticBeltItem) entry.relic()).isActive(entry.stack())).isEmpty())
                 return;
 
-            event.setDistance(0);
+            event.distance = 0F;
         }
 
         @SubscribeEvent
@@ -358,7 +356,8 @@ public class KineticBeltItem extends WearableRelicItem {
 
             var original = event.getNewDamage();
 
-            if (event.getSource().getDirectEntity() instanceof Projectile projectile && projectile.getOwner() instanceof LivingEntity source) {
+            // A projectile's damage source carries its shooter as the entity (1.7.10 has no Projectile type).
+            if (event.getSource().isProjectile() && event.getSource().getSourceOfDamage() != event.getSource().getEntity() && event.getSource().getEntity() instanceof EntityLivingBase source) {
                 double strikeTotal = 0D;
 
                 for (var entry : getGlidingStacks(source).withRank("strike")) {
@@ -396,5 +395,25 @@ public class KineticBeltItem extends WearableRelicItem {
             event.setNewDamage((float) Math.max(0D, event.getNewDamage() - resistanceTotal));
         }
     }
-}
 
+    @SideOnly(Side.CLIENT)
+    private static final class ClientSide {
+        /**
+         * Gliding while the local player holds jump. The jump key is read at its binding: other mods replace
+         * {@code movementInput} (the Aether does, every tick). Sent only when the state changes (upstream every tick).
+         */
+        static void sendJumpState(EntityLivingBase entity, SlotContext slotContext, boolean isActive) {
+            var mc = Minecraft.getMinecraft();
+
+            if (entity != mc.thePlayer)
+                return;
+
+            var player = mc.thePlayer;
+            var jumping = mc.currentScreen == null && mc.gameSettings.keyBindJump.getIsKeyPressed()
+                    && !player.capabilities.isFlying && !player.isInWater() && !player.handleLavaMovement();
+
+            if (jumping != isActive)
+                NetworkHandler.sendToServer(new C2SSetActive(slotContext.identifier(), slotContext.index(), jumping));
+        }
+    }
+}

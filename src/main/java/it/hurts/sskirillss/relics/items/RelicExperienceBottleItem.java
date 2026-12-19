@@ -1,62 +1,55 @@
 package it.hurts.sskirillss.relics.items;
 
 import it.hurts.sskirillss.relics.entities.ThrownRelicExperienceBottle;
-import it.hurts.sskirillss.relics.init.RelicsEntities;
-import net.minecraft.core.Direction;
-import net.minecraft.core.Position;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.stats.Stats;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ProjectileItem;
-import net.minecraft.world.item.Rarity;
-import net.minecraft.world.level.Level;
+import it.hurts.sskirillss.relics.items.compat.Rarity;
+import net.minecraft.block.BlockDispenser;
+import net.minecraft.dispenser.BehaviorProjectileDispense;
+import net.minecraft.dispenser.IPosition;
+import net.minecraft.entity.IProjectile;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 
-public class RelicExperienceBottleItem extends ItemBase implements ProjectileItem {
+/**
+ * Bottle of relic experience: thrown like a bottle o' enchanting, it breaks into orbs that only relics take.
+ */
+public class RelicExperienceBottleItem extends ItemBase {
     public RelicExperienceBottleItem() {
         super(new Properties().rarity(Rarity.UNCOMMON));
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
+    public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
+        world.playSoundAtEntity(player, "random.bow", 0.5F, 0.4F / (itemRand.nextFloat() * 0.4F + 0.8F));
 
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.EXPERIENCE_BOTTLE_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+        if (!world.isRemote) {
+            var bottle = new ThrownRelicExperienceBottle(world, player);
 
-        if (!level.isClientSide) {
-            ThrownRelicExperienceBottle bottle = new ThrownRelicExperienceBottle(RelicsEntities.THROWN_RELIC_EXPERIENCE_BOTTLE.get(), level);
+            bottle.shootFromRotation(player, player.rotationPitch, player.rotationYaw, -20F, 0.7F, 1F);
 
-            bottle.setItem(stack);
-            bottle.setOwner(player);
-            bottle.setPos(player.getEyePosition());
-            bottle.shootFromRotation(player, player.getXRot(), player.getYRot(), -20.0F, 0.7F, 1.0F);
-
-            level.addFreshEntity(bottle);
+            world.spawnEntityInWorld(bottle);
         }
 
-        player.awardStat(Stats.ITEM_USED.get(this));
+        if (!player.capabilities.isCreativeMode)
+            stack.stackSize--;
 
-        if (!player.getAbilities().instabuild)
-            stack.shrink(1);
-
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        return stack;
     }
 
     @Override
-    public boolean isFoil(ItemStack stack) {
+    public boolean hasEffect(ItemStack stack, int pass) {
         return true;
     }
 
-    public Projectile asProjectile(Level p_338868_, Position p_338766_, ItemStack p_338321_, Direction p_338772_) {
-        ThrownRelicExperienceBottle thrownexperiencebottle = new ThrownRelicExperienceBottle(RelicsEntities.THROWN_RELIC_EXPERIENCE_BOTTLE.get(), p_338868_);
-
-        thrownexperiencebottle.setPos(p_338766_.x(), p_338766_.y(), p_338766_.z());
-        thrownexperiencebottle.setItem(p_338321_);
-
-        return thrownexperiencebottle;
+    /**
+     * Dispensers throw it (upstream: {@code RelicsDispenserBehaviors}).
+     */
+    public void registerDispenserBehavior() {
+        BlockDispenser.dispenseBehaviorRegistry.putObject(this, new BehaviorProjectileDispense() {
+            @Override
+            protected IProjectile getProjectileEntity(World world, IPosition position) {
+                return new ThrownRelicExperienceBottle(world, position.getX(), position.getY(), position.getZ());
+            }
+        });
     }
 }

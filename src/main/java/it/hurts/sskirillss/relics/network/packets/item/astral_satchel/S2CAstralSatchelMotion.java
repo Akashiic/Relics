@@ -2,18 +2,20 @@ package it.hurts.sskirillss.relics.network.packets.item.astral_satchel;
 
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
-import it.hurts.sskirillss.relics.client.astral.AstralMotion;
+import it.hurts.sskirillss.relics.api.events.utility.ClickAction;
+import it.hurts.sskirillss.relics.items.AstralSatchelItem;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.util.ResourceLocation;
+import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Data
@@ -23,18 +25,11 @@ public class S2CAstralSatchelMotion implements CustomPacketPayload {
     private final List<Vec3> path;
     private final boolean thrown;
 
-    public static final Type<S2CAstralSatchelMotion> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "astral_satchel/motion"));
-
-    private static final StreamCodec<ByteBuf, Vec3> POINT_CODEC = StreamCodec.composite(
-            ByteBufCodecs.DOUBLE, vec -> vec.x,
-            ByteBufCodecs.DOUBLE, vec -> vec.y,
-            ByteBufCodecs.DOUBLE, vec -> vec.z,
-            Vec3::new
-    );
+    public static final Type<S2CAstralSatchelMotion> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "astral_satchel/motion"));
 
     public static final StreamCodec<ByteBuf, S2CAstralSatchelMotion> STREAM_CODEC = StreamCodec.composite(
-            UUIDUtil.STREAM_CODEC, S2CAstralSatchelMotion::getId,
-            POINT_CODEC.apply(ByteBufCodecs.list()), S2CAstralSatchelMotion::getPath,
+            ByteBufCodecs.UUID, S2CAstralSatchelMotion::getId,
+            ByteBufCodecs.<ByteBuf, Vec3>list().apply(ByteBufCodecs.VECTOR3F.map(Vec3::new, Vec3::toVector3f)), S2CAstralSatchelMotion::getPath,
             ByteBufCodecs.BOOL, S2CAstralSatchelMotion::isThrown,
             S2CAstralSatchelMotion::new
     );
@@ -45,6 +40,6 @@ public class S2CAstralSatchelMotion implements CustomPacketPayload {
     }
 
     public void handle(IPayloadContext ctx) {
-        ctx.enqueueWork(() -> AstralMotion.onMotion(this.getId(), this.getPath(), this.isThrown()));
+        ctx.enqueueWork(() -> it.hurts.sskirillss.relics.client.astral.AstralMotion.onMotion(this.getId(), this.getPath(), this.isThrown()));
     }
 }

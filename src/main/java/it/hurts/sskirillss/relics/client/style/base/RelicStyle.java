@@ -1,58 +1,67 @@
 package it.hurts.sskirillss.relics.client.style.base;
 
-import it.hurts.octostudios.octolib.util.OctoColor;
 import it.hurts.sskirillss.relics.Relics;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import it.hurts.sskirillss.relics.octolib.util.OctoColor;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
+
+
 public class RelicStyle {
     @Nullable
-    public OctoColor getTopTooltipBorderColor(LivingEntity entity, ItemStack stack) {
+    public OctoColor getTopTooltipBorderColor(EntityLivingBase entity, ItemStack stack) {
         return null;
     }
 
     @Nullable
-    public OctoColor getBottomTooltipBorderColor(LivingEntity entity, ItemStack stack) {
+    public OctoColor getBottomTooltipBorderColor(EntityLivingBase entity, ItemStack stack) {
         return null;
     }
 
     @Nullable
-    public OctoColor getTopTooltipBackgroundColor(LivingEntity entity, ItemStack stack) {
+    public OctoColor getTopTooltipBackgroundColor(EntityLivingBase entity, ItemStack stack) {
         return null;
     }
 
     @Nullable
-    public OctoColor getBottomTooltipBackgroundColor(LivingEntity entity, ItemStack stack) {
+    public OctoColor getBottomTooltipBackgroundColor(EntityLivingBase entity, ItemStack stack) {
         return null;
     }
 
-    public List<OctoColor> getItemNameColors(LivingEntity entity, ItemStack stack) {
+    public List<OctoColor> getItemNameColors(EntityLivingBase entity, ItemStack stack) {
         return new ArrayList<>();
     }
 
     @Nullable
-    public ResourceLocation getTooltipFrameTexture(LivingEntity entity, ItemStack stack) {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/tooltip/frame/" + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + "/frame.png");
+    public ResourceLocation getTooltipFrameTexture(EntityLivingBase entity, ItemStack stack) {
+        return new ResourceLocation(Relics.MODID, "textures/gui/tooltip/frame/" + itemPath(stack) + "/frame.png");
     }
 
     @Nullable
-    public ResourceLocation getTooltipStarTexture(LivingEntity entity, ItemStack stack) {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/tooltip/frame/" + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + "/star.png");
+    public ResourceLocation getTooltipStarTexture(EntityLivingBase entity, ItemStack stack) {
+        return new ResourceLocation(Relics.MODID, "textures/gui/tooltip/frame/" + itemPath(stack) + "/star.png");
     }
 
     @Nullable
-    public OctoColor getFlawlessStartColor(LivingEntity entity, ItemStack stack) {
+    public OctoColor getFlawlessStartColor(EntityLivingBase entity, ItemStack stack) {
         return new OctoColor(0xFFFFFF00);
     }
 
     @Nullable
-    public OctoColor getFlawlessEndColor(LivingEntity entity, ItemStack stack) {
+    public OctoColor getFlawlessEndColor(EntityLivingBase entity, ItemStack stack) {
         return new OctoColor(0x00FF0000);
+    }
+
+    /** The item's registry path ({@code chorus_staff} for {@code relics:chorus_staff}). */
+    protected static String itemPath(ItemStack stack) {
+        var name = String.valueOf(Item.itemRegistry.getNameForObject(stack.getItem()));
+
+        return name.substring(name.indexOf(':') + 1);
     }
 }

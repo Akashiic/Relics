@@ -1,17 +1,17 @@
 package it.hurts.sskirillss.relics.client.renderer.entities;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.models.entities.ConstellationStarModel;
 import it.hurts.sskirillss.relics.entities.relic.midnight_mantle.ConstellationStarEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.model.LightTexture;
+import it.hurts.sskirillss.relics.client.compat.model.MultiBufferSource;
+import it.hurts.sskirillss.relics.client.compat.model.RenderType;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRenderer;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRendererProvider;
+import it.hurts.sskirillss.relics.client.compat.model.OverlayTexture;
+import net.minecraft.util.ResourceLocation;
 
 public class ConstellationStarRenderer extends EntityRenderer<ConstellationStarEntity> {
     public ConstellationStarRenderer(EntityRendererProvider.Context pContext) {
@@ -22,7 +22,7 @@ public class ConstellationStarRenderer extends EntityRenderer<ConstellationStarE
     public void render(ConstellationStarEntity entity, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
 
-        var time = entity.tickCount + (Minecraft.getInstance().isPaused() ? 0 : partialTicks);
+        var time = entity.ticksExisted + (Minecraft.getMinecraft().isGamePaused() ? 0 : partialTicks);
 
         poseStack.pushPose();
 
@@ -41,7 +41,7 @@ public class ConstellationStarRenderer extends EntityRenderer<ConstellationStarE
 
         var rotation = (time * 30F) % 360F;
 
-        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(rotation));
+        poseStack.mulPose(it.hurts.sskirillss.relics.client.compat.Axis.YP.rotationDegrees(rotation));
 
         var scale = 1F + (float) Math.sin(time * 0.3D) * 0.1F;
 
@@ -54,6 +54,6 @@ public class ConstellationStarRenderer extends EntityRenderer<ConstellationStarE
 
     @Override
     public ResourceLocation getTextureLocation(ConstellationStarEntity entity) {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/entities/constellation_star" + (entity.isFlawless() ? "_flawless" : "") + ".png");
+        return new ResourceLocation(Relics.MODID, "textures/entities/constellation_star" + (entity.isFlawless() ? "_flawless" : "") + ".png");
     }
 }

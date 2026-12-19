@@ -1,14 +1,15 @@
 package it.hurts.sskirillss.relics.relic_containers;
 
 import it.hurts.sskirillss.relics.api.relic_containers.RelicStackReference;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+
+import javax.annotation.Nullable;
 
 public record InventoryRelicStackReference(int slot) implements RelicStackReference {
+    @Nullable
     @Override
-    public ItemStack getStack(Player player) {
-        return this.slot >= 0 && this.slot < player.getInventory().getContainerSize()
-                ? player.getInventory().getItem(this.slot)
-                : ItemStack.EMPTY;
+    public ItemStack getStack(EntityPlayer player) {
+        return this.slot >= 0 && this.slot < player.inventory.getSizeInventory() ? player.inventory.getStackInSlot(this.slot) : null;
     }
 }

@@ -1,16 +1,11 @@
 package it.hurts.sskirillss.relics.init;
 
-import it.hurts.octostudios.octolib.module.config.ConfigManager;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.config.LootConfigData;
 import it.hurts.sskirillss.relics.config.RelicsConfigData;
 import it.hurts.sskirillss.relics.config.data.RelicConfigData;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.Item;
-
-import java.util.Map;
+import it.hurts.sskirillss.relics.octolib.config.ConfigManager;
 
 public class RelicsConfigs {
     public static final RelicsConfigData RELICS_CONFIG = new RelicsConfigData();
@@ -22,7 +17,7 @@ public class RelicsConfigs {
         if (RELICS_CONFIG.isEnabledExtendedConfigs()) {
             ConfigManager.registerConfig(Relics.MODID + "/loot", LOOT_CONFIG);
 
-            for (Map.Entry<ResourceKey<Item>, Item> entry : BuiltInRegistries.ITEM.entrySet()) {
+            for (var entry : RelicsItems.getItems().entrySet()) {
                 if (!(entry.getValue() instanceof IRelicItem relic))
                     continue;
 
@@ -31,7 +26,7 @@ public class RelicsConfigs {
                 if (data == null)
                     continue;
 
-                ConfigManager.registerConfig(relic.getConfigRoute() + "/relics/" + entry.getKey().location().getPath(), data);
+                ConfigManager.registerConfig(relic.getConfigRoute() + "/relics/" + entry.getKey(), data);
             }
         }
     }

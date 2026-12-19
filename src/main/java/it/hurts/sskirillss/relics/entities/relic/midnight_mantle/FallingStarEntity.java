@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.entities.relic.midnight_mantle;
 
-import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailProvider;
+import it.hurts.sskirillss.relics.utils.mc.BlockState;
+import it.hurts.sskirillss.relics.octolib.particle.trail.EntityTrailProvider;
 import it.hurts.sskirillss.relics.client.particles.GhostlyFogParticle;
 import it.hurts.sskirillss.relics.dev.shake.Shake;
 import it.hurts.sskirillss.relics.dev.shake.ShakeManager;
@@ -16,30 +17,29 @@ import it.hurts.sskirillss.relics.utils.ServerScheduler;
 import it.hurts.sskirillss.relics.utils.WorldUtils;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableProjectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import net.minecraft.nbt.NBTTagCompound;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import net.minecraft.world.WorldServer;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.entities.compat.ModernThrowableProjectile;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.mc.ChunkPos;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.entities.compat.BlockHitResult;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import org.joml.Vector3f;
 
 import java.awt.*;
 import java.util.ArrayList;
 
-public class FallingStarEntity extends ThrowableProjectile {
+public class FallingStarEntity extends ModernThrowableProjectile {
     private static final EntityDataAccessor<Float> BOUNCE_CHANCE = SynchedEntityData.defineId(FallingStarEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> RADIUS = SynchedEntityData.defineId(FallingStarEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(FallingStarEntity.class, EntityDataSerializers.FLOAT);
@@ -48,52 +48,59 @@ public class FallingStarEntity extends ThrowableProjectile {
 
     @Getter
     @Setter
-    private ItemStack stack = ItemStack.EMPTY;
+    private ItemStack stack = null;
 
     public void setBounceChance(float bounceChance) {
-        this.getEntityData().set(BOUNCE_CHANCE, bounceChance);
+        this.entityData().set(BOUNCE_CHANCE, bounceChance);
     }
 
     public float getBounceChance() {
-        return this.getEntityData().get(BOUNCE_CHANCE);
+        return this.entityData().get(BOUNCE_CHANCE);
     }
 
     public void setRadius(int radius) {
-        this.getEntityData().set(RADIUS, radius);
+        this.entityData().set(RADIUS, radius);
     }
 
     public int getRadius() {
-        return this.getEntityData().get(RADIUS);
+        return this.entityData().get(RADIUS);
     }
 
     public void setDamage(float damage) {
-        this.getEntityData().set(DAMAGE, damage);
+        this.entityData().set(DAMAGE, damage);
     }
 
     public float getDamage() {
-        return this.getEntityData().get(DAMAGE);
+        return this.entityData().get(DAMAGE);
     }
 
     public void setStun(int stun) {
-        this.getEntityData().set(STUN, stun);
+        this.entityData().set(STUN, stun);
     }
 
     public int getStun() {
-        return this.getEntityData().get(STUN);
+        return this.entityData().get(STUN);
     }
 
     public void setFlawless(boolean flawless) {
-        this.getEntityData().set(FLAWLESS, flawless);
+        this.entityData().set(FLAWLESS, flawless);
     }
 
     public boolean isFlawless() {
-        return this.getEntityData().get(FLAWLESS);
+        return this.entityData().get(FLAWLESS);
     }
 
     private boolean bounced = false;
     private int bounces = 0;
 
-    public FallingStarEntity(EntityType<? extends FallingStarEntity> type, Level worldIn) {
+    public FallingStarEntity(World world) {
+
+        this(RelicsEntities.FALLING_STAR.get(), world);
+
+    }
+
+
+    public FallingStarEntity(EntityType<? extends FallingStarEntity> type, World worldIn) {
         super(type, worldIn);
     }
 
@@ -101,9 +108,9 @@ public class FallingStarEntity extends ThrowableProjectile {
     public void tick() {
         super.tick();
 
-        var level = this.level();
+        var level = this.worldObj;
 
-        if (!level.isClientSide() && tickCount > (250 + this.bounces * 150))
+        if (!level.isRemote && ticksExisted > (250 + this.bounces * 150))
             this.discard();
 
         this.bounced = false;
@@ -112,7 +119,7 @@ public class FallingStarEntity extends ThrowableProjectile {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         var center = result.getBlockPos();
-        var level = this.level();
+        var level = this.worldObj;
 
         ShakeManager.add(level, Shake.builder(this)
                 .amplitude(0.075F)
@@ -120,10 +127,10 @@ public class FallingStarEntity extends ThrowableProjectile {
                 .radius(16)
                 .build());
 
-        if (level.isClientSide())
+        if (level.isRemote)
             return;
 
-        var serverLevel = (ServerLevel) level;
+        var serverLevel = (WorldServer) level;
         var position = this.position();
         var radius = Math.max(this.getRadius() - this.bounces, 1);
 
@@ -170,7 +177,7 @@ public class FallingStarEntity extends ThrowableProjectile {
             }
         }
 
-        if (this.noPhysics || !level.getBlockState(center).blocksMotion())
+        if (this.noClip || !BlockState.of(level, center).blocksMotion())
             return;
 
         var poses = new ArrayList<BlockPos>();
@@ -201,8 +208,8 @@ public class FallingStarEntity extends ThrowableProjectile {
 
                     var groundY = WorldUtils.findSurfaceY(level, entryPos.getX(), entryPos.getZ(), centerY, maxOffset);
 
-                    var minAllowedY = Math.max(level.getMinBuildHeight(), centerY - maxOffset);
-                    var maxAllowedY = Math.min(level.getMaxBuildHeight(), centerY + maxOffset);
+                    var minAllowedY = Math.max(0, centerY - maxOffset);
+                    var maxAllowedY = Math.min(level.getHeight(), centerY + maxOffset);
 
                     if (groundY < minAllowedY || groundY > maxAllowedY)
                         return;
@@ -212,7 +219,7 @@ public class FallingStarEntity extends ThrowableProjectile {
                     var shockwave = new FallingStarShockwaveBlockEntity(RelicsEntities.SHOCKWAVE_BLOCK.get(), level);
 
                     shockwave.setPos(surfacePos.getX() + 0.5F, surfacePos.getY(), surfacePos.getZ() + 0.5F);
-                    shockwave.setBlockState(level.getBlockState(surfacePos));
+                    shockwave.setBlockState(BlockState.of(level, surfacePos));
                     shockwave.setDeltaMovement(0, height, 0);
                     shockwave.setDamage(this.getDamage());
                     shockwave.setOwner(this.getOwner());
@@ -221,7 +228,7 @@ public class FallingStarEntity extends ThrowableProjectile {
                     shockwave.setCenter(surfacePos);
                     shockwave.setKnockback(0.75F);
 
-                    level.addFreshEntity(shockwave);
+                    level.spawnEntityInWorld(shockwave);
 
                     var px = surfacePos.getX() + 0.15D + random.nextDouble() * 0.7D;
                     var pz = surfacePos.getZ() + 0.15D + random.nextDouble() * 0.7D;
@@ -243,7 +250,7 @@ public class FallingStarEntity extends ThrowableProjectile {
             });
         }
 
-        level.playSound(null, this.blockPosition(), RelicsSounds.FALLING_STAR_FALL.get(), SoundSource.MASTER, 0.5F, 1F + random.nextFloat() + this.bounces * 0.2F);
+        WorldUtils.playSound(level, this.blockPosition(), RelicsSounds.FALLING_STAR_FALL.get(), 0.5F, 1F + random.nextFloat() + this.bounces * 0.2F);
 
         var bounceChance = this.getBounceChance();
 
@@ -264,7 +271,7 @@ public class FallingStarEntity extends ThrowableProjectile {
 
                 var stack = this.getStack();
 
-                if (stack.getItem() instanceof MidnightMantleItem relic && this.getOwner() instanceof LivingEntity owner) {
+                if (stack != null && stack.getItem() instanceof MidnightMantleItem relic && this.getOwner() instanceof EntityLivingBase owner) {
                     relic.getRelicData(owner, stack).getAbilitiesData().getAbilityData("starfall").getStatisticData().getMetricData("star_bounces").addValue(1);
 
                     relic.getRelicData(owner, stack).getLevelingData().addExperience("starfall", "star_bounce", 1);
@@ -290,24 +297,24 @@ public class FallingStarEntity extends ThrowableProjectile {
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
-        tag.putFloat("bounce_chance", this.getBounceChance());
-        tag.putInt("radius", this.getRadius());
-        tag.putFloat("damage", this.getDamage());
-        tag.putInt("stun", this.getStun());
-        tag.putBoolean("flawless", this.isFlawless());
+        tag.setFloat("bounce_chance", this.getBounceChance());
+        tag.setInteger("radius", this.getRadius());
+        tag.setFloat("damage", this.getDamage());
+        tag.setInteger("stun", this.getStun());
+        tag.setBoolean("flawless", this.isFlawless());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
         this.setBounceChance(tag.getFloat("bounce_chance"));
-        this.setRadius(tag.getInt("radius"));
+        this.setRadius(tag.getInteger("radius"));
         this.setDamage(tag.getFloat("damage"));
-        this.setStun(tag.getInt("stun"));
+        this.setStun(tag.getInteger("stun"));
         this.setFlawless(tag.getBoolean("flawless"));
     }
 
@@ -316,7 +323,7 @@ public class FallingStarEntity extends ThrowableProjectile {
         return 0.03D;
     }
 
-    @OnlyIn(Dist.CLIENT)
+    @SideOnly(Side.CLIENT)
     public static class TrailProvider extends EntityTrailProvider<FallingStarEntity> {
         public TrailProvider(FallingStarEntity entity) {
             super(entity);
@@ -339,7 +346,7 @@ public class FallingStarEntity extends ThrowableProjectile {
 
         @Override
         public boolean isTrailGrowing() {
-            return this.entity.tickCount > 0;
+            return this.entity.ticksExisted > 0;
         }
 
         @Override

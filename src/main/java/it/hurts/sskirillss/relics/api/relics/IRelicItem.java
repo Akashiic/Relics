@@ -5,9 +5,9 @@ import it.hurts.sskirillss.relics.api.relics.abilities.activation.AbilityActivat
 import it.hurts.sskirillss.relics.config.data.RelicConfigData;
 import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
 import it.hurts.sskirillss.relics.items.relics.base.data.RelicSlotModifier;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -27,7 +27,7 @@ public interface IRelicItem extends IRelicTemplateHolder {
         throw new IllegalStateException("Relic interface is not associated with an Item class");
     }
 
-    default RelicData getRelicData(@Nullable LivingEntity entity, ItemStack stack) {
+    default RelicData getRelicData(@Nullable EntityLivingBase entity, ItemStack stack) {
         return new RelicData(this, entity, stack);
     }
 

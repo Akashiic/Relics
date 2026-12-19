@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import net.minecraft.Util;
+import it.hurts.sskirillss.relics.client.compat.Util;
 
 public class BookmarkTransition {
     public enum Phase {
@@ -26,11 +26,11 @@ public class BookmarkTransition {
     public static void mark(String selected, String deselected) {
         BookmarkTransition.selected = selected;
         BookmarkTransition.deselected = deselected;
-        BookmarkTransition.time = Util.getMillis();
+        BookmarkTransition.time = System.currentTimeMillis();
     }
 
     public static Phase consume(String key) {
-        if (Util.getMillis() - time > WINDOW)
+        if (System.currentTimeMillis() - time > WINDOW)
             return Phase.NONE;
 
         if (key.equals(selected))

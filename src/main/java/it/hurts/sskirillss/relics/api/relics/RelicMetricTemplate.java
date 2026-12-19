@@ -1,21 +1,21 @@
 package it.hurts.sskirillss.relics.api.relics;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.misc.function.Function2;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 import java.util.function.Function;
 
 @Data
 public class RelicMetricTemplate extends MetricTemplate {
-    private final Function2<LivingEntity, ItemStack, Component> component;
-    private final Function2<LivingEntity, ItemStack, VisibilityState> visibilityState;
+    private final Function2<EntityLivingBase, ItemStack, Component> component;
+    private final Function2<EntityLivingBase, ItemStack, VisibilityState> visibilityState;
 
-    private RelicMetricTemplate(String id, Function<Double, ? extends String> formatValue, Function2<LivingEntity, ItemStack, Component> component, Function2<LivingEntity, ItemStack, VisibilityState> visibilityState) {
+    private RelicMetricTemplate(String id, Function<Double, ? extends String> formatValue, Function2<EntityLivingBase, ItemStack, Component> component, Function2<EntityLivingBase, ItemStack, VisibilityState> visibilityState) {
         super(id, formatValue);
 
         this.component = component;
@@ -35,8 +35,8 @@ public class RelicMetricTemplate extends MetricTemplate {
         private String id;
 
         private Function<Double, ? extends String> formatValue = String::valueOf;
-        private Function2<LivingEntity, ItemStack, Component> component = (entity, stack) -> Component.translatable("relics.description." + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + ".statistic." + this.id);
-        private Function2<LivingEntity, ItemStack, VisibilityState> visibilityState = (entity, stack) -> VisibilityState.VISIBLE;
+        private Function2<EntityLivingBase, ItemStack, Component> component = (entity, stack) -> Component.translatable("relics.description." + ItemUtils.getId(stack.getItem()).getResourcePath() + ".statistic." + this.id);
+        private Function2<EntityLivingBase, ItemStack, VisibilityState> visibilityState = (entity, stack) -> VisibilityState.VISIBLE;
 
         private MetricTemplateBuilder(String id) {
             this.id = id;
@@ -62,13 +62,13 @@ public class RelicMetricTemplate extends MetricTemplate {
             return this;
         }
 
-        public MetricTemplateBuilder component(Function2<LivingEntity, ItemStack, Component> component) {
+        public MetricTemplateBuilder component(Function2<EntityLivingBase, ItemStack, Component> component) {
             this.component = component;
 
             return this;
         }
 
-        public MetricTemplateBuilder visibilityState(Function2<LivingEntity, ItemStack, VisibilityState> visibilityState) {
+        public MetricTemplateBuilder visibilityState(Function2<EntityLivingBase, ItemStack, VisibilityState> visibilityState) {
             this.visibilityState = visibilityState;
 
             return this;

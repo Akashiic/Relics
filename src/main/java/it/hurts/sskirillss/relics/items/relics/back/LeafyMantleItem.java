@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.items.relics.back;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.BlockState;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -25,29 +28,34 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.ServerScheduler;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import it.hurts.sskirillss.relics.api.events.living.LivingIncomingDamageEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.util.Comparator;
 import java.util.stream.IntStream;
@@ -162,19 +170,19 @@ public class LeafyMantleItem extends WearableRelicItem {
     }
 
     public boolean isHiding(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.LEAFY_MANTLE_HIDING, false);
+        return RelicsDataComponents.LEAFY_MANTLE_HIDING.getOrDefault(stack, false);
     }
 
     public void setHiding(ItemStack stack, boolean hiding) {
-        stack.set(RelicsDataComponents.LEAFY_MANTLE_HIDING, hiding);
+        RelicsDataComponents.LEAFY_MANTLE_HIDING.set(stack, hiding);
     }
 
     public int getCurrentProgress(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.LEAFY_MANTLE_PROGRESS, 0);
+        return RelicsDataComponents.LEAFY_MANTLE_PROGRESS.getOrDefault(stack, 0);
     }
 
     public void setCurrentProgress(ItemStack stack, int progress) {
-        stack.set(RelicsDataComponents.LEAFY_MANTLE_PROGRESS, Math.clamp(progress, 0, this.getMaxProgress()));
+        RelicsDataComponents.LEAFY_MANTLE_PROGRESS.set(stack, Math.clamp(progress, 0, this.getMaxProgress()));
     }
 
     public void addCurrentProgress(ItemStack stack, int progress) {
@@ -186,11 +194,11 @@ public class LeafyMantleItem extends WearableRelicItem {
     }
 
     public int getInvisibilityCooldown(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.LEAFY_MANTLE_INVISIBILITY_COOLDOWN.get(), 0);
+        return RelicsDataComponents.LEAFY_MANTLE_INVISIBILITY_COOLDOWN.getOrDefault(stack, 0);
     }
 
     public void setInvisibilityCooldown(ItemStack stack, int cooldown) {
-        stack.set(RelicsDataComponents.LEAFY_MANTLE_INVISIBILITY_COOLDOWN.get(), cooldown);
+        RelicsDataComponents.LEAFY_MANTLE_INVISIBILITY_COOLDOWN.set(stack, cooldown);
     }
 
     public void addInvisibilityCooldown(ItemStack stack, int cooldown) {
@@ -199,30 +207,23 @@ public class LeafyMantleItem extends WearableRelicItem {
 
     @Override
     public void curioTick(SlotContext slotContext, ItemStack stack) {
-        if (!(slotContext.entity() instanceof LivingEntity entity))
+        if (!(slotContext.entity() instanceof EntityLivingBase entity))
             return;
 
-        var level = entity.getCommandSenderWorld();
+        var level = entity.worldObj;
 
         var progress = this.getCurrentProgress(stack);
         var hiding = this.isHiding(stack);
 
-        boolean inLeaves = BlockPos
-                .betweenClosedStream(entity.getBoundingBox())
-                .anyMatch(pos -> level.getBlockState(pos).is(BlockTags.LEAVES));
+        boolean inLeaves = isInLeaves(level, entity);
 
         var cooldown = this.getInvisibilityCooldown(stack);
 
         if (cooldown > 0)
             this.addInvisibilityCooldown(stack, -1);
 
-        if (level.isClientSide() && inLeaves) {
-            if (entity instanceof LocalPlayer player && player.input.jumping) {
-                var motion = player.getDeltaMovement();
-
-                player.setDeltaMovement(motion.x(), 0.25F, motion.z());
-            }
-        }
+        if (level.isRemote && inLeaves)
+            ClientSide.climb(entity);
 
         if (inLeaves && cooldown <= 0) {
             if (!hiding)
@@ -230,23 +231,23 @@ public class LeafyMantleItem extends WearableRelicItem {
             if (progress < this.getMaxProgress())
                 this.addCurrentProgress(stack, 1);
 
-            if (!level.isClientSide() && this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("camouflage").getRankModifierData("disappearance").isEnabled())
-                entity.addEffect(new MobEffectInstance(RelicsMobEffects.VANISHING, 5, 0, false, false));
+            if (!level.isRemote && this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("camouflage").getRankModifierData("disappearance").isEnabled())
+                entity.addPotionEffect(Effects.instance(RelicsMobEffects.VANISHING, 5, 0, false, false));
 
-            if (entity.tickCount % 20 == 0) {
+            if (entity.ticksExisted % 20 == 0) {
                 if (entity.getHealth() < entity.getMaxHealth()) {
                     var heal = (float) Math.min(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("camouflage").getStatData("heal").getValue(), entity.getMaxHealth() - entity.getHealth());
 
                     entity.heal(heal);
 
-                    if (!level.isClientSide()) {
+                    if (!level.isRemote) {
                         this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("camouflage").getStatisticData().getMetricData("heal_amount").addValue(heal);
 
                         this.getRelicData(entity, stack).getLevelingData().addExperience("camouflage", "healing", heal);
                     }
                 }
 
-                if (!level.isClientSide()) {
+                if (!level.isRemote) {
                     this.getRelicData(entity, stack).getLevelingData().addExperience("camouflage", "hiding", 1);
 
                     this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("camouflage").getStatisticData().getMetricData("hide_duration").addValue(1);
@@ -265,21 +266,21 @@ public class LeafyMantleItem extends WearableRelicItem {
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
         super.onUnequip(slotContext, newStack, stack);
 
-        if (stack.getItem() == newStack.getItem())
+        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
             return;
 
         var entity = slotContext.entity();
 
-        EntityUtils.removeAttribute(entity, Attributes.MAX_ABSORPTION, AttributeModifier.Operation.ADD_VALUE, CommonEvents.ATTRIBUTE);
+        EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_ABSORPTION, RelicAttributeModifier.Operation.ADD_VALUE, CommonEvents.ATTRIBUTE);
     }
 
     @EventBusSubscriber
     public static class CommonEvents {
-        public static final ResourceLocation ATTRIBUTE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "leafy_mantle/absorption");
+        public static final ResourceLocation ATTRIBUTE = new ResourceLocation(Relics.MODID, "leafy_mantle/absorption");
 
         @SubscribeEvent
-        public static void onLivingTick(EntityTickEvent.Post event) {
-            if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide())
+        public static void onLivingTick(LivingEvent.LivingUpdateEvent event) {
+            if (!(event.entityLiving instanceof EntityLivingBase entity) || entity.worldObj.isRemote)
                 return;
 
             var total = 0F;
@@ -298,7 +299,7 @@ public class LeafyMantleItem extends WearableRelicItem {
             var cap = Math.max(current, total);
 
             if (cap > 0F) {
-                EntityUtils.resetAttribute(entity, Attributes.MAX_ABSORPTION, cap, AttributeModifier.Operation.ADD_VALUE, ATTRIBUTE);
+                EntityUtils.resetAttribute(entity, RelicsAttributes.MAX_ABSORPTION, cap, RelicAttributeModifier.Operation.ADD_VALUE, ATTRIBUTE);
 
                 if (current < total)
                     entity.setAbsorptionAmount(total);
@@ -307,13 +308,13 @@ public class LeafyMantleItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingIncomingDamage(LivingIncomingDamageEvent event) {
-            if (!event.getSource().is(DamageTypeTags.IS_FALL))
+            if (event.getSource() != DamageSource.fall)
                 return;
 
             var entity = event.getEntity();
-            var level = entity.level();
+            var level = entity.worldObj;
 
-            if (!level.getBlockState(entity.getBlockPosBelowThatAffectsMyMovement()).is(BlockTags.LEAVES))
+            if (!isLeaves(level, MathHelper.floor_double(entity.posX), MathHelper.floor_double(entity.boundingBox.minY - 0.5D), MathHelper.floor_double(entity.posZ)))
                 return;
 
             if (!RelicStackingUtils.stacks(entity, RelicsItems.LEAFY_MANTLE.get(), "camouflage").isEmpty())
@@ -323,8 +324,8 @@ public class LeafyMantleItem extends WearableRelicItem {
         @SubscribeEvent
         public static void onLivingDamage(LivingDamageEvent.Pre event) {
             var entity = event.getEntity();
-            var level = entity.level();
-            var random = level.getRandom();
+            var level = entity.worldObj;
+            var random = level.rand;
 
             var damage = event.getNewDamage();
             var health = entity.getHealth();
@@ -349,21 +350,21 @@ public class LeafyMantleItem extends WearableRelicItem {
                 if (diff > 0)
                     break;
 
-                if (!level.isClientSide())
+                if (!level.isRemote)
                     relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("revival").getStatisticData().getMetricData("damage_negated").addValue(Math.abs(diff));
 
                 var radius = (int) Math.ceil(relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("revival").getStatData("radius").getValue());
                 var heal = (float) relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("revival").getStatData("heal").getValue();
 
-                var center = entity.blockPosition();
+                var center = BlockPos.of(entity);
 
                 var positions = IntStream.rangeClosed(-radius, radius).boxed()
                         .flatMap(dx -> IntStream.rangeClosed(-radius, radius)
                                 .boxed()
                                 .flatMap(dy -> IntStream.rangeClosed(-radius, radius)
                                         .mapToObj(dz -> new BlockPos(center.getX() + dx, center.getY() + dy, center.getZ() + dz))))
-                        .filter(pos -> level.getBlockState(pos).is(BlockTags.LEAVES))
-                        .sorted(Comparator.comparingDouble(pos -> pos.distSqr(center)))
+                        .filter(pos -> isLeaves(level, pos.getX(), pos.getY(), pos.getZ()))
+                        .sorted(Comparator.comparingDouble(pos -> distSqr(pos, center)))
                         .toList();
 
                 var potential = positions.size() * heal;
@@ -379,7 +380,7 @@ public class LeafyMantleItem extends WearableRelicItem {
 
                         var posVec = new Vec3(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
 
-                        var toPlayer = entity.position().subtract(posVec).normalize();
+                        var toPlayer = Vec3.position(entity).subtract(posVec).normalize();
                         var randomVec = new Vec3(MathUtils.randomFloat(random), MathUtils.randomFloat(random), MathUtils.randomFloat(random));
                         var perpendicular = randomVec.subtract(toPlayer.scale(randomVec.dot(toPlayer))).normalize().scale(0.5D + random.nextDouble() * 0.5D);
 
@@ -387,17 +388,25 @@ public class LeafyMantleItem extends WearableRelicItem {
                         leaves.setDeltaMovement(perpendicular.scale(0.5F + random.nextFloat()));
                         leaves.setFlawless(relic.getRelicData(entity, stack).isVisuallyFlawless());
                         leaves.setPos(posVec.x(), posVec.y(), posVec.z());
-                        leaves.setBlockState(level.getBlockState(pos));
+                        var block = level.getBlock(pos.getX(), pos.getY(), pos.getZ());
+                        var meta = level.getBlockMetadata(pos.getX(), pos.getY(), pos.getZ());
+
+                        if (!isLeaves(level, pos.getX(), pos.getY(), pos.getZ()))
+                            return;
+
+                        leaves.setBlockState(BlockState.of(block, meta));
                         leaves.setTarget(entity);
                         leaves.setOwner(entity);
                         leaves.setDamage(heal);
                         leaves.setStack(stack);
 
-                        level.addFreshEntity(leaves);
+                        level.spawnEntityInWorld(leaves);
 
-                        level.destroyBlock(pos, false);
+                        // Modern destroyBlock(pos, false): the break particles and sound, no drops.
+                        level.playAuxSFX(2001, pos.getX(), pos.getY(), pos.getZ(), Block.getIdFromBlock(block) + (meta << 12));
+                        level.setBlockToAir(pos.getX(), pos.getY(), pos.getZ());
 
-                        if (!level.isClientSide()) {
+                        if (!level.isRemote) {
                             relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("revival").getStatisticData().getMetricData("leaves_consumed").addValue(1);
 
                             relic.getRelicData(entity, stack).getLevelingData().addExperience("revival", "consuming_leaves", 1);
@@ -426,8 +435,8 @@ public class LeafyMantleItem extends WearableRelicItem {
             }
         }
 
-        private static void onInteract(LivingEntity entity) {
-            if (entity.getCommandSenderWorld().isClientSide())
+        private static void onInteract(EntityLivingBase entity) {
+            if (entity.worldObj.isRemote)
                 return;
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.LEAFY_MANTLE.get(), "camouflage").withRank("disappearance")) {
@@ -455,34 +464,71 @@ public class LeafyMantleItem extends WearableRelicItem {
         }
 
         @SubscribeEvent
-        public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-            CommonEvents.onInteract(event.getEntity());
-        }
-
-        @SubscribeEvent
-        public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-            CommonEvents.onInteract(event.getEntity());
+        public static void onRightClick(PlayerInteractEvent event) {
+            // Upstream's RightClickBlock and RightClickItem.
+            if (event.action != PlayerInteractEvent.Action.LEFT_CLICK_BLOCK)
+                CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onBlockBreakAttempt(PlayerEvent.BreakSpeed event) {
-            CommonEvents.onInteract(event.getEntity());
+            CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onAttackEntity(AttackEntityEvent event) {
-            CommonEvents.onInteract(event.getEntity());
+            CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onItemToss(ItemTossEvent event) {
-            CommonEvents.onInteract(event.getPlayer());
+            CommonEvents.onInteract(event.player);
         }
 
         @SubscribeEvent
-        public static void onItemPickup(ItemEntityPickupEvent.Post event) {
-            CommonEvents.onInteract(event.getPlayer());
+        public static void onItemPickup(EntityItemPickupEvent event) {
+            CommonEvents.onInteract(event.entityPlayer);
+        }
+    }
+
+    /**
+     * Upstream's {@code BlockTags.LEAVES}: vanilla and modded leaves (Forge's isLeaves, or the leaves material).
+     */
+    public static boolean isLeaves(World level, int x, int y, int z) {
+        var block = level.getBlock(x, y, z);
+
+        return block.getMaterial() == Material.leaves || block.isLeaves(level, x, y, z);
+    }
+
+    public static boolean isInLeaves(World level, EntityLivingBase entity) {
+        var box = entity.boundingBox;
+
+        for (int x = MathHelper.floor_double(box.minX); x <= MathHelper.floor_double(box.maxX); x++)
+            for (int y = MathHelper.floor_double(box.minY); y <= MathHelper.floor_double(box.maxY); y++)
+                for (int z = MathHelper.floor_double(box.minZ); z <= MathHelper.floor_double(box.maxZ); z++)
+                    if (isLeaves(level, x, y, z))
+                        return true;
+
+        return false;
+    }
+
+    private static double distSqr(BlockPos a, BlockPos b) {
+        double dx = a.getX() - b.getX(), dy = a.getY() - b.getY(), dz = a.getZ() - b.getZ();
+
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    @SideOnly(Side.CLIENT)
+    private static final class ClientSide {
+        /**
+         * Holding jump inside leaves climbs them. The jump key is read at its binding (other mods replace
+         * {@code movementInput}).
+         */
+        static void climb(EntityLivingBase entity) {
+            var mc = Minecraft.getMinecraft();
+
+            if (entity == mc.thePlayer && mc.currentScreen == null && mc.gameSettings.keyBindJump.getIsKeyPressed())
+                entity.motionY = 0.25D;
         }
     }
 }
-

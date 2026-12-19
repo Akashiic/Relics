@@ -1,15 +1,15 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets.base;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
+import it.hurts.sskirillss.relics.client.compat.AbstractButton;
+import it.hurts.sskirillss.relics.client.compat.NarrationElementOutput;
+import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
 
 public class AbstractDescriptionWidget extends AbstractButton {
-    public final Minecraft minecraft = Minecraft.getInstance();
+    public final Minecraft minecraft = Minecraft.getMinecraft();
 
     public AbstractDescriptionWidget(int x, int y, int width, int height) {
         super(x, y, width, height, Component.empty());

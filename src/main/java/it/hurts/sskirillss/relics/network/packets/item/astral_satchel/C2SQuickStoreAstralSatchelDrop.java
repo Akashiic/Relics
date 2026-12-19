@@ -2,27 +2,31 @@ package it.hurts.sskirillss.relics.network.packets.item.astral_satchel;
 
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
+import it.hurts.sskirillss.relics.api.events.utility.ClickAction;
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.InteractionHand;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.util.ResourceLocation;
+import org.joml.Vector3f;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Data
 @AllArgsConstructor
 public class C2SQuickStoreAstralSatchelDrop implements CustomPacketPayload {
     private final int entity;
-    private final boolean offhand;
 
-    public static final Type<C2SQuickStoreAstralSatchelDrop> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "astral_satchel/quick_store_drop"));
+    public static final Type<C2SQuickStoreAstralSatchelDrop> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "astral_satchel/quick_store_drop"));
 
     public static final StreamCodec<ByteBuf, C2SQuickStoreAstralSatchelDrop> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, C2SQuickStoreAstralSatchelDrop::getEntity,
-            ByteBufCodecs.BOOL, C2SQuickStoreAstralSatchelDrop::isOffhand,
+            ByteBufCodecs.INT, C2SQuickStoreAstralSatchelDrop::getEntity,
             C2SQuickStoreAstralSatchelDrop::new
     );
 
@@ -32,6 +36,6 @@ public class C2SQuickStoreAstralSatchelDrop implements CustomPacketPayload {
     }
 
     public void handle(IPayloadContext ctx) {
-        ctx.enqueueWork(() -> AstralSatchelItem.quickStoreDrop(ctx.player(), this.getEntity(), this.isOffhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND));
+        ctx.enqueueWork(() -> AstralSatchelItem.quickStoreDrop(ctx.player(), this.getEntity()));
     }
 }

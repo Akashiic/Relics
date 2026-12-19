@@ -5,18 +5,18 @@ import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.items.relics.ShieldOfRetaliationItem;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 @Data
 @AllArgsConstructor
 public class C2SShieldOfRetaliationRelease implements CustomPacketPayload {
     private final boolean released;
 
-    public static final CustomPacketPayload.Type<C2SShieldOfRetaliationRelease> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "shield_of_retaliation/release"));
+    public static final CustomPacketPayload.Type<C2SShieldOfRetaliationRelease> TYPE = new CustomPacketPayload.Type<>(new ResourceLocation(Relics.MODID, "shield_of_retaliation/release"));
 
     public static final StreamCodec<ByteBuf, C2SShieldOfRetaliationRelease> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, C2SShieldOfRetaliationRelease::isReleased,
@@ -33,12 +33,12 @@ public class C2SShieldOfRetaliationRelease implements CustomPacketPayload {
             return;
 
         ctx.enqueueWork(() -> {
-            var inventory = ctx.player().getInventory();
+            var inventory = ctx.player().inventory;
 
-            for (int i = 0; i < inventory.getContainerSize(); i++) {
-                var stack = inventory.getItem(i);
+            for (int i = 0; i < inventory.mainInventory.length; i++) {
+                var stack = inventory.mainInventory[i];
 
-                if (stack.getItem() instanceof ShieldOfRetaliationItem)
+                if (stack != null && stack.getItem() instanceof ShieldOfRetaliationItem)
                     ShieldOfRetaliationItem.setReleaseLocked(stack, false);
             }
         });

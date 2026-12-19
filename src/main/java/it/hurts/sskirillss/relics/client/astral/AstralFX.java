@@ -1,19 +1,19 @@
 package it.hurts.sskirillss.relics.client.astral;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.phys.Vec3;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import org.joml.Vector3f;
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
+
+
 
 public class AstralFX {
-    private static final RandomSource RANDOM = RandomSource.create();
+    private static final Random RANDOM = new Random();
     private static final List<Particle> MOTES = new ArrayList<>();
 
     private static final int MOTE_COUNT = 150;
@@ -48,7 +48,7 @@ public class AstralFX {
         var target = getTargetCount();
 
         while (MOTES.size() > target)
-            MOTES.removeLast();
+            MOTES.remove(MOTES.size() - 1);
 
         while (MOTES.size() < target) {
             var particle = new Particle();
@@ -108,21 +108,20 @@ public class AstralFX {
         }
     }
 
-    public static void render(PoseStack pose, Vector3f right, Vector3f up, float partialTick, float time) {
+    public static void render(Vector3f right, Vector3f up, float partialTick, float time) {
         if (MOTES.isEmpty())
             return;
 
-        var matrix = pose.last().pose();
         var sparks = AstralSprites.begin(AstralSprites.SPARK);
         var scale = (float) Math.sqrt(Math.max(1D, AstralSpace.getRadius() / AstralSatchelItem.DEFAULT_RADIUS));
 
-        RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
 
         for (var particle : MOTES) {
             var position = particle.previous.lerp(particle.position, partialTick);
             var alpha = (int) (200F * (0.45F + 0.55F * Mth.sin(time * 1.6F + particle.phase)));
 
-            AstralSprites.quad(sparks, matrix, position.x, position.y, position.z, right, up, particle.size * scale, 0F, particle.color, alpha);
+            AstralSprites.quad(sparks, position.x, position.y, position.z, right, up, particle.size * scale, 0F, particle.color, alpha);
         }
 
         AstralSprites.end(sparks);

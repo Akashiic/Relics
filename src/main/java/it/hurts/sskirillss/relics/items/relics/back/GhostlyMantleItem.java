@@ -1,7 +1,10 @@
 package it.hurts.sskirillss.relics.items.relics.back;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.BlockState;
+import it.hurts.sskirillss.relics.misc.codec.Codec;
+import it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
@@ -25,20 +28,21 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Builder;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import it.hurts.sskirillss.relics.utils.mc.Direction;
+import net.minecraft.util.DamageSource;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.EventPriority;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -216,35 +220,35 @@ public class GhostlyMantleItem extends WearableRelicItem {
     }
 
     public Vec3 getLastFogPos(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.GHOSTLY_MANTLE_LAST_FOG_POS, Vec3.ZERO);
+        return RelicsDataComponents.GHOSTLY_MANTLE_LAST_FOG_POS.getOrDefault(stack, Vec3.ZERO);
     }
 
     public void setLastFogPos(ItemStack stack, Vec3 pos) {
-        stack.set(RelicsDataComponents.GHOSTLY_MANTLE_LAST_FOG_POS, pos);
+        RelicsDataComponents.GHOSTLY_MANTLE_LAST_FOG_POS.set(stack, pos);
     }
 
     public Map<String, GazeChargeData> getGazeCharges(ItemStack stack) {
-        return new HashMap<>(stack.getOrDefault(RelicsDataComponents.GHOSTLY_MANTLE_GAZE_CHARGES, Map.of()));
+        return new HashMap<>(RelicsDataComponents.GHOSTLY_MANTLE_GAZE_CHARGES.getOrDefault(stack, Map.of()));
     }
 
     public void setGazeCharges(ItemStack stack, Map<String, GazeChargeData> charges) {
-        stack.set(RelicsDataComponents.GHOSTLY_MANTLE_GAZE_CHARGES, new HashMap<>(charges));
+        RelicsDataComponents.GHOSTLY_MANTLE_GAZE_CHARGES.set(stack, new HashMap<>(charges));
     }
 
     public int getEscapeCooldown(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.GHOSTLY_MANTLE_ESCAPE_COOLDOWN, 0);
+        return RelicsDataComponents.GHOSTLY_MANTLE_ESCAPE_COOLDOWN.getOrDefault(stack, 0);
     }
 
     public void setEscapeCooldown(ItemStack stack, int cooldown) {
-        stack.set(RelicsDataComponents.GHOSTLY_MANTLE_ESCAPE_COOLDOWN, Math.max(0, cooldown));
+        RelicsDataComponents.GHOSTLY_MANTLE_ESCAPE_COOLDOWN.set(stack, Math.max(0, cooldown));
     }
 
     public Map<String, Double> getReprisalMarks(ItemStack stack) {
-        return new HashMap<>(stack.getOrDefault(RelicsDataComponents.GHOSTLY_MANTLE_REPRISAL_MARKS, Map.of()));
+        return new HashMap<>(RelicsDataComponents.GHOSTLY_MANTLE_REPRISAL_MARKS.getOrDefault(stack, Map.of()));
     }
 
     public void setReprisalMarks(ItemStack stack, Map<String, Double> marks) {
-        stack.set(RelicsDataComponents.GHOSTLY_MANTLE_REPRISAL_MARKS, new HashMap<>(marks));
+        RelicsDataComponents.GHOSTLY_MANTLE_REPRISAL_MARKS.set(stack, new HashMap<>(marks));
     }
 
     public int getTotalCharges(ItemStack stack) {
@@ -257,7 +261,7 @@ public class GhostlyMantleItem extends WearableRelicItem {
 
         var entity = slotContext.entity();
 
-        if (entity.level().isClientSide())
+        if (entity.worldObj.isRemote)
             return;
 
         this.tickFogTrail(entity, stack);
@@ -269,23 +273,23 @@ public class GhostlyMantleItem extends WearableRelicItem {
         var spectralEscape = this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("spectral_escape");
 
         if (spectralEscape.canPlayerUse(entity)
-                && entity.hasEffect(RelicsMobEffects.FLIGHT)
-                && entity.hasEffect(RelicsMobEffects.IMMORTALITY)) {
+                && Effects.has(entity, RelicsMobEffects.FLIGHT)
+                && Effects.has(entity, RelicsMobEffects.IMMORTALITY)) {
             spectralEscape.getStatisticData().getMetricData("spectral_form_duration").addValue(1D / 20D);
             this.getRelicData(entity, stack).getLevelingData().addExperience("spectral_escape", "spectral_form", 1D / 20D);
         }
     }
 
-    private void tickFogTrail(LivingEntity entity, ItemStack stack) {
+    private void tickFogTrail(EntityLivingBase entity, ItemStack stack) {
         var ability = this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("fog");
 
         if (!ability.canPlayerUse(entity) || ability.getMode().equals("disabled")) {
-            this.setLastFogPos(stack, entity.position());
+            this.setLastFogPos(stack, Vec3.position(entity));
 
             return;
         }
 
-        var current = entity.position();
+        var current = Vec3.position(entity);
         var last = this.getLastFogPos(stack);
 
         if (last == Vec3.ZERO || last.distanceToSqr(current) > 256D) {
@@ -302,11 +306,11 @@ public class GhostlyMantleItem extends WearableRelicItem {
 
         var direction = current.subtract(last).normalize();
         var steps = Math.min(8, (int) Math.floor(distance / fogRadius));
-        var gravity = entity.getAttributeValue(Attributes.GRAVITY);
+        var gravity = RelicsAttributes.instance(entity, RelicsAttributes.GRAVITY).getAttributeValue();
         var maxGroundSearch = FOG_GROUND_SEARCH_STEP;
 
         if (gravity > 0.001D) {
-            var upwardSpeed = entity.getAttributeValue(Attributes.JUMP_STRENGTH);
+            var upwardSpeed = RelicsAttributes.instance(entity, RelicsAttributes.JUMP_STRENGTH).getAttributeValue();
 
             while (upwardSpeed > 0D && maxGroundSearch < MAX_FOG_GROUND_SEARCH) {
                 maxGroundSearch += upwardSpeed;
@@ -325,17 +329,17 @@ public class GhostlyMantleItem extends WearableRelicItem {
 
             for (var j = 0D; j <= maxGroundSearch; j += FOG_GROUND_SEARCH_STEP) {
                 var blockPos = BlockPos.containing(pos.x, pos.y + 0.2D - j, pos.z);
-                var state = entity.level().getBlockState(blockPos);
+                var state = BlockState.of(entity.worldObj, blockPos);
 
                 if (state.isAir())
                     continue;
 
-                var shape = state.getCollisionShape(entity.level(), blockPos);
+                var shape = state.getBlock().getCollisionBoundingBoxFromPool(entity.worldObj, blockPos.getX(), blockPos.getY(), blockPos.getZ());
 
-                if (shape.isEmpty())
+                if (shape == null)
                     continue;
 
-                y = blockPos.getY() + shape.max(Direction.Axis.Y) + 0.03D;
+                y = shape.maxY + 0.03D;
                 groundFound = true;
 
                 break;
@@ -344,7 +348,7 @@ public class GhostlyMantleItem extends WearableRelicItem {
             if (!groundFound)
                 continue;
 
-            var fog = new GhostlyFogEntity(RelicsEntities.GHOSTLY_FOG.get(), entity.level());
+            var fog = new GhostlyFogEntity(RelicsEntities.GHOSTLY_FOG.get(), entity.worldObj);
 
             fog.setOwner(entity);
             fog.setLifetime((int) Math.max(1D, ability.getStatData("duration").getValue() * 20D));
@@ -355,7 +359,7 @@ public class GhostlyMantleItem extends WearableRelicItem {
             fog.setStack(stack);
             fog.setPos(pos.x, y, pos.z);
 
-            entity.level().addFreshEntity(fog);
+            entity.worldObj.spawnEntityInWorld(fog);
             spawned = true;
 
             ability.getStatisticData().getMetricData("fog_clouds").addValue(1);
@@ -365,7 +369,7 @@ public class GhostlyMantleItem extends WearableRelicItem {
         this.setLastFogPos(stack, spawned ? last.add(direction.scale(steps * fogRadius)) : current);
     }
 
-    private void tickGaze(LivingEntity owner, ItemStack stack) {
+    private void tickGaze(EntityLivingBase owner, ItemStack stack) {
         var ability = this.getRelicData(owner, stack).getAbilitiesData().getAbilityData("gaze");
         var charges = this.getGazeCharges(stack);
         var changed = false;
@@ -383,10 +387,10 @@ public class GhostlyMantleItem extends WearableRelicItem {
         var range = ability.getStatData("range").getValue();
         var maxCharges = Math.max(1, (int) MathUtils.round(ability.getStatData("charges").getValue(), 0));
 
-        for (var target : owner.level().getEntitiesOfClass(LivingEntity.class, owner.getBoundingBox().inflate(range),
-                entity -> entity != owner && entity.isAlive() && TargetingUtils.canHarm(owner, entity, stack, "gaze"))) {
-            var key = target.getStringUUID();
-            var looking = isLookingAt(target, owner) && target.hasLineOfSight(owner);
+        for (var target : WorldUtils.getEntitiesOfClass(owner.worldObj, EntityLivingBase.class, owner.boundingBox.expand(range, range, range),
+                entity -> entity != owner && entity.isEntityAlive() && TargetingUtils.canHarm(owner, entity, stack, "gaze"))) {
+            var key = target.getUniqueID().toString();
+            var looking = isLookingAt(target, owner) && target.canEntityBeSeen(owner);
             var data = charges.getOrDefault(key, GazeChargeData.EMPTY);
 
             if (!looking)
@@ -440,13 +444,13 @@ public class GhostlyMantleItem extends WearableRelicItem {
             this.setGazeCharges(stack, charges);
     }
 
-    private static boolean isLookingAt(LivingEntity watcher, LivingEntity target) {
-        var toTarget = target.getEyePosition().subtract(watcher.getEyePosition());
+    private static boolean isLookingAt(EntityLivingBase watcher, EntityLivingBase target) {
+        var toTarget = Vec3.eyePosition(target).subtract(Vec3.eyePosition(watcher));
 
         if (toTarget.lengthSqr() <= 1.0E-6D)
             return false;
 
-        var look = watcher.getLookAngle().normalize();
+        var look = Vec3.viewVector(watcher).normalize();
         var direction = toTarget.normalize();
 
         return look.dot(direction) > 0.85D;
@@ -472,17 +476,17 @@ public class GhostlyMantleItem extends WearableRelicItem {
             var target = event.getEntity();
             var source = event.getSource().getEntity();
 
-            if (!target.level().isClientSide() && target.getPersistentData().getLong(FOG_SUFFOCATION_UNTIL_TAG) >= target.level().getGameTime()
-                    && event.getSource().is(DamageTypes.IN_WALL)) {
-                var modifier = target.getPersistentData().getFloat(FOG_SUFFOCATION_DAMAGE_TAG);
+            if (!target.worldObj.isRemote && EntityUtils.persistentData(target).getLong(FOG_SUFFOCATION_UNTIL_TAG) >= target.worldObj.getTotalWorldTime()
+                    && event.getSource() == DamageSource.inWall) {
+                var modifier = EntityUtils.persistentData(target).getFloat(FOG_SUFFOCATION_DAMAGE_TAG);
 
                 event.setNewDamage((float) (event.getNewDamage() * (1D + modifier)));
             }
 
-            if (!target.level().isClientSide()) {
-                var targetId = target.getStringUUID();
+            if (!target.worldObj.isRemote) {
+                var targetId = target.getUniqueID().toString();
 
-                for (var player : target.level().players()) {
+                for (var player : WorldUtils.players(target.worldObj)) {
                     for (var stack : EntityUtils.findEquippedCurios(player, RelicsItems.GHOSTLY_MANTLE.get())) {
                         var relic = (GhostlyMantleItem) stack.getItem();
                         var marks = relic.getReprisalMarks(stack);
@@ -503,7 +507,7 @@ public class GhostlyMantleItem extends WearableRelicItem {
                         ability.getStatisticData().getMetricData("reprisal_damage").addValue(extra);
 
                         if (extra > 0D) {
-                            var experience = player.getRandom().nextInt((int) (extra + 1D));
+                            var experience = player.getRNG().nextInt((int) (extra + 1D));
 
                             if (experience > 0)
                                 relic.getRelicData(player, stack).getLevelingData().addExperience("spectral_escape", "reprisal_damage", experience);
@@ -514,14 +518,14 @@ public class GhostlyMantleItem extends WearableRelicItem {
                 }
             }
 
-            if (!(target instanceof Player player) || !(source instanceof LivingEntity attacker) || source == target)
+            if (!(target instanceof EntityPlayer player) || !(source instanceof EntityLivingBase attacker) || source == target)
                 return;
 
             for (var entry : RelicStackingUtils.stacks(player, RelicsItems.GHOSTLY_MANTLE.get(), "gaze")) {
                 var relic = (GhostlyMantleItem) entry.relic();
                 var ability = entry.ability();
 
-                var data = relic.getGazeCharges(entry.stack()).get(attacker.getStringUUID());
+                var data = relic.getGazeCharges(entry.stack()).get(attacker.getUniqueID().toString());
 
                 if (data == null || data.charges() <= 0)
                     continue;
@@ -538,7 +542,7 @@ public class GhostlyMantleItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingDamage(LivingDamageEvent.Pre event) {
-            if (!(event.getSource().getEntity() instanceof Player player))
+            if (!(event.getSource().getEntity() instanceof EntityPlayer player))
                 return;
 
             for (var entry : RelicStackingUtils.stacks(player, RelicsItems.GHOSTLY_MANTLE.get(), "gaze").withRank("dread")) {
@@ -563,14 +567,16 @@ public class GhostlyMantleItem extends WearableRelicItem {
             }
         }
 
-        @SubscribeEvent
+        // First among the death handlers: a death this cancels never happened, so graves, backups and stats in
+        // other mods must not see it (TEOF's OpenBlocks stored a post-mortem inventory for it).
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public static void onLivingDeath(LivingDeathEvent event) {
-            var target = event.getEntity();
+            var target = event.entityLiving;
 
-            if (target.level().isClientSide())
+            if (target.worldObj.isRemote)
                 return;
 
-            if (!(target instanceof Player player))
+            if (!(target instanceof EntityPlayer player))
                 return;
 
             for (var entry : RelicStackingUtils.stacks(player, RelicsItems.GHOSTLY_MANTLE.get(), "spectral_escape")) {
@@ -588,8 +594,8 @@ public class GhostlyMantleItem extends WearableRelicItem {
 
                 var duration = (int) Math.max(1D, ability.getStatData("duration").getValue() * 20D);
 
-                player.addEffect(new MobEffectInstance(RelicsMobEffects.FLIGHT, duration, 0, false, false, true));
-                player.addEffect(new MobEffectInstance(RelicsMobEffects.IMMORTALITY, duration, 0, false, false, true));
+                player.addPotionEffect(Effects.instance(RelicsMobEffects.FLIGHT, duration, 0, false, false, true));
+                player.addPotionEffect(Effects.instance(RelicsMobEffects.IMMORTALITY, duration, 0, false, false, true));
                 relic.setEscapeCooldown(stack, (int) Math.max(1D, ability.getStatData("cooldown").getValue() * 20D));
 
                 ability.getStatisticData().getMetricData("prevented_deaths").addValue(1);
@@ -599,11 +605,11 @@ public class GhostlyMantleItem extends WearableRelicItem {
 
                 relic.getRelicData(player, stack).getLevelingData().addExperience("spectral_escape", "death_prevention", experience);
 
-                if (ability.getRankModifierData("reprisal").isEnabled() && event.getSource().getEntity() instanceof LivingEntity attacker && attacker != player
+                if (ability.getRankModifierData("reprisal").isEnabled() && event.source.getEntity() instanceof EntityLivingBase attacker && attacker != player
                         && TargetingUtils.canHarm(player, attacker, stack, "spectral_escape")) {
                     var marks = relic.getReprisalMarks(stack);
 
-                    marks.put(attacker.getStringUUID(), ability.getStatData("damage").getValue());
+                    marks.put(attacker.getUniqueID().toString(), ability.getStatData("damage").getValue());
                     relic.setReprisalMarks(stack, marks);
                 }
 

@@ -1,29 +1,40 @@
 package it.hurts.sskirillss.relics.client.gui.layers;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.Window;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.items.relics.head.PiglinMaskItem;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
-import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import it.hurts.sskirillss.relics.utils.data.SpriteMirror;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.LayeredDraw;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.client.event.RenderGameOverlayEvent;
+import net.minecraft.util.ResourceLocation;
 
-public class PiglinMaskTeethLayer implements LayeredDraw.Layer {
-    private static final ResourceLocation TOOTH = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/layer/piglin_mask/tooth.png");
-    private static final ResourceLocation GUM = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/hud/layer/piglin_mask/gum.png");
+/**
+ * Golden teeth along both screen edges while the Piglin Mask holds stacks (a GUI layer below all others upstream).
+ */
+public class PiglinMaskTeethLayer {
+    private static final ResourceLocation TOOTH = new ResourceLocation(Relics.MODID, "textures/hud/layer/piglin_mask/tooth.png");
+    private static final ResourceLocation GUM = new ResourceLocation(Relics.MODID, "textures/hud/layer/piglin_mask/gum.png");
 
-    @Override
-    public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
-        var MC = Minecraft.getInstance();
+    @SubscribeEvent
+    public void onOverlay(RenderGameOverlayEvent.Pre event) {
+        // Drawn before the HUD's other elements, as upstream's registerBelowAll.
+        if (event.type != RenderGameOverlayEvent.ElementType.ALL)
+            return;
 
-        var player = MC.player;
+        render(new GuiGraphics(Minecraft.getMinecraft()), event.partialTicks);
+    }
+
+    public void render(GuiGraphics guiGraphics, float partialTicks) {
+        var MC = Minecraft.getMinecraft();
+
+        var player = MC.thePlayer;
 
         if (player == null)
             return;
@@ -49,13 +60,12 @@ public class PiglinMaskTeethLayer implements LayeredDraw.Layer {
             return;
 
         var poseStack = guiGraphics.pose();
-        var partialTicks = RenderUtils.getPartialTick(false);
 
         var maxStacks = PiglinMaskItem.getMaxStacks();
 
         poseStack.pushPose();
 
-        var window = MC.getWindow();
+        var window = Window.get();
 
         RenderSystem.enableBlend();
 
@@ -82,7 +92,7 @@ public class PiglinMaskTeethLayer implements LayeredDraw.Layer {
                     .end();
 
             if (stacks == maxStacks)
-                poseStack.translate(Math.sin(player.tickCount + i + partialTicks) * 2, 0, 0);
+                poseStack.translate(Math.sin(player.ticksExisted + i + partialTicks) * 2, 0, 0);
 
             GUIRenderer.begin(TOOTH, poseStack)
                     .pos(0, yOff)
@@ -110,7 +120,7 @@ public class PiglinMaskTeethLayer implements LayeredDraw.Layer {
                     .end();
 
             if (stacks == maxStacks)
-                poseStack.translate(Math.sin(player.tickCount + i + partialTicks) * 2, 0, 0);
+                poseStack.translate(Math.sin(player.ticksExisted + i + partialTicks) * 2, 0, 0);
 
             GUIRenderer.begin(TOOTH, poseStack)
                     .pos(maxWidth - width, yOff)

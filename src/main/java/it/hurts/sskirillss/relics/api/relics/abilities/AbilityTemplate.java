@@ -3,7 +3,7 @@ package it.hurts.sskirillss.relics.api.relics.abilities;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
-import com.mojang.datafixers.util.Function3;
+import it.hurts.sskirillss.relics.misc.function.Function3;
 import it.hurts.sskirillss.relics.api.relic_containers.RelicContainer;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
@@ -19,8 +19,8 @@ import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTempla
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 
 import java.util.*;
 import java.util.function.Predicate;
@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 public class AbilityTemplate {
     private final String id;
 
-    private final Function3<Player, ItemStack, String, String> icon;
+    private final Function3<EntityPlayer, ItemStack, String, String> icon;
     private final Map<String, AbilityStatTemplate> stats;
     private final int initialMaxLevel;
     private final double maxLevelRankModifier;
@@ -61,7 +61,7 @@ public class AbilityTemplate {
     public static class AbilityTemplateBuilder {
         private final String id;
 
-        private Function3<Player, ItemStack, String, String> icon = (player, stack, ability) -> {
+        private Function3<EntityPlayer, ItemStack, String, String> icon = (player, stack, ability) -> {
             var relic = (IRelicItem) stack.getItem();
             var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability);
 
@@ -109,7 +109,7 @@ public class AbilityTemplate {
             this.targeting = base.getTargeting();
         }
 
-        public AbilityTemplateBuilder icon(Function3<Player, ItemStack, String, String> icon) {
+        public AbilityTemplateBuilder icon(Function3<EntityPlayer, ItemStack, String, String> icon) {
             this.icon = icon;
 
             return this;

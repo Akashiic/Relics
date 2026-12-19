@@ -1,17 +1,17 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 
 public class ToggleSwitch {
-    private static final ResourceLocation SLIDER_ON = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_slider_on.png");
-    private static final ResourceLocation SLIDER_OFF = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_slider_off.png");
-    private static final ResourceLocation KNOT_ON = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_knot_on.png");
-    private static final ResourceLocation KNOT_OFF = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_knot_off.png");
+    private static final ResourceLocation SLIDER_ON = new ResourceLocation(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_slider_on.png");
+    private static final ResourceLocation SLIDER_OFF = new ResourceLocation(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_slider_off.png");
+    private static final ResourceLocation KNOT_ON = new ResourceLocation(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_knot_on.png");
+    private static final ResourceLocation KNOT_OFF = new ResourceLocation(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_knot_off.png");
 
     private static final float KNOT_TRAVEL = 3F;
 

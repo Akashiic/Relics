@@ -2,22 +2,32 @@ package it.hurts.sskirillss.relics.api.events.utility;
 
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.minecraft.block.Block;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
+/**
+ * Block friction ("slipperiness") applied to a living entity's ground movement.
+ */
+@Getter
 public class LivingSlippingEvent extends LivingEvent {
-    @Getter
-    private final BlockState state;
+    private final Block block;
 
-    @Getter
     @Setter
     private float friction;
 
-    public LivingSlippingEvent(LivingEntity entity, BlockState state, float friction) {
+    public LivingSlippingEvent() {
+        this(null, null, 0.6F);
+    }
+
+    public LivingSlippingEvent(EntityLivingBase entity, Block block, float friction) {
         super(entity);
 
-        this.state = state;
+        this.block = block;
         this.friction = friction;
+    }
+
+    public net.minecraft.entity.EntityLivingBase getEntity() {
+        return entityLiving;
     }
 }

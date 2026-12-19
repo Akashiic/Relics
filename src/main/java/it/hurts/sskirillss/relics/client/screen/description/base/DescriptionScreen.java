@@ -12,17 +12,17 @@ import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.TabWid
 import it.hurts.sskirillss.relics.utils.data.AnimationData;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import net.minecraft.entity.player.EntityPlayer;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.stream.Collectors;
 
-@OnlyIn(Dist.CLIENT)
+@SideOnly(Side.CLIENT)
 public class DescriptionScreen extends SimpleDescriptionScreen {
     public final int backgroundHeight = 256;
     public final int backgroundWidth = 418;
@@ -30,7 +30,7 @@ public class DescriptionScreen extends SimpleDescriptionScreen {
     public int x;
     public int y;
 
-    protected DescriptionScreen(Player player, int container, int slot, Screen screen) {
+    protected DescriptionScreen(EntityPlayer player, int container, int slot, net.minecraft.client.gui.GuiScreen screen) {
         super(player, container, slot, screen);
     }
 
@@ -63,7 +63,7 @@ public class DescriptionScreen extends SimpleDescriptionScreen {
         if (LogoWidget.getRemainingClicks() != 0)
             this.addRenderableWidget(new LogoWidget(this.x + 313, this.y + 53, this));
 
-        if (relic.getRelicData(minecraft.player, stack).getLevelingData().isPointsMismatch())
+        if (relic.getRelicData(minecraft.thePlayer, stack).getLevelingData().isPointsMismatch())
             this.addRenderableWidget(new PointsFixWidget(x + 330, y + 33, this));
 
         this.addRenderableWidget(new RelicProgressPlateWidget(this.x + 313, this.y + 77, this));
@@ -71,14 +71,14 @@ public class DescriptionScreen extends SimpleDescriptionScreen {
         this.addRenderableWidget(new LevelingPointsPlateWidget(this.x + 313, this.y + 127, this));
         this.addRenderableWidget(new PlayerExperiencePlateWidget(this.x + 313, this.y + 152, this));
 
-        if (relic instanceof IDocsEntry entry && entry.getURI(minecraft.player, stack) != null)
+        if (relic instanceof IDocsEntry entry && entry.getURI(minecraft.thePlayer, stack) != null)
             this.addRenderableWidget(new DocumentationWidget(this.x + 321, this.y + 179, this));
 
         this.addRenderableWidget(new DiscordWidget(this.x + 345, this.y + 179, this));
     }
 
     protected void initTopScroll() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         int xOff = 0;
 
@@ -101,7 +101,7 @@ public class DescriptionScreen extends SimpleDescriptionScreen {
     }
 
     protected void initBottomScroll() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         int xOff = 0;
 

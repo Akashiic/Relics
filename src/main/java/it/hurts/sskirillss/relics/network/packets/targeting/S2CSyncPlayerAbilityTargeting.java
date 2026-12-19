@@ -8,14 +8,14 @@ import it.hurts.sskirillss.relics.init.RelicsAttachments;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.EntityPlayer;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +26,7 @@ public class S2CSyncPlayerAbilityTargeting implements CustomPacketPayload {
     private final int entityId;
     private final Map<String, AbilityTargetingComponent> abilities;
 
-    public static final Type<S2CSyncPlayerAbilityTargeting> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "sync_player_ability_targeting"));
+    public static final Type<S2CSyncPlayerAbilityTargeting> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "sync_player_ability_targeting"));
 
     private static final StreamCodec<ByteBuf, Map<String, Boolean>> TARGETING_OPTIONS_CODEC =
             ByteBufCodecs.map(HashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.BOOL);
@@ -51,19 +51,19 @@ public class S2CSyncPlayerAbilityTargeting implements CustomPacketPayload {
         ctx.enqueueWork(() -> this.doSync(this.entityId, this.abilities));
     }
 
-    @OnlyIn(Dist.CLIENT)
+    @SideOnly(Side.CLIENT)
     private void doSync(int entityId, Map<String, AbilityTargetingComponent> abilities) {
-        var minecraft = Minecraft.getInstance();
-        var level = minecraft.level;
-        var entity = level == null ? null : level.getEntity(entityId);
-        var player = entity instanceof Player foundPlayer ? foundPlayer : null;
+        var minecraft = Minecraft.getMinecraft();
+        var level = minecraft.theWorld;
+        var entity = level == null ? null : level.getEntityByID(entityId);
+        var player = entity instanceof EntityPlayer foundPlayer ? foundPlayer : null;
 
-        if (player == null && minecraft.player != null && minecraft.player.getId() == entityId)
-            player = minecraft.player;
+        if (player == null && minecraft.thePlayer != null && minecraft.thePlayer.getEntityId() == entityId)
+            player = minecraft.thePlayer;
 
         if (player == null)
             return;
 
-        player.setData(RelicsAttachments.PLAYER_ABILITY_TARGETING, PlayerAbilityTargetingComponent.builder().abilities(abilities).build());
+        RelicsAttachments.PLAYER_ABILITY_TARGETING.set(player, PlayerAbilityTargetingComponent.builder().abilities(abilities).build());
     }
 }

@@ -9,8 +9,8 @@ import it.hurts.sskirillss.relics.network.packets.description.ability.C2SChangeA
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.util.ResourceLocation;
 
 public class AbilityModeWidget extends AbstractDescriptionWidget {
     @Getter
@@ -28,7 +28,7 @@ public class AbilityModeWidget extends AbstractDescriptionWidget {
 
     @Override
     public void onPress() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
 
         if (!(stack.getItem() instanceof IRelicItem relic))
@@ -69,13 +69,13 @@ public class AbilityModeWidget extends AbstractDescriptionWidget {
 
         poseStack.pushPose();
 
-        GUIRenderer.begin(step > 0 ? ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_arrow_right.png") : ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_arrow_left.png"), poseStack)
+        GUIRenderer.begin(step > 0 ? new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_arrow_right.png") : new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_arrow_left.png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .pos(this.getX() + nudge, this.getY())
                 .end();
 
         if (this.isHovered())
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_arrow_selection.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_arrow_selection.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(this.getX() - 1 + nudge, this.getY() - 1)
                     .end();

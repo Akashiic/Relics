@@ -1,0 +1,315 @@
+# Relics 1.7.10 backport: porting guide and status
+
+Upstream: NeoForge 1.21.1 (`1.21.1` branch of this repository). Target: Forge 1.7.10 with the GTNH buildscript,
+Baubles Expanded (slots), GTNHLib (event bus, teams, JVM Downgrader stubs) and UniMixins.
+
+## Build
+
+* `./gradlew build` (tests: `./gradlew test`). Code is modern Java (records, `var`, `Stream#toList`...) compiled by
+  JVM Downgrader to Java 8 bytecode; the API stubs come from GTNHLib at runtime. Lombok works as upstream.
+* JOML is shaded (relocated to `it.hurts.sskirillss.relics.shadow.org.joml`).
+* Mixins are listed explicitly in `src/main/resources/mixins.relics.json`.
+
+## How a file is ported
+
+1. Copy it from the `1.21.1` branch to the same path.
+2. Run `python3 tools/porting/remap.py <file>`: imports, type names (`Player` -> `EntityPlayer`, ...), event bus,
+   registries, data components/attachments call shapes, `Minecraft` fields, ResourceLocation helpers.
+3. Compile and port the rest by hand, keeping upstream structure and names.
+
+Conventions:
+
+* Mark anything not ported yet with `// PORT-TODO:` (grep for it).
+* Every event class with subscribers needs a public no-arg constructor (the 1.7.10 Forge bus instantiates it).
+* Event handlers: GTNHLib `@EventBusSubscriber` (static methods, bus chosen automatically); `side = Side.CLIENT`
+  for client-only classes. Tick events must check `event.phase`.
+* Empty stacks are `null` in 1.7.10: guard every `stack.getItem()`.
+* 1.7.10 experience uses a different curve: use `EntityUtils` (never vanilla `addExperience` with negatives).
+
+## 1.21 -> 1.7.10 mapping (beyond remap.py)
+
+| Upstream | Here |
+|---|---|
+| Curios slots / `ICurioItem` | Baubles Expanded via `WearableRelicItem` (`getCurioSlot()`, `curioTick`, `onEquip`...); slot map in `RelicSlots` (back=cape, necklace=amulet, hands=gauntlet, feet=new `feet` type) |
+| `RelicsRelicContainers.CURIOS` | `RelicsRelicContainers.BAUBLES` |
+| Data components | `utils/component/DataComponentType` (NBT under `relics.<id>`, cached) |
+| Data attachments | `utils/attachment/AttachmentType` (`X.get(player)`, `X.set(player, v)`) |
+| `Codec` / `StreamCodec` | `misc/codec` (same API, NBT/ByteBuf) |
+| Payloads (`CustomPacketPayload`, `IPayloadContext`) | `network/` (same shape; register in `RelicsPayloads`) |
+| `MobEffect` / holders | `RelicsPotion` + `RelicsMobEffects.X.get()`; helpers in `utils/mc/Effects`; ids in `config/relics/potion_ids.cfg`, inside the range `PotionEffect` really keeps (24-255 in TEOF), synced to clients on login |
+| Particles (`ParticleOptions`, `sendParticles`) | `particles/` + `utils/mc/Particles` (`add` client, `send` server) |
+| `SoundEvent` holders | `RelicsSounds.X` (`utils/mc/SoundEvent`) |
+| `Component`, `Style`, `ChatFormatting` | `utils/mc/Component`, `Style` (RGB + fonts), `EnumChatFormatting` |
+| `Mth`, `Vec3`, `BlockPos` | `utils/mc/*` (modern API) |
+| Attributes (`Holder<Attribute>`) | `IAttribute`; modifier UUIDs derived from modern ids (`EntityUtils`) |
+| FTB Teams | GTNHLib teams (`compat/gtnhlib`) + vanilla scoreboard teams |
+| OctoLib config (YAML) | `octolib/config` (JSON with `//` comment keys, same POJOs) |
+
+**Client-only vanilla calls.** Many 1.7.10 methods are `@SideOnly(CLIENT)` and missing on the server
+(`Slot#func_111238_b`, `EntityPlayer#getItemInUse`, `World#getMoonPhase`, `IChatComponent#getFormattedText`...):
+calling one from common code crashes the server only when that line runs (an inventory click took the TEOF server
+down). Use the field (`player.itemInUse`, opened by the access transformer) or the common path
+(`world.provider.getMoonPhase(time)`). A scan of the built jar against the `@SideOnly` methods of the decompiled
+Minecraft sources finds them (`python3 tools/porting/sideonly_scan.py build/libs/relics-<commit>-dev.jar`, from the repository root, after a build); run it after porting code that touches vanilla.
+
+## How a relic is ported (Roller Skate is the reference)
+
+1. Copy the upstream files and run `remap.py` on them: the item (`items/relics/...`), its entities, packets, model
+   and renderer (`client/models/items`, `client/renderer/items`, `client/renderer/entities`).
+2. Build (`compileJava`) and fix what is left by hand. The usual leftovers:
+   * **Data components**: add them to `RelicsDataComponents` with the item (`construct(name, codec)`, same ids as
+     upstream).
+   * **Curios lookups** (`CuriosApi...findCurio(identifier, index)`) become
+     `RelicStackResolver.resolve(player, RelicStackResolver.BAUBLES, index)`.
+   * **`ItemStack.EMPTY` is `null`**: `remap.py` guards `x.getItem() instanceof`; check other calls on stacks.
+   * **Client-trusted packets**: upstream sometimes lets the client send damage or positions; cap them on the
+     server (see `C2SCreateSpark`).
+   * Things 1.7.10 lacks (elytra, swimming pose, block tags...) get the closest behaviour and a `// PORT-TODO:`
+     only when nothing reasonable exists.
+3. Register:
+   * the item in `RelicsItems` (its Curios slot comes from `RelicSlots.curioSlotOf`, filled from upstream's
+     `data/curios/tags/item`);
+   * entities in `RelicsEntities` (append at the end: FML ids follow the order) with `EntityType.Builder.of(Foo::new,
+     Foo.class, MobCategory.MISC)`; `remap.py` adds the `(World)` constructor 1.7.10 needs;
+   * packets in `RelicsPayloads` (append at the end);
+   * model layers, worn renderers, entity renderers and trails in `client/handlers/ClientRenderRegistry`.
+4. Check it in game, on the vanilla body and on a 3D Futura Engine model.
+
+### Building blocks
+
+| Upstream | Here |
+|---|---|
+| `Entity`, `ThrowableProjectile` | `entities/compat/ModernEntity`, `ModernThrowableProjectile` (modern lifecycle: `tick`, `defineSynchedData`, `add/readAdditionalSaveData`, `onHitEntity/Block`, `getOwner`) |
+| `EntityType`, `SynchedEntityData`, `EntityDataSerializers` | `entities/compat` (DataWatcher slots 20-31 per class) |
+| `EntityRenderer`, `NoopRenderer` | `client/compat/entity/EntityRenderer`, `NullRenderer` |
+| `ModelPart`, `CubeListBuilder`, `HumanoidModel`, `RenderType`, `MultiBufferSource` | `client/compat/model` |
+| worn relic layers (`ICurioRenderer`) | `client/layer/WornRelicsLayer` (vanilla body and 3D Futura Engine bones) |
+| `Attributes` | `init/RelicsAttributes` (step height, gravity, jump, attack speed, max absorption, reach are Relics' own) |
+| `LivingIncomingDamageEvent`, `LivingDamageEvent.Pre/Post` | `api/events/living` (fired from `LivingHurtEvent` and the damage mixins) |
+| `level.damageSources()` | `utils/mc/DamageSources` |
+| `BlockState`, `Direction` | `utils/mc/BlockState`, `Direction` |
+| OctoLib trails | `octolib/particle/trail` |
+| camera shakes, chromatic aberration | `dev/shake`, `dev/chromatic_aberration`; the post shaders are GLSL 120 copies in `shaders/legacy`, run by `client/post_effects/PostEffects` |
+
+## Kunftig
+
+The generic pieces (codecs, item data components, entity attachments, `Mth`/`Vec3`/`BlockPos`) were proposed to
+Kunftig in Akashiic/Kunftig#26 (`com.akashic.kunftig.modern`). Once it is merged, Relics should depend on Kunftig and
+drop its own copies (import rewrite; the APIs match except Kunftig's Java 8 `BlockPos` is a class, not a record).
+
+## Status
+
+Done: build, core API (templates/data/leveling/abilities/research/synergies/targeting), config, network framework,
+attachments, data components, Baubles bridge, effects (logic + client hooks), particles, sounds, assets (lang in
+all 7 languages, textures, sounds.json), unit tests, the ability wheel, and these relics (all compile and are
+registered; the server boots with them on Crucible and every mixin below is applied there):
+
+| Relic | 1.7.10 adaptation (what differs from upstream) |
+|---|---|
+| Chef Hat | worn model on the vanilla biped and on 3D Futura Engine's head bone |
+| Roller Skate, Springy Boot | server-side movement from `KnownMovement` (server player motion is ~0) |
+| Cut Glass Boot | Forge `IFluidContainerItem` tank; fluids walkable (`BlockFluidCollisionMixin`); the flask tooltip image (`FluidFlaskImage`) |
+| Experience Disperser, Hunting Belt, Pet Bone | - |
+| Reflective Necklace | shared `AbstractNecklaceRenderer` (pendant swing from the cape chase fields) |
+| Piglin Mask | no piglins: Zombie Pigmen keep calm (`PigZombieNeutralityMixin`), defend (legion) and barter thrown gold ingots and golden teeth for the 1.16 table in 1.7.10 items (`PiglinBarterLoot`) |
+| Chorus Staff | 1.7.10 raytrace and teleport |
+| Jellyfish Necklace, Kinetic Belt | jump read at the key binding; the chain packet trusts only a position; jump boost and air drag in `EntityLivingBaseKineticMixin`; absorption cap = attribute + Absorption effect |
+| Sphere of Self Sacrifice | fullness textures as icons |
+| Leafy Mantle | leaves walkable from above, passable, sneak to sink (`BlockLeavesCollisionMixin`; vanilla and modded leaves) |
+| Ghostly Mantle | the fog keeps its own air count (1.7.10 resets air every tick out of water) |
+| Clot of Time | 1.7.10 item use; the client keeps the use while the key is held (each stack change is a new item to it) and sends the release; a path that crosses dimensions stops at the crossing |
+| Midnight Mantle | moon phase icons; `dragonRays`/`lightning` render types; the night sky drawn after `RenderGlobal#renderSky` (`RenderGlobalSkyMixin`, optional hooks), vanilla stars hidden while worn |
+| Shield of Retaliation | `ProjectileCompat` for 1.7.10's projectile kinds; captured projectiles held by placing them each tick; cooldown on the stack |
+| Ring of the Seven Deadly Sins | cursed through Baubles `canUnequip`; greed via `EnchantmentHelperGreedMixin` and drop events; lust via `EntityAIMateLustMixin` + `EntityJoinWorldEvent` (also Crucible); the hurt timer counts down in the worn tick too (upstream's Curios calls `inventoryTick` on worn stacks) |
+| Rider Flute | horses/donkeys/mules and saddled pigs; capture through `EntityInteractEvent` |
+| Astral Satchel | main inventory only (no off hand); reach 3 blocks; `note.pling` for the chime; entering by `onItemRightClick`, use and attack read from `MouseEvent`; the world is replaced in `EntityRenderer#renderWorld` (`EntityRendererAstralMixin`); entries drawn by the dropped-item renderer, not fog-tinted; nebula and void shaders as GLSL 120 copies in `shaders/legacy` (`GlslProgram`), without them a plain background and a cut at half transition; texts translated from upstream's Russian to English and Portuguese |
+| Glitchy Mantle | air and phase collision (`BlockGlitchCollisionMixin`), no push out of blocks on the client (`EntityPlayerSPPhaseMixin`); the illusion is drawn by its own renderer (owner's skin on a biped, not the copied pose) |
+
+Chest loot (`level/RelicChestLoot`): a relic may be added when a chest is filled through
+`WeightedRandomChestContent#generateChestContents` (vanilla structures and most mods), with upstream's rules matched
+against modern-style names: the ChestGenHooks category becomes the loot table (`dungeonChest` is
+`minecraft:chests/simple_dungeon`, a mod's category `forge:chests/<category>`, chests filled outside ChestGenHooks
+the dimension's generic chest), dimensions `minecraft:overworld`/`the_nether`/`the_end` or `forge:<name>`, biomes
+`minecraft:<name>`. Chance per chest: `relicGenChance` in the loot config. Mods that fill chests by other means get no
+relics.
+
+Description screens (relic, ability, synergy, research): open by holding the research key (Shift) over a relic in
+any inventory (`DescriptionHandler`); the research fog is upstream's reveal shader computed on the CPU
+(`RevealMask`, tested); the screens' z offsets are kept inside the 1.7.10 GUI depth range (-1000..1000).
+Verified in game on 2026-11-30: the relic page, the ability page (unknown abilities in the alien font), the research
+minigame (fog, links, completing the Chorus Staff's constellation, progress saved on the server) and the unlocked
+ability page afterwards. Verified on 2026-12-19, on the Kinetic Belt with the Jellyfish Necklace: the synergy page
+(locked card with the number of conditions while only one relic is worn, unlocked with both; the mode arrows switch
+Electric Arc off and on and save it; the description and targeting tabs, a targeting toggle kept after reopening);
+reset (level 10 to 0, points given back, 0.1 level of experience, quality lowered); upgrade (three levels for six
+points); reroll (at maximum quality it asks for Shift to be held, then rolled the stats from 10/10/10 to 8/6/10).
+Two bugs fixed that day and seen fixed in game: the inventory key did not close a screen (it was compared with the
+GLFW code instead of the LWJGL one), and the buttons' tooltips were drawn under the RELICS logo.
+
+Astral Satchel verified in game on 2026-11-30: research, entering (void sweep), the astral space (nebula, stars,
+sphere, motes), dropping items into it (thrown, counted, merged into the aimed entry), the aimed entry's tooltip,
+flying to an entry and taking it back, pushing it (it bounces off the sphere) and leaving with the void sweep.
+
+Midnight Mantle sky seen in game on 2026-11-30: worn at night, the coloured star layers replace the vanilla stars and
+a research constellation is drawn. Effects active at login reach the client after the effect id sync (seen with
+Glitch; before the fix DragonAPI crashed on an unknown id).
+
+Seen in game on 2026-11-30 as well: the relic experience bottle (thrown, its orbs gave a worn Midnight Mantle 9.75
+experience, a quarter shared as upstream), and the entity glitch (a glitched cow behind grass: the RGB split only on
+the cow, the grass in front untouched; the mask is drawn in most frames).
+
+Relic tooltips (upstream's styles, `TooltipBorderHandler`, `TooltipParticles`, `GuiGraphicsMixin`): each relic's
+border and background colors, its gradient name, the animated frame with quality stars and particles, and in slots
+the upgrade/research icons and the flawless beams. In TEOF ChromaticTooltips draws the tooltips: each relic gets a
+theme there (added by reflection, again after a reload), the name gradient goes on the tooltip's first line as the
+pack's RGB markup (`<gradient:#..:#..>`), and the frame is drawn on the box of its `RenderTooltipEvent`; without it
+Relics draws the tooltip itself (`GuiScreenRelicTooltipMixin`, to be checked). ChromaticTooltips' signatures are
+compile-only stubs in `src/main/java/com/slprime`, excluded from every jar. Seen in game on 2026-11-30 (TEOF): colors,
+frame, gradient name and slot icons. The three registry-name lines under the name come from the pack (dirt has them
+too).
+
+The frame is a strip of animation frames (160 wide, 64 per frame) stepped by its `.mcmeta`; seen animating in game on
+2026-12-01 (the screenshots match frames 27, 1, 9 and 19 a second apart). It is uploaded straight from the image
+(`TooltipParticles.bindFrame`): through the texture manager TEOF gave it a quarter of its resolution.
+
+3D hand models (upstream's `*_3d` models under `neoforge:separate_transforms`): `client/model/JsonItemModel` loads
+the JSON model (parents, elements, face UVs, element rotations, display transforms) and `JsonItemRenderer` draws it in
+the hand while the inventory, the ground and frames keep the icon. The placement is worked out, not tuned: what 1.7.10
+applies for a flat held item after the hand (`RenderPlayer#renderEquippedItems`, `ItemRenderer#renderItemInFirstPerson`,
+`ForgeHooksClient#renderEquippedItem`) is undone, then modern's (`ItemInHandLayer`, `ItemInHandRenderer`) and the
+model's display are applied. A flat icon put through both chains lands on the same spot (center within 0.1 block);
+modern holds items more upright than 1.7.10, and the models follow modern. First person seen in game on 2026-12-01
+(chorus staff, shield, sphere, satchel, flute, clot). In third person TEOF's 3D Futura Engine model places held items
+in its own hands; on the vanilla body it is still to be checked.
+
+Tooltip images (upstream's `Item#getTooltipImage`, missing in 1.7.10): `api/tooltip/TooltipImages`. An item lists the
+image's lines, which go right under the name (where NeoForge puts the image); the drawn part is a marker line that
+ChromaticTooltips turns into a component (`TooltipRegistry.addLineConverter`) and the tooltip Relics draws reserves.
+The Cut Glass Boot's flask (fluid textures, animated, under `flask.png`) and the Rider Flute's mount list
+(`[health/max ❤] - name`, the heart flashing while a stored mount heals) use it. The flask was seen in game on
+2026-12-01 (empty, and with water and lava, animated); the flute's list with a stored horse (`[15.5/53 ❤] - Horse`)
+on 2026-12-19.
+
+Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
+(`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
+movement input event is fired at the start of `EntityPlayerSP#updateEntityActionState`: the Aether swaps the input object
+in TEOF and another mod rewrites the input read in `onLivingUpdate` (a hook there failed to apply).
+
+Pending (in this order):
+
+1. In-game check of Tremor's hand shaking, of the entity glitch (a world-stage effect, like the chromatic aberration)
+   and of the Shield's and Chorus Staff's aberration (same effect as the satchel's, too short to catch on the test client).
+2. In-game verification of chest loot and of the relics not yet played (see below).
+
+Abilities played in game on 2026-12-19 (TEOF client, Crucible server copy, relics maxed with `/relics relic maximize`):
+
+* `/relics` (upstream's command as a `CommandBase`, permission level 2, on the held relic): `relic maximize` shows
+  level 35, MAX, 100% quality and five stars on the description screen.
+* Chorus Staff: the blink carries about 30 blocks.
+* Roller Skate: sprinting speeds up from about 5.6 to 9 and then 14.5 blocks a second.
+* Springy Boot: a sneak jump throws back and up (about 19 blocks back, 5 up); a 14-block drop does no harm.
+* Cut Glass Boot: right-clicking water fills the tank, and the wearer walks on water (only on fluids it holds).
+* Leafy Mantle: sneaking on leaves sinks into them and gives the camouflage effect.
+* Glitchy Mantle: equipping no longer kicks the player (a client-only `setRotationYawHead` was called on the
+  server); phase walks through a three-high stone wall. Standing on air kicked with "Flying is not enabled": the
+  server's fly check looks at block materials, so the mantle now resets it while it holds the player up: walking
+  100 blocks on air and standing still until the forced fall no longer kick. Sneaking sinks through blocks, as
+  upstream (into a cave at y -38 in TEOF's deep world).
+* Kinetic Belt: holding jump in the air glides down at about 5 blocks a second (gravity 0.08 -> 0.008) and lands
+  without damage. Its "slots" ability (extra charm slots, also the Hunting Belt's) does nothing yet: Baubles
+  Expanded's slots are fixed at startup and TEOF uses all 20.
+* Jellyfish Necklace: in water the max health goes from 20 to 50 and heals about a heart a second; out of water the
+  extra health becomes absorption (retention). Touching a mob paralyses it, throws it back and sends arcs (at the
+  maximum level they kill a 500-health zombie in two seconds).
+* Reflective Necklace: no orbs came out while the wearer had absorption hearts: the damage events fired only when
+  health was lost. They fire now right after the absorption, as NeoForge's `actuallyHurt` does (on Forge in
+  `damageEntity`, on Crucible in `damageEntity_CB`), with `Post` at the method's returns. Seen since: each hit makes
+  an orb, and hitting a cow sends them into it (9 to 1.5 health, stunned, then bouncing on).
+
+Mobs can't be tested at the spawn: TEOF's WorldGuard region `spawn` (x -117..188, z -193..169) denies mob spawning,
+which removes summoned mobs too. The mob tests use a platform at x 295-310, y 120, z 295-315.
+
+The side scan (`tools/porting/sideonly_scan.py <dev jar>`, about 10 minutes) follows class hierarchies now: a
+client-only method reached through a subclass (the illusion's `setRotationYawHead`) was missed before. Its last run
+found `getItemInUseDuration` in the Clot of Time's server cooldown (now `EntityUtils.getItemInUseDuration`); the
+other hits are in client-only callers.
+
+* Ghostly Mantle: walking leaves a fog (three clouds within six blocks); a zombie in it got tremor and lost about
+  4 health a second until it died. A 100-damage hit left 1 health, with immortality and flight (space flies). Under
+  Angelica the fog clouds drew the whole particle sheet: Angelica batches particles through a capturing tessellator
+  and replays the quads it can't read with the last texture; a normal set on the quad makes it let them through as
+  drawn (`RelicsParticleFX`), to be checked in game. The death it cancels now goes first (`HIGHEST`): OpenBlocks
+  had stored a post-mortem inventory for it. Gaze: hits on a 200-health zombie laid up to 13 charges, which took 3
+  off its hits and added 7 to the player's; the zombie got tremor. After the fix, a screenshot of the fog under
+  Angelica at night showed grey clouds and no sheet (a single look: to be checked again on a GPU).
+* Midnight Mantle: at night (time 18000) the attack speed goes up by 2.5 (full moon) and darkness gives the vanishing
+  effect. Eight cow hits taken at night each left a star (eight stars); a pig summoned on one set it off (about 150
+  damage, a stun of 30 ticks). Hitting a 200-health zombie brought the starfall down on it: a 14.4-damage shockwave
+  on one target, one bounce, the zombie stunned for 10 ticks.
+* Experience Disperser: three 50-point orbs gave 72 experience to a fresh Springy Boot worn with it (the player's
+  share).
+* Hunting Belt: a tamed wolf near the wearer takes 10% off a hit (5 to 4.5); the wolf's bites hit four times as
+  hard (two bites, 25.8 damage on a zombie); a wolf that dies drops a Pet Bone (20 health to collect, an empty bar).
+  It also dropped two wolf pelts from Witching Gadgets (added to the drop list) and a wolf hide from Blood Arsenal
+  (spawned straight into the world during the drops event), which would let a pet be killed for loot and revived
+  again and again: the pet's drops are captured from the first handler of the event on and cleared after the last
+  one; four wolves killed after that dropped only their bone. A bone filled by killing zombies (20 of 20) revived
+  the wolf, tamed, with 20 health.
+* Shield of Retaliation: a 6-damage hit taken while raising it was blocked whole (one block, 6 damage blocked); a
+  hit on a shield not raised in time took 75% more (4 to 7). An arrow shot at the raised shield was caught and sent back
+  (one projectile reflected). A zombie hit just after raising it was blocked (3.5 damage) and stunned for 10 ticks,
+  with the cows in front of the shield.
+* Sphere of Self Sacrifice: a sacrifice costs 6.6 magic damage (6 in TEOF, which lowers magic damage elsewhere) and
+  heals 13.2 over 10 seconds; salvation cut a 15-damage hit to 6.6; crouching and using it with two charges sent two
+  projectiles at a cow (13.2 damage). Those projectiles' statistics were lost at first: after a right click with an
+  item that has no use duration, 1.7.10's server puts a copy of the held stack in the slot, so what a relic writes
+  later to the stack it was used with went to a stack no longer in the inventory. A relic now stays in its slot as
+  it is (`NetHandlerPlayServerUseMixin`, as on 1.21.1), and the salvo's statistics are kept.
+
+* Chef Hat: six cows killed with a sword dropped three meatballs, cooked at rank 5; eating one healed 7 (to full
+  health), counted in its statistics. A meatball, like upstream's, is only eaten when hungry.
+* Piglin Mask: a hit on a zombie sent a calm pigman after it (legion). Five gold ingots dropped at a pigman were
+  taken at once (pocket) and paid back with 253 items at the maximum level (up to 12 trades an ingot, as upstream).
+  Six cows killed dropped five golden teeth, picked up for the frenzy. Neutrality: the mixin is applied, but in
+  TEOF a hit pigman's pack stays calm even without the mask (DragonAPI's aggro events), so it changes nothing there.
+
+* Clot of Time: after a walk of ten blocks, holding it took the player back along the path to where it began.
+  With 8 health left after the walk, the rewind brought it back to the 20 it had on the path (12 restored), and a
+  5-damage hit taken during the rewind took nothing (invulnerability).
+* Rider Flute: a tamed horse was stored by clicking it, and also by using the flute while riding it; using it again
+  brought the horse back with its health (53). A horse stored with 5 health healed to 11.5 in about 13 seconds
+  (regeneration); ridden, a 10-damage hit on the horse took 5 and a 10-damage hit on the rider took 5 (resistance,
+  half at the maximum level).
+* Ring of the Seven Deadly Sins, at the maximum level: after standing still, a 100-damage hit did nothing (sloth); a
+  punch from two blocks above a 300-health zombie counted pride, envy and wrath (a damage window); with hunger low
+  every attribute was 2% lower (gluttony); two cows fed wheat gave six calves at once one time and one calf the next
+  (lust's extra offspring is random). Greed: ten cows killed with a sword dropped 131 leather and beef (about 14 a
+  cow, a looting level near 13) and one dropped nothing (nullified_tables 1); ten diamond ores broken gave 59
+  diamonds (fortune). Trying to take the ring out of its slot in survival hurt the player and counted an unequip
+  attempt, and the screen went red and grey for a moment (the sins effect, drawn over the open screen as upstream
+  does). Before the fix that day the hurt timer never counted down while the ring was worn, so it hurt once only.
+* Screen effects: the chromatic aberration was seen on entering and leaving the Astral Satchel's space (colour fringes
+  on the world and the held item, the HUD untouched). It had never been drawn in TEOF: DragonAPI turns the world call
+  in `EntityRenderer#updateCameraAndRender` into a call to `ASMCallsClient.onRenderWorld`, where the world-stage
+  hook could not find it (`EntityRendererPostMixin` now hooks both; seen in the loaded class). The Shield's release
+  shook the camera (one arrow caught and sent back).
+
+Testing notes: Bukkit's `give` gives 64 of an item whatever its stack size (`minecraft:give` gives one); the server's
+clear-lag plugin removes summoned mobs within a minute; its zombies kill an unarmoured player in seconds. `NoAI` does not exist in 1.7.10: a summoned mob always moves and attacks.
+
+Every relic has now been played at least once, and every ability above has been seen working in TEOF. What is
+left to be checked is written as such above (the Ghostly fog on a GPU, the tooltip without ChromaticTooltips, the
+pending list).
+
+## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
+
+* Relic tooltip frame drawn at full resolution (2026-12-01; it had come out at a quarter of it through the texture
+  manager); inventory clicks no longer crash the server.
+* Joins the server; Chef Hat and meatballs exist with their pt_BR names and the Relics tooltip.
+* Baubles: the new feet slot ("Pés") shows with its icon; the Chef Hat equips by right click and by hand into the
+  head slot, and stays there after reopening and after a restart.
+* Effects: ids moved from the old 1100+ to 225-234 by themselves (TEOF masks effect ids above 255); a client with
+  other ids is synced on login; anti-regeneration and bleeding show on the client with icon and translated name.
+
+Still to be checked in game: the worn hat model (renderer not ported yet), everything in the pending list. The Chef
+Hat's ability was seen working on 2026-12-19 (above).

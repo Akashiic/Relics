@@ -1,32 +1,46 @@
 package it.hurts.sskirillss.relics.init;
 
-import it.hurts.sskirillss.relics.Relics;
+import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.client.particles.BasicColoredParticle;
 import it.hurts.sskirillss.relics.client.particles.GhostlyFogParticle;
-import net.minecraft.core.particles.ParticleType;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.particles.ParticleOptions;
+import it.hurts.sskirillss.relics.particles.ParticleType;
+import it.hurts.sskirillss.relics.particles.VanillaParticleOptions;
 
-@EventBusSubscriber(modid = Relics.MODID, value = Dist.CLIENT)
+import java.util.ArrayList;
+import java.util.List;
+
 public class RelicsParticles {
-    public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(BuiltInRegistries.PARTICLE_TYPE, Relics.MODID);
+    private static final List<ParticleType<?>> TYPES = new ArrayList<>();
 
-    public static final DeferredHolder<ParticleType<?>, BasicColoredParticle.Type> BASIC_COLORED = PARTICLES.register("basic_colored", BasicColoredParticle.Type::new);
-    public static final DeferredHolder<ParticleType<?>, GhostlyFogParticle.Type> GHOSTLY_FOG = PARTICLES.register("ghostly_fog", GhostlyFogParticle.Type::new);
+    public static final ParticleType<VanillaParticleOptions> VANILLA = register("minecraft", ByteBufCodecs.STRING_UTF8.map(VanillaParticleOptions::new, VanillaParticleOptions::name));
+    public static final ParticleType<BasicColoredParticle.Options> BASIC_COLORED = register("basic_colored", BasicColoredParticle.Options.STREAM_CODEC);
+    public static final ParticleType<GhostlyFogParticle.Options> GHOSTLY_FOG = register("ghostly_fog", GhostlyFogParticle.Options.STREAM_CODEC);
 
-    public static void register(IEventBus bus) {
-        PARTICLES.register(bus);
+    private static <T extends ParticleOptions> ParticleType<T> register(String id, StreamCodec<ByteBuf, T> codec) {
+        var type = new ParticleType<>(id, codec);
+
+        TYPES.add(type);
+
+        return type;
     }
 
-    @SubscribeEvent
-    public static void onParticleRegistry(RegisterParticleProvidersEvent event) {
-        event.registerSpriteSet(BASIC_COLORED.get(), BasicColoredParticle.Factory::new);
-        event.registerSpriteSet(GHOSTLY_FOG.get(), GhostlyFogParticle.Factory::new);
+    /**
+     * Network codec for any registered particle options: {@code [varint type][payload]}.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static final StreamCodec<ByteBuf, ParticleOptions> OPTIONS_CODEC = StreamCodec.of(
+            (buf, options) -> {
+                ParticleType type = options.getType();
+
+                ByteBufCodecs.VAR_INT.encode(buf, TYPES.indexOf(type));
+                type.codec().encode(buf, options);
+            },
+            buf -> TYPES.get(ByteBufCodecs.VAR_INT.decode(buf)).codec().decode(buf));
+
+    public static void register() {
+        // Class initialisation registers the types above.
     }
 }

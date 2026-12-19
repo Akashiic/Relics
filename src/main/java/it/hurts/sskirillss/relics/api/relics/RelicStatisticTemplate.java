@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.api.relics;
 
-import io.netty.util.internal.UnstableApi;
+import org.jetbrains.annotations.ApiStatus;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;

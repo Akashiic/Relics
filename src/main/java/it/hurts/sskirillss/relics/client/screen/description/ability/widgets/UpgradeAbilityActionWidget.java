@@ -1,7 +1,11 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
+import org.lwjgl.input.Keyboard;
+
+import it.hurts.sskirillss.relics.client.compat.Window;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.InputConstants;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
@@ -15,16 +19,15 @@ import it.hurts.sskirillss.relics.network.packets.leveling.PacketAbilityTweak;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +49,7 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
         if (!(getScreen().getStack().getItem() instanceof IRelicItem relic))
             return true;
 
-        return !relic.getRelicData(minecraft.player, getScreen().getStack()).getAbilitiesData().getAbilityData(getAbility()).mayPlayerUpgrade();
+        return !relic.getRelicData(minecraft.thePlayer, getScreen().getStack()).getAbilitiesData().getAbilityData(getAbility()).mayPlayerUpgrade();
     }
 
     public void shake() {
@@ -56,7 +59,7 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
     @Override
     public void playDownSound(SoundManager handler) {
         if (getScreen().getStack().getItem() instanceof IRelicItem relic && !isLocked()) {
-            var abilityData = relic.getRelicData(minecraft.player, getScreen().getStack()).getAbilitiesData().getAbilityData(getAbility());
+            var abilityData = relic.getRelicData(minecraft.thePlayer, getScreen().getStack()).getAbilitiesData().getAbilityData(getAbility());
             var template = abilityData.getTemplate();
 
             if (template == null)
@@ -80,13 +83,13 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
 
         clickAnimation.apply(poseStack, getX() + width / 2F, getY() + height / 2F);
 
-        var isQuick = Screen.hasShiftDown() && relic.getRelicData(minecraft.player, getScreen().getStack()).getAbilitiesData().getAbilityData(getAbility()).mayPlayerUpgrade();
+        var isQuick = Screen.hasShiftDown() && relic.getRelicData(minecraft.thePlayer, getScreen().getStack()).getAbilitiesData().getAbilityData(getAbility()).mayPlayerUpgrade();
 
-        var color = isQuick ? (float) (1.05F + (Math.sin((minecraft.player.tickCount + (getAbility().length() * 10)) * 0.5F) * 0.1F)) : 1F;
+        var color = isQuick ? (float) (1.05F + (Math.sin((minecraft.thePlayer.ticksExisted + (getAbility().length() * 10)) * 0.5F) * 0.1F)) : 1F;
 
         RenderSystem.setShaderColor(color, color, color, 1F);
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/upgrade_button_" + (isLocked() ? "inactive" : "active") + (isQuick ? "_quick" : "") + ".png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/upgrade_button_" + (isLocked() ? "inactive" : "active") + (isQuick ? "_quick" : "") + ".png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .pos(this.getX(), this.getY())
                 .end();
@@ -108,14 +111,14 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
 
         var screen = this.getScreen();
 
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
         var stack = this.getScreen().getStack();
         var relic = (IRelicItem) stack.getItem();
         var ability = screen.getSelectedAbility();
 
-        var key = RelicsHotkeys.RESEARCH_RELIC.getKey().getValue();
+        var key = RelicsHotkeys.RESEARCH_RELIC.getKeyCode();
 
-        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && InputConstants.isKeyDown(minecraft.getWindow().getWindow(), key);
+        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && Keyboard.isKeyDown(key);
 
         var newLine = Component.literal(" ");
 
@@ -132,8 +135,8 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
         var isMaxLevel = level >= maxLevel;
 
         description.add(Component.translatable("relics.description.ability.levelup.title")
-                .withStyle(ChatFormatting.BOLD)
-                .withStyle(ChatFormatting.UNDERLINE));
+                .withStyle(EnumChatFormatting.BOLD)
+                .withStyle(EnumChatFormatting.UNDERLINE));
 
         description.add(newLine);
 
@@ -142,7 +145,7 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
                     .withColor(DescriptionUtils.NEGATIVE_COLOR(true)));
         else {
             description.add(Component.translatable("relics.description.general.cost.title")
-                    .withStyle(ChatFormatting.BOLD)
+                    .withStyle(EnumChatFormatting.BOLD)
                     .append(Component.literal(" ")));
 
             var relativeLevelCost = hasExperience ? EntityUtils.calculateExperienceLevelLoss(player, requiredExperience) : EntityUtils.getLevelFromTotalExperience(requiredExperience);
@@ -156,7 +159,7 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
 
             description.add(newLine);
 
-            description.add(Component.translatable("relics.description.ability.levelup.auto", RelicsHotkeys.RESEARCH_RELIC.getKey().getDisplayName().getString())
+            description.add(Component.translatable("relics.description.ability.levelup.auto", net.minecraft.client.settings.GameSettings.getKeyDisplayString(RelicsHotkeys.RESEARCH_RELIC.getKeyCode()))
                     .withColor(DescriptionUtils.NEUTRAL_COLOR(true)));
         }
 
@@ -164,16 +167,16 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
 
         if (hasShiftDown)
             description.add(Component.translatable("relics.description.ability.levelup.description")
-                    .withStyle(ChatFormatting.ITALIC));
+                    .withStyle(EnumChatFormatting.ITALIC));
         else
-            description.add(Component.translatable("relics.general.hold_shift", RelicsHotkeys.RESEARCH_RELIC.getKey().getDisplayName().getString()));
+            description.add(Component.translatable("relics.general.hold_shift", net.minecraft.client.settings.GameSettings.getKeyDisplayString(RelicsHotkeys.RESEARCH_RELIC.getKeyCode())));
 
         return description;
     }
 
     @Override
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        List<FormattedCharSequence> tooltip = new ArrayList<>();
+        List<Component> tooltip = new ArrayList<>();
 
         var poseStack = guiGraphics.pose();
 
@@ -181,12 +184,12 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
         int renderWidth = 0;
 
         for (var entry : this.buildDescription()) {
-            var entryWidth = (minecraft.font.width(entry) + 4) / 2;
+            var entryWidth = (Font.get().width(entry) + 4) / 2;
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         var height = Math.round(tooltip.size() * 5F);
@@ -200,8 +203,8 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
 
         poseStack.scale(0.5F, 0.5F, 0.5F);
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, (renderX + 10) * 2, (renderY + 9 + yOff) * 2, DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, (renderX + 10) * 2, (renderY + 9 + yOff) * 2, DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }

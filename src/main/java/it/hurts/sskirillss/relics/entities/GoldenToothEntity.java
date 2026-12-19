@@ -1,46 +1,56 @@
 package it.hurts.sskirillss.relics.entities;
 
-import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailProvider;
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.BlockState;
+import it.hurts.sskirillss.relics.entities.compat.ModernEntity;
+import it.hurts.sskirillss.relics.octolib.particle.trail.EntityTrailProvider;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.items.relics.head.PiglinMaskItem;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
-import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MoverType;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.fluids.FluidType;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import net.minecraft.nbt.NBTTagCompound;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
+import net.minecraft.entity.Entity;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.entities.compat.MoverType;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.MathHelper;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
 import java.util.List;
 
-public class GoldenToothEntity extends Entity {
+public class GoldenToothEntity extends ModernEntity {
     private static final EntityDataAccessor<Integer> STACKS = SynchedEntityData.defineId(GoldenToothEntity.class, EntityDataSerializers.INT);
 
-    public GoldenToothEntity(EntityType<? extends GoldenToothEntity> type, Level level) {
+    public GoldenToothEntity(World world) {
+
+        this(RelicsEntities.GOLDEN_TOOTH.get(), world);
+
+    }
+
+
+    public GoldenToothEntity(EntityType<? extends GoldenToothEntity> type, World level) {
         super(type, level);
     }
 
     public int getStacks() {
-        return this.getEntityData().get(GoldenToothEntity.STACKS);
+        return this.entityData().get(GoldenToothEntity.STACKS);
     }
 
     public void setStacks(int experience) {
-        this.getEntityData().set(GoldenToothEntity.STACKS, experience);
+        this.entityData().set(GoldenToothEntity.STACKS, experience);
     }
 
-    private List<ItemStack> getSuitableRelics(LivingEntity entity) {
+    private List<ItemStack> getSuitableRelics(EntityLivingBase entity) {
         return EntityUtils.findEquippedCurios(entity, RelicsItems.PIGLIN_MASK.get());
     }
 
@@ -51,11 +61,11 @@ public class GoldenToothEntity extends Entity {
         if (!this.isNoGravity())
             this.setDeltaMovement(this.getDeltaMovement().add(0.0D, -0.03D, 0.0D));
 
-        if (!this.level().noCollision(this.getBoundingBox()))
-            this.moveTowardsClosestSpace(this.getX(), (this.getBoundingBox().minY + this.getBoundingBox().maxY) / 2.0D, this.getZ());
+        // Pushed out of blocks it spawned in, as upstream's moveTowardsClosestSpace.
+        this.func_145771_j(this.posX, (this.boundingBox.minY + this.boundingBox.maxY) / 2.0D, this.posZ);
 
-        if (this.tickCount >= 15) {
-            for (var tooth : this.level().getEntitiesOfClass(GoldenToothEntity.class, this.getBoundingBox())) {
+        if (this.ticksExisted >= 15) {
+            for (var tooth : WorldUtils.getEntitiesOfClass(this.worldObj, GoldenToothEntity.class, this.boundingBox)) {
                 if (tooth.getUUID().equals(this.getUUID()) || tooth.isRemoved())
                     continue;
 
@@ -66,16 +76,22 @@ public class GoldenToothEntity extends Entity {
 
             double maxDistance = 16;
 
-            var player = this.level().getNearestPlayer(this.getX(), this.getY(), this.getZ(), maxDistance, entity -> {
-                var entry = (Player) entity;
+            EntityPlayer player = null;
+            var closest = maxDistance * maxDistance;
 
-                return !entry.isSpectator() && !this.getSuitableRelics(entry).isEmpty();
-            });
+            for (var entry : WorldUtils.getEntitiesOfClass(this.worldObj, EntityPlayer.class, this.boundingBox.expand(maxDistance, maxDistance, maxDistance))) {
+                var distance = this.getDistanceSqToEntity(entry);
+
+                if (distance < closest && !entry.isDead && !this.getSuitableRelics(entry).isEmpty()) {
+                    closest = distance;
+                    player = entry;
+                }
+            }
 
             if (player != null) {
-                this.setDeltaMovement(this.getDeltaMovement().add(player.position().add(0F, player.getBbHeight() / 2F, 0F).subtract(this.position()).normalize().scale((maxDistance - this.position().distanceTo(player.position())) / (maxDistance * 10))));
+                this.setDeltaMovement(this.getDeltaMovement().add(Vec3.position(player).add(0F, player.height / 2F, 0F).subtract(this.position()).normalize().scale((maxDistance - this.position().distanceTo(Vec3.position(player))) / (maxDistance * 10))));
 
-                if (this.position().distanceTo(player.position()) <= player.getBbWidth() * 1.25F) {
+                if (this.position().distanceTo(Vec3.position(player)) <= player.width * 1.25F) {
                     var suitable = this.getSuitableRelics(player);
 
                     for (var stack : suitable) {
@@ -89,11 +105,14 @@ public class GoldenToothEntity extends Entity {
                             relic.getRelicData(player, stack).getLevelingData().addExperience("looting", "stack", this.getStacks());
                         }
 
-                        player.addItem(new ItemStack(RelicsItems.GOLDEN_TOOTH.get(), this.getStacks()));
+                        if (!this.worldObj.isRemote && !player.inventory.addItemStackToInventory(new ItemStack(RelicsItems.GOLDEN_TOOTH.get(), this.getStacks())))
+                            player.dropPlayerItemWithRandomChoice(new ItemStack(RelicsItems.GOLDEN_TOOTH.get(), this.getStacks()), false);
 
                         this.discard();
 
-                        this.level().playSound(null, this.blockPosition(), SoundEvents.ARMOR_EQUIP_GOLD.value(), SoundSource.MASTER, 0.5F, 1.25F + this.level().getRandom().nextFloat() * 0.75F);
+                        this.worldObj.playSoundAtEntity(this, "random.orb", 0.5F, 1.25F + this.rand.nextFloat() * 0.75F);
+
+                        break;
                     }
                 }
             }
@@ -104,9 +123,9 @@ public class GoldenToothEntity extends Entity {
         var friction = 0.98F;
 
         if (this.onGround()) {
-            var pos = getBlockPosBelowThatAffectsMyMovement();
+            var below = this.worldObj.getBlock(MathHelper.floor_double(this.posX), MathHelper.floor_double(this.boundingBox.minY - 0.001D), MathHelper.floor_double(this.posZ));
 
-            friction = this.level().getBlockState(pos).getFriction(this.level(), pos, this) * 0.98F;
+            friction = below.slipperiness * 0.98F;
         }
 
         this.setDeltaMovement(this.getDeltaMovement().multiply(friction, 0.98D, friction));
@@ -114,18 +133,18 @@ public class GoldenToothEntity extends Entity {
         if (this.onGround())
             this.setDeltaMovement(this.getDeltaMovement().multiply(1D, -0.9D, 1D));
 
-        if (this.tickCount >= 1000)
+        if (this.ticksExisted >= 1000)
             this.discard();
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setStacks(tag.getInt("stacks"));
+    protected void readAdditionalSaveData(NBTTagCompound tag) {
+        this.setStacks(tag.getInteger("stacks"));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("stacks", this.getStacks());
+    protected void addAdditionalSaveData(NBTTagCompound tag) {
+        tag.setInteger("stacks", this.getStacks());
     }
 
     @Override
@@ -134,39 +153,11 @@ public class GoldenToothEntity extends Entity {
     }
 
     @Override
-    public BlockPos getBlockPosBelowThatAffectsMyMovement() {
-        return this.getOnPos(0.999F);
-    }
-
-    @Override
-    protected MovementEmission getMovementEmission() {
-        return MovementEmission.NONE;
-    }
-
-    @Override
-    public boolean isAttackable() {
+    public boolean isPushedByFluid() {
         return false;
     }
 
-    @Override
-    public SoundSource getSoundSource() {
-        return SoundSource.AMBIENT;
-    }
-
-    @Override
-    public boolean isPushedByFluid(FluidType type) {
-        return false;
-    }
-
-    @Override
-    public void onSyncedDataUpdated(EntityDataAccessor<?> pKey) {
-        if (GoldenToothEntity.STACKS.equals(pKey))
-            this.refreshDimensions();
-
-        super.onSyncedDataUpdated(pKey);
-    }
-
-    @OnlyIn(Dist.CLIENT)
+    @SideOnly(Side.CLIENT)
     public static class TrailProvider extends EntityTrailProvider<GoldenToothEntity> {
         public TrailProvider(GoldenToothEntity entity) {
             super(entity);
@@ -184,12 +175,12 @@ public class GoldenToothEntity extends Entity {
 
         @Override
         public boolean isTrailAlive() {
-            return this.entity.isAlive();
+            return this.entity.isEntityAlive();
         }
 
         @Override
         public boolean isTrailGrowing() {
-            return this.entity.tickCount > 1;
+            return this.entity.ticksExisted > 1;
         }
 
         @Override

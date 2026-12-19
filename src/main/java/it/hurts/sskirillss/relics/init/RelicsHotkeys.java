@@ -1,25 +1,23 @@
 package it.hurts.sskirillss.relics.init;
 
-import it.hurts.sskirillss.relics.Relics;
-import net.minecraft.client.KeyMapping;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import cpw.mods.fml.client.registry.ClientRegistry;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import it.hurts.sskirillss.relics.client.compat.KeyMapping;
+import org.lwjgl.input.Keyboard;
 
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT;
-import static org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_SHIFT;
-
-@EventBusSubscriber(modid = Relics.MODID, value = Dist.CLIENT)
+@SideOnly(Side.CLIENT)
 public class RelicsHotkeys {
     private static final String CATEGORY = "Relics";
 
-    public static final KeyMapping RESEARCH_RELIC = new KeyMapping("key.relics.research_relic", GLFW_KEY_LEFT_SHIFT, CATEGORY);
-    public static final KeyMapping ACTIVE_ABILITIES_LIST = new KeyMapping("key.relics.active_abilities_list", GLFW_KEY_LEFT_ALT, CATEGORY);
+    public static final KeyMapping RESEARCH_RELIC = new KeyMapping("key.relics.research_relic", Keyboard.KEY_LSHIFT, CATEGORY);
+    public static final KeyMapping ACTIVE_ABILITIES_LIST = new KeyMapping("key.relics.active_abilities_list", Keyboard.KEY_LMENU, CATEGORY);
 
-    @SubscribeEvent
-    public static void onKeybindingRegistry(RegisterKeyMappingsEvent event) {
-        event.register(RESEARCH_RELIC);
-        event.register(ACTIVE_ABILITIES_LIST);
+    /**
+     * Called from the client proxy during init.
+     */
+    public static void register() {
+        ClientRegistry.registerKeyBinding(RESEARCH_RELIC);
+        ClientRegistry.registerKeyBinding(ACTIVE_ABILITIES_LIST);
     }
 }

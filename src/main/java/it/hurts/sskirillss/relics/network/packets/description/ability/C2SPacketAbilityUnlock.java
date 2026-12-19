@@ -7,15 +7,15 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.network.packets.description.IRelicValidator;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 @Data
 @AllArgsConstructor
@@ -25,7 +25,7 @@ public class C2SPacketAbilityUnlock implements CustomPacketPayload, IRelicValida
     private final String ability;
     private final int unlocks;
 
-    public static final CustomPacketPayload.Type<C2SPacketAbilityUnlock> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "ability_unlock"));
+    public static final CustomPacketPayload.Type<C2SPacketAbilityUnlock> TYPE = new CustomPacketPayload.Type<>(new ResourceLocation(Relics.MODID, "ability_unlock"));
 
     public static final StreamCodec<ByteBuf, C2SPacketAbilityUnlock> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, C2SPacketAbilityUnlock::getContainer,
@@ -44,7 +44,7 @@ public class C2SPacketAbilityUnlock implements CustomPacketPayload, IRelicValida
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
-            if (player.containerMenu.containerId != container) {
+            if (player.openContainer.windowId != container) {
                 this.causeError(player);
 
                 return;
@@ -61,7 +61,7 @@ public class C2SPacketAbilityUnlock implements CustomPacketPayload, IRelicValida
             relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getLockData().setUnlocks(unlocks);
 
             try {
-                player.containerMenu.getSlot(slot).set(stack);
+                player.openContainer.getSlot(slot).putStack(stack);
             } catch (Exception e) {
                 e.printStackTrace();
 

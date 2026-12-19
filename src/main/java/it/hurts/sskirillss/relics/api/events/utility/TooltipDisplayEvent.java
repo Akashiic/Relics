@@ -1,17 +1,19 @@
 package it.hurts.sskirillss.relics.api.events.utility;
 
+import cpw.mods.fml.common.eventhandler.Event;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.Event;
+import lombok.NoArgsConstructor;
+import net.minecraft.item.ItemStack;
 
+/**
+ * Fired on the client after an item tooltip background is drawn, with the tooltip bounds.
+ */
 @Data
 @AllArgsConstructor
+@NoArgsConstructor(force = true)
 public class TooltipDisplayEvent extends Event {
     private final ItemStack stack;
-
-    private final GuiGraphics graphics;
 
     private final int width;
     private final int height;

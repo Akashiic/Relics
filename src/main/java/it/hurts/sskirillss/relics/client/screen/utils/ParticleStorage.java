@@ -2,7 +2,7 @@ package it.hurts.sskirillss.relics.client.screen.utils;
 
 import com.google.common.collect.Lists;
 import it.hurts.sskirillss.relics.client.screen.description.general.particles.base.ParticleData;
-import net.minecraft.client.gui.screens.Screen;
+import it.hurts.sskirillss.relics.client.compat.Screen;
 
 import java.util.ArrayList;
 import java.util.HashMap;

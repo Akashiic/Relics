@@ -1,7 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.description.synergy.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
@@ -14,15 +15,14 @@ import it.hurts.sskirillss.relics.client.screen.description.synergy.SynergyDescr
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
 
 import java.util.Comparator;
 import java.util.List;
@@ -38,7 +38,7 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
 
         if (!(stack.getItem() instanceof IRelicItem relic))
@@ -55,7 +55,7 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
 
         poseStack.pushPose();
 
-        var color = (float) (1.05F + (Math.sin((player.tickCount + (ability.length() * 10)) * 0.2F) * 0.1F));
+        var color = (float) (1.05F + (Math.sin((player.ticksExisted + (ability.length() * 10)) * 0.2F) * 0.1F));
 
         if (isUnlocked)
             GUIRenderer.begin(DescriptionTextures.getSynergyCardTexture(stack, ability), poseStack)
@@ -76,7 +76,7 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
                 .end();
 
         if (!true)
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_level_slug_active.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_level_slug_active.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(this.getX(), this.getY())
                     .end();
@@ -84,7 +84,7 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
         var modes = template.getModes();
 
         if (isUnlocked && !modes.isEmpty()) {
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_list.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_list.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(this.getX() + 8, this.getY() + 11)
                     .end();
@@ -101,13 +101,13 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
                 for (int index = 0; index < amount; index++) {
                     var x = this.getX() + 11 + margin * (index + 1) + dotWidth * index;
 
-                    GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_point.png"), poseStack)
+                    GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_point.png"), poseStack)
                             .anchor(SpriteAnchor.TOP_LEFT)
                             .pos(x, this.getY() + 15)
                             .end();
 
                     if (index == modes.indexOf(synergyData.getMode()))
-                        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_selection.png"), poseStack)
+                        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_selection.png"), poseStack)
                                 .anchor(SpriteAnchor.TOP_LEFT)
                                 .pos(x - 1, this.getY() + 14)
                                 .end();
@@ -118,23 +118,23 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
         if (canBeUpgraded) {
             poseStack.pushPose();
 
-            var pointsComponent = Component.literal(isUnlocked ? (int) (synergyData.getProgress() * 100) + "%" : "?").withStyle(ChatFormatting.BOLD);
+            var pointsComponent = Component.literal(isUnlocked ? (int) (synergyData.getProgress() * 100) + "%" : "?").withStyle(EnumChatFormatting.BOLD);
 
             poseStack.scale(0.75F, 0.75F, 1F);
 
-            guiGraphics.drawString(minecraft.font, pointsComponent, (int) (((getX() + 26.5F) * 1.33F) - (minecraft.font.width(pointsComponent) / 2F)), (int) ((getY() + 4.5F) * 1.33F), isUnlocked ? 0xFFE278 : 0xB7AED9, false);
+            guiGraphics.drawString(Font.get(), pointsComponent, (int) (((getX() + 26.5F) * 1.33F) - (Font.get().width(pointsComponent) / 2F)), (int) ((getY() + 4.5F) * 1.33F), isUnlocked ? 0xFFE278 : 0xB7AED9, false);
 
             poseStack.popPose();
         }
 
         if (isUnlocked && this.isHovered()) {
             if (modes.isEmpty())
-                GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_outline.png"), poseStack)
+                GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_outline.png"), poseStack)
                         .anchor(SpriteAnchor.TOP_LEFT)
                         .pos(this.getX() - 1, this.getY() - 1)
                         .end();
             else
-                GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_outline_with_modes.png"), poseStack)
+                GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_outline_with_modes.png"), poseStack)
                         .anchor(SpriteAnchor.TOP_LEFT)
                         .pos(this.getX() - 4, this.getY() - 1)
                         .end();
@@ -158,7 +158,7 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
 
 //    @Override
 //    public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-//        var player = minecraft.player;
+//        var player = minecraft.thePlayer;
 //        var stack = screen.getStack();
 //        var ability = screen.getSelectedSynergy();
 //
@@ -173,30 +173,30 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
 //
 //        PoseStack poseStack = guiGraphics.pose();
 //
-//        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+//        List<Component> tooltip = Lists.newArrayList();
 //
 //        int maxWidth = 150;
 //        int renderWidth = 0;
 //
 //        // TODO
 //        List<MutableComponent> entries = Lists.newArrayList(
-////                Component.literal("").append(Component.translatable("relics.description.researching.ability.info.level").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + synergyData.getLevel() + "/" + template.getInitialMaxLevel()),
-////                Component.literal("").append(Component.translatable("relics.description.researching.ability.info.quality").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + MathUtils.round(synergyData.calculateQuality() / 2F, 1) + "/" + synergyData.getMaxQuality() / 2),
+////                Component.literal("").append(Component.translatable("relics.description.researching.ability.info.level").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + synergyData.getLevel() + "/" + template.getInitialMaxLevel()),
+////                Component.literal("").append(Component.translatable("relics.description.researching.ability.info.quality").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + MathUtils.round(synergyData.calculateQuality() / 2F, 1) + "/" + synergyData.getMaxQuality() / 2),
 //                Component.literal(" ")
 //        );
 //
 //        if (Screen.hasShiftDown())
-//            entries.add(Component.translatable("relics.description.researching.ability.info.extra_info").withStyle(ChatFormatting.ITALIC));
+//            entries.add(Component.translatable("relics.description.researching.ability.info.extra_info").withStyle(EnumChatFormatting.ITALIC));
 //        else
 //            entries.add(Component.translatable("relics.description.researching.general.extra_info"));
 //
 //        for (MutableComponent entry : entries) {
-//            int entryWidth = (minecraft.font.width(entry) / 2);
+//            int entryWidth = (Font.get().width(entry) / 2);
 //
 //            if (entryWidth > renderWidth)
 //                renderWidth = Math.min(entryWidth + 2, maxWidth);
 //
-//            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+//            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
 //        }
 //
 //        poseStack.pushPose();
@@ -209,8 +209,8 @@ public class BigSynergyCardWidget extends AbstractDescriptionWidget {
 //
 //        int yOff = 0;
 //
-//        for (FormattedCharSequence entry : tooltip) {
-//            guiGraphics.drawString(minecraft.font, entry, ((this.getX() - renderWidth / 2) + 14 + 12) * 2, ((this.getY() + yOff + this.getHeight() - 2 + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+//        for (Component entry : tooltip) {
+//            guiGraphics.drawString(Font.get(), entry, ((this.getX() - renderWidth / 2) + 14 + 12) * 2, ((this.getY() + yOff + this.getHeight() - 2 + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 //
 //            yOff += 5;
 //        }

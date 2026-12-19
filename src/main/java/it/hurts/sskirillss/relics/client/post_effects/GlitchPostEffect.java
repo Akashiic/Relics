@@ -1,37 +1,29 @@
 package it.hurts.sskirillss.relics.client.post_effects;
 
-import it.hurts.sskirillss.relics.Relics;
-import it.hurts.sskirillss.relics.api.post_effects.PostEffect;
+import it.hurts.sskirillss.relics.client.shader.GlslProgram;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.PostChain;
-import net.minecraft.resources.ResourceLocation;
 
+/**
+ * The screen glitches while the player has the Glitch effect.
+ */
 public class GlitchPostEffect extends PostEffect {
-    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Minecraft MC = Minecraft.getMinecraft();
 
     @Override
-    public void construct(PostChain postChain) {
-        var player = MC.player;
+    public String getShader() {
+        return "glitch";
+    }
 
-        if (player == null)
-            return;
-
-        postChain.setUniform("time", player.tickCount + MC.getTimer().getGameTimeDeltaTicks());
+    @Override
+    public void construct(GlslProgram program, float partialTicks) {
+        if (MC.thePlayer != null)
+            program.set("time", MC.thePlayer.ticksExisted + partialTicks);
     }
 
     @Override
     public boolean shouldRender() {
-        var player = MC.player;
-
-        if (player == null)
-            return false;
-
-        return player.hasEffect(RelicsMobEffects.GLITCH);
-    }
-
-    @Override
-    public ResourceLocation getPath() {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "shaders/post/glitch.json");
+        return MC.thePlayer != null && Effects.has(MC.thePlayer, RelicsMobEffects.GLITCH);
     }
 }

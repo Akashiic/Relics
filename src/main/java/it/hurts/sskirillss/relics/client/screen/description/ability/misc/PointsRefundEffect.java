@@ -5,9 +5,9 @@ import it.hurts.sskirillss.relics.client.screen.description.general.widgets.Leve
 import it.hurts.sskirillss.relics.client.screen.utils.ParticleStorage;
 import it.hurts.sskirillss.relics.client.screen.utils.misc.LevelUpEffect;
 import it.hurts.sskirillss.relics.client.screen.utils.misc.UIParticles;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import java.util.Random;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -50,7 +50,7 @@ public class PointsRefundEffect {
         return Mth.clamp(1F + points / POINTS_SPEED_STEP, 1F, POINTS_SPEED_MAX);
     }
 
-    public void start(Screen screen, RandomSource random, float centerX, float centerY, int levels, int requiredPoints) {
+    public void start(Screen screen, Random random, float centerX, float centerY, int levels, int requiredPoints) {
         var points = levels * requiredPoints;
 
         var plate = screen.children().stream()
@@ -106,7 +106,7 @@ public class PointsRefundEffect {
         arrivals.addAll(batch);
     }
 
-    public void tick(Screen screen, RandomSource random) {
+    public void tick(Screen screen, Random random) {
         arrivals.forEach(arrival -> arrival.ticks--);
 
         for (var arrival : arrivals) {

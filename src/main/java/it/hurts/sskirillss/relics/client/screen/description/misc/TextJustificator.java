@@ -1,15 +1,11 @@
 package it.hurts.sskirillss.relics.client.screen.description.misc;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.StringSplitter;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.locale.Language;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.util.FormattedCharSequence;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Style;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,8 +27,8 @@ public class TextJustificator {
             this.isSpace = isSpace;
         }
 
-        FormattedText asFT() {
-            return FormattedText.of(raw, style);
+        Component asFT() {
+            return Component.literal(raw).setStyle(style);
         }
     }
 
@@ -90,9 +86,9 @@ public class TextJustificator {
         }
     }
 
-    public static List<FormattedCharSequence> justifyStyledText(Component text, int maxWidth) {
-        var font = Minecraft.getInstance().font;
-        var splitter = font.getSplitter();
+    public static List<Component> justifyStyledText(Component text, int maxWidth) {
+        var font = Font.get();
+        var splitter = font;
 
         var tokens = new ArrayList<Token>();
 
@@ -112,11 +108,9 @@ public class TextJustificator {
 
             if (last < str.length())
                 tokens.add(new Token(str.substring(last), style, false));
-
-            return Optional.empty();
         }, Style.EMPTY);
 
-        var result = new ArrayList<FormattedCharSequence>();
+        var result = new ArrayList<Component>();
         var line = new ArrayList<Token>();
 
         var lineWidth = 0f;
@@ -125,7 +119,7 @@ public class TextJustificator {
 
         while (i < tokens.size()) {
             var tok = tokens.get(i);
-            var tokW = splitter.stringWidth(tok.asFT());
+            var tokW = splitter.width(tok.asFT());
 
             if (!tok.isSpace && tokW > maxWidth) {
                 var cut = fitPrefixByWidth(splitter, tok.raw, tok.style, maxWidth - (line.isEmpty() ? 0f : lineWidth));
@@ -136,7 +130,7 @@ public class TextJustificator {
                 var left = tok.raw.substring(0, cut);
                 var right = tok.raw.substring(cut);
                 var leftTok = new Token(left, tok.style, false);
-                var leftW = splitter.stringWidth(leftTok.asFT());
+                var leftW = splitter.width(leftTok.asFT());
 
                 if (lineWidth + leftW > maxWidth && !line.isEmpty()) {
                     emitLine(result, line, maxWidth, splitter, font, true);
@@ -177,9 +171,9 @@ public class TextJustificator {
         return result;
     }
 
-    private static void emitLine(List<FormattedCharSequence> out, List<Token> line, int maxWidth, StringSplitter splitter, Font font, boolean justify) {
+    private static void emitLine(List<Component> out, List<Token> line, int maxWidth, Font splitter, Font font, boolean justify) {
         if (!justify) {
-            out.add(Language.getInstance().getVisualOrder(FormattedText.composite(line.stream().map(Token::asFT).toList())));
+            out.add((composite(line.stream().map(Token::asFT).toList())));
 
             return;
         }
@@ -188,14 +182,14 @@ public class TextJustificator {
         var width = 0f;
 
         for (var t : line) {
-            width += splitter.stringWidth(t.asFT());
+            width += splitter.width(t.asFT());
 
             if (t.isSpace)
                 spaceTokens++;
         }
 
         if (spaceTokens == 0) {
-            out.add(Language.getInstance().getVisualOrder(FormattedText.composite(line.stream().map(Token::asFT).toList())));
+            out.add((composite(line.stream().map(Token::asFT).toList())));
 
             return;
         }
@@ -203,7 +197,7 @@ public class TextJustificator {
         var missing = maxWidth - width;
 
         if (missing <= 0f) {
-            out.add(Language.getInstance().getVisualOrder(FormattedText.composite(line.stream().map(Token::asFT).toList())));
+            out.add((composite(line.stream().map(Token::asFT).toList())));
 
             return;
         }
@@ -212,7 +206,7 @@ public class TextJustificator {
         var extraSpacesTotal = (int) Math.floor(missing / spaceW);
 
         if (extraSpacesTotal <= 0) {
-            out.add(Language.getInstance().getVisualOrder(FormattedText.composite(line.stream().map(Token::asFT).toList())));
+            out.add((composite(line.stream().map(Token::asFT).toList())));
 
             return;
         }
@@ -220,7 +214,7 @@ public class TextJustificator {
         var base = extraSpacesTotal / spaceTokens;
         var rem = extraSpacesTotal % spaceTokens;
 
-        var parts = new ArrayList<FormattedText>(line.size() * 2);
+        var parts = new ArrayList<Component>(line.size() * 2);
 
         var seenSpaces = 0;
 
@@ -234,16 +228,16 @@ public class TextJustificator {
 
                 var s = t.raw + " ".repeat(add);
 
-                parts.add(FormattedText.of(s, t.style));
+                parts.add(Component.literal(s).setStyle(t.style));
             }
         }
 
-        out.add(Language.getInstance().getVisualOrder(FormattedText.composite(parts)));
+        out.add((composite(parts)));
     }
 
     public static List<LayoutLine> layoutJustifiedLines(Font font, List<LineEntry> rawLineEntries, List<MutableComponent> dynamicComponents, int maximumLineWidth) {
-        var splitter = font.getSplitter();
-        var spaceWidth = (int) Math.ceil(splitter.stringWidth(FormattedText.of(" ", Style.EMPTY)));
+        var splitter = font;
+        var spaceWidth = (int) Math.ceil(splitter.width(Component.literal(" ").setStyle(Style.EMPTY)));
         var result = new ArrayList<LayoutLine>();
 
         for (var entry : rawLineEntries) {
@@ -302,7 +296,7 @@ public class TextJustificator {
             while (i < words.size()) {
                 var w = words.get(i);
                 var wStr = w.component.getString();
-                var wWidth = (int) Math.ceil(splitter.stringWidth(FormattedText.of(wStr, w.component.getStyle()))) + (w.isDynamic ? 4 : 0);
+                var wWidth = (int) Math.ceil(splitter.width(Component.literal(wStr).setStyle(w.component.getStyle()))) + (w.isDynamic ? 4 : 0);
 
                 if (!w.isSpace() && wWidth > maximumLineWidth) {
                     var cut = fitPrefixByWidth(splitter, wStr, w.component.getStyle(), maximumLineWidth - (current.isEmpty() ? 0 : used));
@@ -314,7 +308,7 @@ public class TextJustificator {
                     var right = Component.literal(wStr.substring(cut)).withStyle(w.component.getStyle());
 
                     var leftWord = new Word(left.copy(), false);
-                    var leftWidth = (int) Math.ceil(splitter.stringWidth(FormattedText.of(leftWord.component.getString(), leftWord.component.getStyle())));
+                    var leftWidth = (int) Math.ceil(splitter.width(Component.literal(leftWord.component.getString()).setStyle(leftWord.component.getStyle())));
 
                     if (!current.isEmpty() && used + leftWidth > maximumLineWidth) {
                         dropTrailingSpaces(current);
@@ -368,8 +362,8 @@ public class TextJustificator {
     }
 
     public static void renderJustifiedDescriptionWithStatBoxes(GuiGraphics graphics, int startX, int startY, int maximumLineWidth, Font font, List<LayoutLine> layoutLines) {
-        var splitter = font.getSplitter();
-        var spaceWidth = (int) Math.ceil(splitter.stringWidth(FormattedText.of(" ", Style.EMPTY)));
+        var splitter = font;
+        var spaceWidth = (int) Math.ceil(splitter.width(Component.literal(" ").setStyle(Style.EMPTY)));
 
         var y = startY;
         var lineHeight = font.lineHeight;
@@ -389,11 +383,11 @@ public class TextJustificator {
 
             for (var w : words) {
                 if (w.isSpace()) {
-                    totalW += (int) Math.ceil(splitter.stringWidth(w.component));
+                    totalW += (int) Math.ceil(splitter.width(w.component));
 
                     spaceSlots++;
                 } else {
-                    var width = (int) Math.ceil(splitter.stringWidth(w.component)) + (w.isDynamic ? 4 : 0);
+                    var width = (int) Math.ceil(splitter.width(w.component)) + (w.isDynamic ? 4 : 0);
 
                     totalW += width;
                 }
@@ -404,14 +398,14 @@ public class TextJustificator {
             if (!justify || spaceSlots == 0 || totalW >= maximumLineWidth) {
                 for (var w : words) {
                     if (w.isSpace()) {
-                        x += (int) Math.ceil(splitter.stringWidth(w.component));
+                        x += (int) Math.ceil(splitter.width(w.component));
 
                         continue;
                     }
 
-                    var textWidth = (int) Math.ceil(splitter.stringWidth(w.component));
+                    var textWidth = (int) Math.ceil(splitter.width(w.component));
                     var style = w.component.getStyle();
-                    var color = style.getColor() != null ? style.getColor().getValue() : DescriptionUtils.TEXT_COLOR;
+                    var color = style.getColor() != null ? style.getColor() : DescriptionUtils.TEXT_COLOR;
 
                     if (w.isDynamic) {
                         graphics.fill(x - 1, y - 1, x + textWidth + 4, y, 0xFF000000 | color);
@@ -419,11 +413,11 @@ public class TextJustificator {
                         graphics.fill(x - 1, y - 1, x, y + lineHeight + 1, 0xFF000000 | color);
                         graphics.fill(x + textWidth + 3, y - 1, x + textWidth + 4, y + lineHeight + 1, 0xFF000000 | color);
 
-                        graphics.drawString(font, Language.getInstance().getVisualOrder(w.component), x + 2, y + 1, color, false);
+                        graphics.drawString(font, (w.component), x + 2, y + 1, color, false);
 
                         x += textWidth + 5;
                     } else {
-                        graphics.drawString(font, Language.getInstance().getVisualOrder(w.component), x, y, color, false);
+                        graphics.drawString(font, (w.component), x, y, color, false);
 
                         x += textWidth;
                     }
@@ -444,14 +438,14 @@ public class TextJustificator {
 
                         seen++;
 
-                        x += (int) Math.ceil(splitter.stringWidth(w.component)) + add * spaceWidth;
+                        x += (int) Math.ceil(splitter.width(w.component)) + add * spaceWidth;
 
                         continue;
                     }
 
-                    var textWidth = (int) Math.ceil(splitter.stringWidth(w.component));
+                    var textWidth = (int) Math.ceil(splitter.width(w.component));
                     var style = w.component.getStyle();
-                    var color = style.getColor() != null ? style.getColor().getValue() : DescriptionUtils.TEXT_COLOR;
+                    var color = style.getColor() != null ? style.getColor() : DescriptionUtils.TEXT_COLOR;
 
                     if (w.isDynamic) {
                         graphics.fill(x - 1, y - 1, x + textWidth + 4, y, 0xFF000000 | color);
@@ -459,11 +453,11 @@ public class TextJustificator {
                         graphics.fill(x - 1, y - 1, x, y + lineHeight + 1, 0xFF000000 | color);
                         graphics.fill(x + textWidth + 3, y - 1, x + textWidth + 4, y + lineHeight + 1, 0xFF000000 | color);
 
-                        graphics.drawString(font, Language.getInstance().getVisualOrder(w.component), x + 2, y + 1, color, false);
+                        graphics.drawString(font, (w.component), x + 2, y + 1, color, false);
 
                         x += textWidth + 5;
                     } else {
-                        graphics.drawString(font, Language.getInstance().getVisualOrder(w.component), x, y, color, false);
+                        graphics.drawString(font, (w.component), x, y, color, false);
 
                         x += textWidth;
                     }
@@ -496,7 +490,7 @@ public class TextJustificator {
         while (!line.isEmpty() && line.getLast().isSpace()) line.removeLast();
     }
 
-    private static int fitPrefixByWidth(StringSplitter splitter, String s, Style style, float width) {
+    private static int fitPrefixByWidth(Font splitter, String s, Style style, float width) {
         if (width <= 0f || s.isEmpty())
             return 0;
 
@@ -505,7 +499,7 @@ public class TextJustificator {
 
         while (i < s.length()) {
             var next = firstCodePointEnd(s, i);
-            var w = splitter.stringWidth(FormattedText.of(s.substring(0, next), style));
+            var w = splitter.width(Component.literal(s.substring(0, next)).setStyle(style));
 
             if (w > width)
                 break;
@@ -519,5 +513,17 @@ public class TextJustificator {
 
     private static int firstCodePointEnd(String s, int start) {
         return s.offsetByCodePoints(start, 1);
+    }
+
+    /**
+     * Modern {@code FormattedText.composite}: the parts one after another.
+     */
+    private static Component composite(List<Component> parts) {
+        var result = Component.empty();
+
+        for (var part : parts)
+            result.append(part);
+
+        return result;
     }
 }

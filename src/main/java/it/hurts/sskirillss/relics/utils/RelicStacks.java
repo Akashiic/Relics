@@ -3,9 +3,9 @@ package it.hurts.sskirillss.relics.utils;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.data.AbilityData;
 import it.hurts.sskirillss.relics.api.relics.data.RelicData;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -14,19 +14,19 @@ import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 
 public final class RelicStacks implements Iterable<RelicStacks.Entry> {
-    private final LivingEntity entity;
+    private final EntityLivingBase entity;
     private final List<Entry> entries;
 
-    private RelicStacks(LivingEntity entity, List<Entry> entries) {
+    private RelicStacks(EntityLivingBase entity, List<Entry> entries) {
         this.entity = entity;
         this.entries = List.copyOf(entries);
     }
 
-    public static RelicStacks of(LivingEntity entity, Item item, String ability) {
+    public static RelicStacks of(EntityLivingBase entity, Item item, String ability) {
         return of(entity, item, ability, data -> true);
     }
 
-    public static RelicStacks of(LivingEntity entity, Item item, String ability, Predicate<AbilityData> predicate) {
+    public static RelicStacks of(EntityLivingBase entity, Item item, String ability, Predicate<AbilityData> predicate) {
         var entries = new ArrayList<Entry>();
 
         for (var stack : EntityUtils.findEquippedCurios(entity, item)) {
@@ -48,7 +48,7 @@ public final class RelicStacks implements Iterable<RelicStacks.Entry> {
         return data -> !data.getMode().equals(mode);
     }
 
-    public LivingEntity getEntity() {
+    public EntityLivingBase getEntity() {
         return entity;
     }
 
@@ -73,7 +73,7 @@ public final class RelicStacks implements Iterable<RelicStacks.Entry> {
     }
 
     public ItemStack getControllerStack() {
-        return entries.isEmpty() ? ItemStack.EMPTY : entries.getFirst().stack();
+        return entries.isEmpty() ? null : entries.getFirst().stack();
     }
 
     public boolean isController(ItemStack stack) {
@@ -145,7 +145,7 @@ public final class RelicStacks implements Iterable<RelicStacks.Entry> {
     public record Best(Entry entry, double value) {
     }
 
-    public record Entry(LivingEntity entity, ItemStack stack, IRelicItem relic, AbilityData ability) {
+    public record Entry(EntityLivingBase entity, ItemStack stack, IRelicItem relic, AbilityData ability) {
         public RelicData relicData() {
             return relic.getRelicData(entity, stack);
         }

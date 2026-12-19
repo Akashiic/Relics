@@ -1,51 +1,114 @@
 package it.hurts.sskirillss.relics;
 
-import it.hurts.sskirillss.relics.init.*;
-import it.hurts.sskirillss.relics.compat.ftbteams.FTBTeamsTargetingProvider;
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.SidedProxy;
+import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLLoadCompleteEvent;
+import cpw.mods.fml.common.event.FMLPostInitializationEvent;
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
+import cpw.mods.fml.common.event.FMLServerStoppedEvent;
+import it.hurts.sskirillss.relics.commands.RelicsCommand;
+import it.hurts.sskirillss.relics.compat.gtnhlib.GTNHLibTeamsTargetingProvider;
 import it.hurts.sskirillss.relics.compat.minecraft.MinecraftTargetingProvider;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.InterModComms;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import it.hurts.sskirillss.relics.handlers.CacheHandler;
+import it.hurts.sskirillss.relics.init.RelicsAttachments;
+import it.hurts.sskirillss.relics.init.RelicsConfigs;
+import it.hurts.sskirillss.relics.init.RelicsItems;
+import it.hurts.sskirillss.relics.init.RelicsMobEffects;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.api.events.living.DamageEventHooks;
+import it.hurts.sskirillss.relics.init.RelicsParticles;
+import it.hurts.sskirillss.relics.init.RelicsSounds;
+import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
+import it.hurts.sskirillss.relics.init.RelicsScalingModels;
+import it.hurts.sskirillss.relics.items.relics.base.RelicSlots;
+import it.hurts.sskirillss.relics.network.MainThreadExecutor;
+import it.hurts.sskirillss.relics.network.NetworkHandler;
+import it.hurts.sskirillss.relics.octolib.config.ConfigManager;
+import it.hurts.sskirillss.relics.proxy.CommonProxy;
+import it.hurts.sskirillss.relics.utils.ServerScheduler;
+import it.hurts.sskirillss.relics.utils.attachment.RelicsEntityData;
+import net.minecraftforge.common.MinecraftForge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-@Mod(Relics.MODID)
+@Mod(modid = Relics.MODID, name = "Relics", version = Tags.VERSION,
+        dependencies = "required-after:Baubles|Expanded;required-after:gtnhlib@[0.11.54,)")
 public class Relics {
     public static final String MODID = "relics";
+    public static final Logger LOGGER = LogManager.getLogger(MODID);
 
-    public static final Logger LOGGER = LogManager.getLogger(Relics.MODID);
+    @Mod.Instance(MODID)
+    public static Relics instance;
 
-    public Relics(IEventBus bus, ModContainer container) {
-        bus.addListener(this::setupCommon);
+    @SidedProxy(clientSide = "it.hurts.sskirillss.relics.proxy.ClientProxy", serverSide = "it.hurts.sskirillss.relics.proxy.CommonProxy")
+    public static CommonProxy proxy;
 
-        RelicsItems.register(bus);
-        RelicsBlocks.register(bus);
-        RelicsSounds.register(bus);
-        RelicsEntities.register(bus);
-        RelicsCommands.register(bus);
-        RelicsParticles.register(bus);
-        RelicsMobEffects.register(bus);
-        RelicsLootCodecs.register(bus);
-        RelicsAttachments.register(bus);
-        RelicsCreativeTabs.register(bus);
-        RelicsBlockEntities.register(bus);
-        RelicsScalingModels.register(bus);
-        RelicsDataComponents.register(bus);
-        RelicsRelicContainers.register(bus);
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        ConfigManager.setConfigDirectory(event.getModConfigurationDirectory());
+
+        RelicSlots.register();
+
+        RelicsScalingModels.register();
+        RelicsRelicContainers.register();
+        RelicsAttachments.register();
+        RelicsMobEffects.register(event.getModConfigurationDirectory());
+        RelicsItems.register();
+        RelicsParticles.register();
+        RelicsSounds.register();
+        RelicsEntities.register();
+
+        // Upstream: RelicsDispenserBehaviors.
+        RelicsItems.RELIC_EXPERIENCE_BOTTLE.get().registerDispenserBehavior();
+
+        MinecraftForge.EVENT_BUS.register(new RelicsEntityData.Events());
+        MinecraftForge.EVENT_BUS.register(new RelicsAttributes.Events());
+        MinecraftForge.EVENT_BUS.register(new DamageEventHooks.Events());
+        MinecraftForge.EVENT_BUS.register(new it.hurts.sskirillss.relics.utils.KnownMovement.Events());
+        FMLCommonHandler.instance().bus().register(new MainThreadExecutor.Events());
+
+        NetworkHandler.init();
+
+        proxy.preInit(event);
     }
 
-    private void setupCommon(final FMLCommonSetupEvent event) {
-        RelicsDispenserBehaviors.register();
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        proxy.init(event);
+    }
+
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        // Configs are registered once every item (and so every relic template) exists.
         RelicsConfigs.register();
 
         MinecraftTargetingProvider.register();
 
-        if (ModList.get().isLoaded("ftbteams"))
-            FTBTeamsTargetingProvider.register();
+        if (Loader.isModLoaded("gtnhlib"))
+            GTNHLibTeamsTargetingProvider.register();
 
-        InterModComms.sendTo("darkmodeeverywhere", "dme-shaderblacklist", () -> Relics.MODID);
+        proxy.postInit(event);
+    }
+
+    @Mod.EventHandler
+    public void loadComplete(FMLLoadCompleteEvent event) {
+        // Some mods write their potions into taken slots during init: check that every Relics effect kept its own.
+        RelicsMobEffects.verifyAfterLoad();
+    }
+
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        event.registerServerCommand(new RelicsCommand());
+    }
+
+    @Mod.EventHandler
+    public void serverStopped(FMLServerStoppedEvent event) {
+        CacheHandler.clearTemplateCache();
+        ServerScheduler.reset();
     }
 }

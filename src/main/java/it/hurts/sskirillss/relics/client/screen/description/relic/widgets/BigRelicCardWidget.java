@@ -1,9 +1,10 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.math.Axis;
+import javax.imageio.ImageIO;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
@@ -20,19 +21,18 @@ import it.hurts.sskirillss.relics.client.screen.utils.misc.RerollAnimation;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.ChatFormatting;
+import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.FastColor;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.item.ItemStack;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 import java.io.IOException;
 import java.util.Comparator;
@@ -41,7 +41,7 @@ import java.util.stream.Stream;
 
 public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHoverableWidget, ITickingWidget {
     public static final List<ResourceLocation> BACKGROUNDS = Stream.of("blue", "cyan", "green", "light_blue", "orange", "magenta", "purple", "red", "yellow")
-            .map(color -> ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/backgrounds/" + color + ".png"))
+            .map(color -> new ResourceLocation(Relics.MODID, "textures/gui/description/general/backgrounds/" + color + ".png"))
             .toList();
 
     private static final int PARTICLES = 60;
@@ -72,11 +72,11 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
 
     @Override
     public void onTick() {
-        if (minecraft.player == null || !(screen.getStack().getItem() instanceof IRelicItem relic))
+        if (minecraft.thePlayer == null || !(screen.getStack().getItem() instanceof IRelicItem relic))
             return;
 
-        var random = minecraft.player.getRandom();
-        var rank = relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().getRank();
+        var random = minecraft.thePlayer.getRNG();
+        var rank = relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().getRank();
 
         if (lastRank >= 0 && rank > lastRank) {
             var tint = getTextureColor(pickClosestBackground(screen.getStack(), BACKGROUNDS));
@@ -88,7 +88,7 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
 
         lastRank = rank;
 
-        var level = relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().getLevel();
+        var level = relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().getLevel();
 
         if (lastLevel < 0 || level > lastLevel) {
             shownLevel.snap(level);
@@ -111,7 +111,7 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
         if (!(stack.getItem() instanceof IRelicItem relic))
             return;
 
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var poseStack = guiGraphics.pose();
 
         var relicData = relic.getRelicData(player, stack);
@@ -122,7 +122,7 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
 
         poseStack.translate(0, 0, -100);
 
-        var color = (float) (1.05F + (Math.sin(player.tickCount * 0.25F) * 0.1F)) + levelUpEffect.flash(pPartialTick) * FLASH_STRENGTH;
+        var color = (float) (1.05F + (Math.sin(player.ticksExisted * 0.25F) * 0.1F)) + levelUpEffect.flash(pPartialTick) * FLASH_STRENGTH;
 
         RenderSystem.setShaderColor(color, color, color, 1F);
 
@@ -144,7 +144,7 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
                 .end();
 
         if (!canBeLeveledUp)
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_level_slug_active.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_level_slug_active.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(this.getX(), this.getY())
                     .end();
@@ -188,10 +188,10 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
 
         float scale = 1.75F;
 
-        poseStack.translate(getX() + 11 + 8 * scale, getY() + 31 + Math.sin((player.tickCount + pPartialTick) * 0.1F) * 2F + 8 * scale, 0);
+        poseStack.translate(getX() + 11 + 8 * scale, getY() + 31 + Math.sin((player.ticksExisted + pPartialTick) * 0.1F) * 2F + 8 * scale, 0);
 
-        poseStack.mulPose(Axis.ZP.rotationDegrees((float) Math.cos((player.tickCount + pPartialTick) * 0.05F) * 5F));
-        poseStack.mulPose(Axis.YP.rotationDegrees((float) Math.cos((player.tickCount + pPartialTick) * 0.075F) * 25F));
+        poseStack.mulPose(Axis.ZP.rotationDegrees((float) Math.cos((player.ticksExisted + pPartialTick) * 0.05F) * 5F));
+        poseStack.mulPose(Axis.YP.rotationDegrees((float) Math.cos((player.ticksExisted + pPartialTick) * 0.075F) * 25F));
 
         poseStack.translate(-8 * scale, -8 * scale, -150 * scale);
 
@@ -205,16 +205,16 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
 
         poseStack.scale(0.75F, 0.75F, 1F);
 
-        MutableComponent levelComponent = Component.literal(String.valueOf(shownLevel.getInt(relic.getRelicData(player, stack).getLevelingData().getLevel()))).withStyle(ChatFormatting.BOLD);
+        MutableComponent levelComponent = Component.literal(String.valueOf(shownLevel.getInt(relic.getRelicData(player, stack).getLevelingData().getLevel()))).withStyle(EnumChatFormatting.BOLD);
 
-        guiGraphics.drawString(minecraft.font, levelComponent, (int) (((getX() + 26.5F) * 1.33F) - (minecraft.font.width(levelComponent) / 2F)), (int) ((getY() + 4.5F) * 1.33F), 0xFFE278, false);
+        guiGraphics.drawString(Font.get(), levelComponent, (int) (((getX() + 26.5F) * 1.33F) - (Font.get().width(levelComponent) / 2F)), (int) ((getY() + 4.5F) * 1.33F), 0xFFE278, false);
 
         poseStack.popPose();
 
-        floatingTexts.render(guiGraphics, minecraft.font, pPartialTick);
+        floatingTexts.render(guiGraphics, Font.get(), pPartialTick);
 
         if (isHovered() && relic.getRelicData(player, stack).getAbilitiesData().hasUnlockedUpgradeableAbility())
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_outline.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_outline.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(getX() - 1, getY() - 1)
                     .end();
@@ -223,29 +223,25 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
     }
 
     public static int getTextureColor(ResourceLocation textureLocation) {
-        var resourceManager = Minecraft.getInstance().getResourceManager();
-        var resource = resourceManager.getResource(textureLocation).orElse(null);
+        try (var in = Minecraft.getMinecraft().getResourceManager().getResource(textureLocation).getInputStream()) {
+            var img = ImageIO.read(in);
 
-        if (resource == null)
+            return img == null ? 0 : averageColor(img.getWidth(), img.getHeight(), img::getRGB);
+        } catch (IOException | RuntimeException e) {
             return 0x00000000;
-
-        try (var in = resource.open(); var img = NativeImage.read(in)) {
-            return averageColor(img.getWidth(), img.getHeight(), img::getPixelRGBA);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
         }
     }
 
     public static int getItemColor(ItemStack itemStack) {
-        var mc = Minecraft.getInstance();
-        var renderer = mc.getItemRenderer();
-        var model = renderer.getModel(itemStack, mc.level, mc.player, 0);
-        var sprite = model.getParticleIcon(ModelData.EMPTY);
+        // The item's icon in the item atlas; its first frame's pixels are ARGB.
+        if (!(itemStack.getIconIndex() instanceof TextureAtlasSprite sprite) || sprite.getFrameCount() <= 0)
+            return 0;
 
-        var w = sprite.contents().width();
-        var h = sprite.contents().height();
+        var pixels = sprite.getFrameTextureData(0)[0];
+        var w = sprite.getIconWidth();
+        var h = sprite.getIconHeight();
 
-        return averageColor(w, h, (x, y) -> sprite.getPixelRGBA(0, x, y));
+        return averageColor(w, h, (x, y) -> y * w + x < pixels.length ? pixels[y * w + x] : 0);
     }
 
     public static double colorDistance(int colorA, int colorB) {
@@ -277,12 +273,13 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
         for (var y = 0; y < height; y++) {
             for (var x = 0; x < width; x++) {
                 var p = sampler.sample(x, y);
-                if (FastColor.ABGR32.alpha(p) < 16)
+                // ARGB, as BufferedImage#getRGB and 1.7.10's sprite frames give it.
+                if ((p >>> 24) < 16)
                     continue;
 
-                sumR += FastColor.ABGR32.red(p);
-                sumG += FastColor.ABGR32.green(p);
-                sumB += FastColor.ABGR32.blue(p);
+                sumR += (p >> 16) & 0xFF;
+                sumG += (p >> 8) & 0xFF;
+                sumB += p & 0xFF;
 
                 count++;
             }
@@ -307,34 +304,34 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         ItemStack stack = screen.getStack();
 
-        if (!(stack.getItem() instanceof IRelicItem relic) || !relic.getRelicData(minecraft.player, stack).getAbilitiesData().hasUnlockedUpgradeableAbility())
+        if (!(stack.getItem() instanceof IRelicItem relic) || !relic.getRelicData(minecraft.thePlayer, stack).getAbilitiesData().hasUnlockedUpgradeableAbility())
             return;
 
         var poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
         int maxWidth = 150;
         int renderWidth = 0;
 
         List<MutableComponent> entries = Lists.newArrayList(
-                Component.literal("").append(Component.translatable("relics.description.researching.relic.info.level").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + relic.getRelicData(minecraft.player, stack).getLevelingData().getLevel() + "/" + relic.getRelicData(minecraft.player, stack).calculateMaxLevel()),
-                Component.literal("").append(Component.translatable("relics.description.researching.relic.info.quality").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + MathUtils.round(relic.getRelicData(minecraft.player, stack).calculateQuality() / 2F, 1) + "/" + relic.getRelicData(minecraft.player, stack).getMaxQuality() / 2),
+                Component.literal("").append(Component.translatable("relics.description.researching.relic.info.level").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + relic.getRelicData(minecraft.thePlayer, stack).getLevelingData().getLevel() + "/" + relic.getRelicData(minecraft.thePlayer, stack).calculateMaxLevel()),
+                Component.literal("").append(Component.translatable("relics.description.researching.relic.info.quality").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + MathUtils.round(relic.getRelicData(minecraft.thePlayer, stack).calculateQuality() / 2F, 1) + "/" + relic.getRelicData(minecraft.thePlayer, stack).getMaxQuality() / 2),
                 Component.literal(" ")
         );
 
         if (Screen.hasShiftDown())
-            entries.add(Component.translatable("relics.description.researching.relic.info.extra_info").withStyle(ChatFormatting.ITALIC));
+            entries.add(Component.translatable("relics.description.researching.relic.info.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));
 
         for (MutableComponent entry : entries) {
-            int entryWidth = (minecraft.font.width(entry) / 2);
+            int entryWidth = (Font.get().width(entry) / 2);
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 2, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         poseStack.pushPose();
@@ -347,8 +344,8 @@ public class BigRelicCardWidget extends AbstractDescriptionWidget implements IHo
 
         int yOff = 0;
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, ((this.getX() - renderWidth / 2) + 14 + 12) * 2, ((this.getY() + yOff + this.getHeight() - 2 + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, ((this.getX() - renderWidth / 2) + 14 + 12) * 2, ((this.getY() + yOff + this.getHeight() - 2 + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }

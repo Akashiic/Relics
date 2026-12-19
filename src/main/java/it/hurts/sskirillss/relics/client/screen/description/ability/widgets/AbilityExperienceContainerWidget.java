@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.VisibilityState;
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
@@ -7,11 +8,10 @@ import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScre
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.SimpleDescriptionContainerWidget;
 import it.hurts.sskirillss.relics.client.screen.utils.ScreenUtils;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Style;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,16 +25,16 @@ public class AbilityExperienceContainerWidget extends SimpleDescriptionContainer
     }
 
     @Override
-    public List<FormattedCharSequence> getContent() {
+    public List<Component> getContent() {
         if (!(this.getScreen() instanceof AbilityDescriptionScreen screen))
             return new ArrayList<>();
 
-        var sequences = new ArrayList<FormattedCharSequence>();
+        var sequences = new ArrayList<Component>();
 
         var stack = this.getScreen().getStack();
         var relic = (IRelicItem) stack.getItem();
-        var player = this.minecraft.player;
-        var font = this.minecraft.font;
+        var player = this.minecraft.thePlayer;
+        var font = Font.get();
         var maxWidth = 320;
 
         var dot = ".";
@@ -49,7 +49,7 @@ public class AbilityExperienceContainerWidget extends SimpleDescriptionContainer
         if (template == null)
             return new ArrayList<>();
 
-        var group = new LinkedHashMap<String, List<List<FormattedCharSequence>>>();
+        var group = new LinkedHashMap<String, List<List<Component>>>();
         var conditions = new HashMap<String, MutableComponent>();
 
         for (var source : template.getExperienceSources().getSources().values()) {
@@ -60,14 +60,14 @@ public class AbilityExperienceContainerWidget extends SimpleDescriptionContainer
 
             var condition = source.getConditionComponent()
                     .apply(player, stack, ability, source.getId())
-                    .withStyle(ChatFormatting.BOLD);
+                    .withStyle(EnumChatFormatting.BOLD);
 
             var key = condition.getString().trim();
 
             var description = Component.literal("● ")
                     .append(source.getDescriptionComponent().apply(player, stack, ability, source.getId()));
 
-            var descriptionLines = new ArrayList<FormattedCharSequence>();
+            var descriptionLines = new ArrayList<Component>();
 
             if (state == VisibilityState.OBFUSCATED) {
                 descriptionLines.addAll(font.split(ScreenUtils.randomizeAllCharacters(description, this.hashCode())
@@ -83,7 +83,7 @@ public class AbilityExperienceContainerWidget extends SimpleDescriptionContainer
                 var suffix = Component.literal(" ")
                         .append(Component.literal((experience.endsWith(".0") ? experience.replace(".0", "") : experience)
                                         + " [" + (percentageText.endsWith(".0") ? percentageText.replace(".0", "") : percentageText) + "%]")
-                                .withStyle(ChatFormatting.BOLD));
+                                .withStyle(EnumChatFormatting.BOLD));
 
                 var suffixWidth = font.width(suffix);
                 var limit = Math.max(0, maxWidth - suffixWidth);
@@ -98,17 +98,17 @@ public class AbilityExperienceContainerWidget extends SimpleDescriptionContainer
                         var avail = Math.max(0, maxWidth - font.width(line) - suffixWidth);
                         var dotsCount = Math.max(0, avail / dotWidth);
                         var dots = dotsCount > 0
-                                ? FormattedCharSequence.forward(dot.repeat(dotsCount), Style.EMPTY)
-                                : FormattedCharSequence.EMPTY;
+                                ? Component.literal(dot.repeat(dotsCount)).setStyle(Style.EMPTY)
+                                : Component.empty();
 
-                        var seq = FormattedCharSequence.composite(line, dots, suffix.getVisualOrderText());
+                        var seq = Component.empty().append(line).append(dots).append(suffix);
 
                         while (font.width(seq) > maxWidth && dotsCount > 0) {
                             dotsCount--;
                             dots = dotsCount > 0
-                                    ? FormattedCharSequence.forward(dot.repeat(dotsCount), Style.EMPTY)
-                                    : FormattedCharSequence.EMPTY;
-                            seq = FormattedCharSequence.composite(line, dots, suffix.getVisualOrderText());
+                                    ? Component.literal(dot.repeat(dotsCount)).setStyle(Style.EMPTY)
+                                    : Component.empty();
+                            seq = Component.empty().append(line).append(dots).append(suffix);
                         }
 
                         descriptionLines.add(seq);

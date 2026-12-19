@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.client.renderer.items;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.model.ModelLayers;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.models.items.CutGlassBootModel;
 import it.hurts.sskirillss.relics.client.models.items.SpringyBootModel;
@@ -9,28 +10,28 @@ import it.hurts.sskirillss.relics.items.relics.feet.CutGlassBootItem;
 import it.hurts.sskirillss.relics.items.relics.feet.SpringyBootItem;
 import it.hurts.sskirillss.relics.utils.FlawlessUtils;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import top.theillusivec4.curios.api.SlotContext;
-import top.theillusivec4.curios.api.client.ICurioRenderer;
+import it.hurts.sskirillss.relics.client.compat.model.EntityModel;
+import it.hurts.sskirillss.relics.client.compat.model.ModelPart;
+import it.hurts.sskirillss.relics.client.compat.model.LightTexture;
+import it.hurts.sskirillss.relics.client.compat.model.MultiBufferSource;
+import it.hurts.sskirillss.relics.client.compat.model.RenderType;
+import it.hurts.sskirillss.relics.client.compat.model.RenderLayerParent;
+import it.hurts.sskirillss.relics.client.compat.model.OverlayTexture;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.SlotContext;
+import it.hurts.sskirillss.relics.client.compat.model.ICurioRenderer;
 
 public class CutGlassBootRenderer implements IRelicRenderer {
     private final CutGlassBootModel model;
 
     public CutGlassBootRenderer() {
-        this.model = new CutGlassBootModel(Minecraft.getInstance().getEntityModels().bakeLayer(CutGlassBootModel.LAYER));
+        this.model = new CutGlassBootModel(ModelLayers.bake(CutGlassBootModel.LAYER));
     }
 
     @Override
-    public <E extends LivingEntity, EM extends EntityModel<E>> void render(ItemStack stack, SlotContext slotContext, PoseStack poseStack, RenderLayerParent<E, EM> parent, MultiBufferSource bufferSource, int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
+    public <E extends EntityLivingBase, EM extends EntityModel<E>> void render(ItemStack stack, SlotContext slotContext, PoseStack poseStack, RenderLayerParent parent, MultiBufferSource bufferSource, int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
         var entity = slotContext.entity();
         var relic = (CutGlassBootItem) stack.getItem();
 
@@ -46,7 +47,7 @@ public class CutGlassBootRenderer implements IRelicRenderer {
 
             this.model.feetPart.copyFrom(part);
 
-            this.model.renderToBuffer(poseStack, bufferSource.getBuffer(RenderType.entityTranslucent(FlawlessUtils.getTexture(entity, stack, ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/item/model/cut_glass_boot.png")))), relic.getRelicData(entity, stack).isVisuallyFlawless() ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY);
+            this.model.renderToBuffer(poseStack, bufferSource.getBuffer(RenderType.entityTranslucent(FlawlessUtils.getTexture(entity, stack, new ResourceLocation(Relics.MODID, "textures/items/model/cut_glass_boot.png")))), relic.getRelicData(entity, stack).isVisuallyFlawless() ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY);
 
             poseStack.popPose();
         }

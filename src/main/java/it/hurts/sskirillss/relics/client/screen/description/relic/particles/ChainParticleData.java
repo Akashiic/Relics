@@ -1,22 +1,24 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.particles;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.description.general.particles.base.ParticleData;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 import java.awt.*;
 
 public class ChainParticleData extends ParticleData {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/relic/particles/chain.png");
+    private static final ResourceLocation TEXTURE = new ResourceLocation(Relics.MODID, "textures/gui/description/relic/particles/chain.png");
 
     public ChainParticleData(Color color, float xStart, float yStart, float scale, int lifeTime) {
         super(TEXTURE, color, xStart, yStart, scale, lifeTime);
@@ -26,7 +28,7 @@ public class ChainParticleData extends ParticleData {
     public void tick(Screen screen) {
         super.tick(screen);
 
-        LocalPlayer player = screen.getMinecraft().player;
+        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
 
         if (player == null)
             return;

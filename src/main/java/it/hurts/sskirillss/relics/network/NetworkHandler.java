@@ -1,147 +1,183 @@
 package it.hurts.sskirillss.relics.network;
 
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.network.FMLEventChannel;
+import cpw.mods.fml.common.network.FMLNetworkEvent;
+import cpw.mods.fml.common.network.NetworkRegistry;
+import cpw.mods.fml.common.network.internal.FMLProxyPacket;
+import cpw.mods.fml.common.network.ByteBufUtils;
+import cpw.mods.fml.relauncher.Side;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import it.hurts.sskirillss.relics.Relics;
-import it.hurts.sskirillss.relics.dev.chromatic_aberration.misc.ChromaticAberrationPacket;
-import it.hurts.sskirillss.relics.dev.shake.misc.ShakePacket;
-import it.hurts.sskirillss.relics.network.packets.PacketItemActivation;
-import it.hurts.sskirillss.relics.network.packets.PacketSyncEntityEffects;
-import it.hurts.sskirillss.relics.network.packets.S2CSetEntityMotion;
-import it.hurts.sskirillss.relics.network.packets.S2CSpawnParticle;
-import it.hurts.sskirillss.relics.network.packets.capability.CapabilitySyncPacket;
-import it.hurts.sskirillss.relics.network.packets.description.ability.C2SChangeAbilityMode;
-import it.hurts.sskirillss.relics.network.packets.description.ability.C2SChangeAbilityEnabled;
-import it.hurts.sskirillss.relics.network.packets.description.ability.C2SChangeAbilityRankModifier;
-import it.hurts.sskirillss.relics.network.packets.description.ability.C2SPacketAbilityUnlock;
-import it.hurts.sskirillss.relics.network.packets.abilities.C2SActivateAbility;
-import it.hurts.sskirillss.relics.network.packets.abilities.C2SSwitchSynergyMode;
-import it.hurts.sskirillss.relics.network.packets.description.relic.C2SChangeRelicOptionFlawlessVisual;
-import it.hurts.sskirillss.relics.network.packets.description.synergy.C2SChangeSynergyMode;
-import it.hurts.sskirillss.relics.network.packets.description.synergy.C2SChangeSynergyRankModifier;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SMergeAstralSatchelItems;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SPushAstralSatchelItem;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SQuickStoreAstralSatchelDrop;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SQuickStoreAstralSatchelSlot;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SSetAstralSatchelAim;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.S2CAstralSatchelMotion;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SSetAstralSatchelActive;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SSyncAstralSatchelCamera;
-import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SWithdrawAstralSatchelItem;
-import it.hurts.sskirillss.relics.network.packets.item.cut_glass_boot.C2SCycleFluid;
-import it.hurts.sskirillss.relics.network.packets.item.jellyfish_necklace.C2SChainedElectricityPacket;
-import it.hurts.sskirillss.relics.network.packets.item.rider_flute.C2SCycleRiderFluteSlot;
-import it.hurts.sskirillss.relics.network.packets.item.kinetic_belt.C2SSetActive;
-import it.hurts.sskirillss.relics.network.packets.item.ring_of_the_seven_deadly_sins.C2SHurtPlayer;
-import it.hurts.sskirillss.relics.network.packets.item.roller_skate.C2SCreateSpark;
-import it.hurts.sskirillss.relics.network.packets.item.shield_of_retaliation.C2SShieldOfRetaliationRelease;
-import it.hurts.sskirillss.relics.network.packets.item.springy_boot.S2CBounceFromSurface;
-import it.hurts.sskirillss.relics.network.packets.leveling.FixLevelingPoints;
-import it.hurts.sskirillss.relics.network.packets.leveling.PacketAbilityTweak;
-import it.hurts.sskirillss.relics.network.packets.leveling.PacketRelicTweak;
-import it.hurts.sskirillss.relics.network.packets.research.PacketManageLink;
-import it.hurts.sskirillss.relics.network.packets.research.PacketResearchHint;
-import it.hurts.sskirillss.relics.network.packets.research.S2CSyncPlayerResearch;
-import it.hurts.sskirillss.relics.network.packets.sync.S2CSyncEntityTargetPacket;
-import it.hurts.sskirillss.relics.network.packets.targeting.C2SChangeAbilityTargetingOption;
-import it.hurts.sskirillss.relics.network.packets.targeting.S2CSyncPlayerAbilityTargeting;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ChunkPos;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.world.WorldServer;
 
-@EventBusSubscriber
-public class NetworkHandler {
-    @SubscribeEvent
-    public static void onRegisterPayloadHandler(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar(Relics.MODID)
-                .versioned("1.0")
-                .optional();
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
 
-        registrar.playToClient(S2CSetEntityMotion.TYPE, S2CSetEntityMotion.STREAM_CODEC, S2CSetEntityMotion::handle);
-        registrar.playToClient(S2CSpawnParticle.TYPE, S2CSpawnParticle.STREAM_CODEC, S2CSpawnParticle::handle);
-        registrar.playToClient(PacketItemActivation.TYPE, PacketItemActivation.STREAM_CODEC, PacketItemActivation::handle);
-        registrar.playToServer(PacketAbilityTweak.TYPE, PacketAbilityTweak.STREAM_CODEC, PacketAbilityTweak::handle);
-        registrar.playToClient(PacketSyncEntityEffects.TYPE, PacketSyncEntityEffects.STREAM_CODEC, PacketSyncEntityEffects::handle);
-        registrar.playToClient(CapabilitySyncPacket.TYPE, CapabilitySyncPacket.STREAM_CODEC, CapabilitySyncPacket::handle);
-        registrar.playToClient(S2CSyncEntityTargetPacket.TYPE, S2CSyncEntityTargetPacket.STREAM_CODEC, S2CSyncEntityTargetPacket::handle);
-        registrar.playToServer(C2SPacketAbilityUnlock.TYPE, C2SPacketAbilityUnlock.STREAM_CODEC, C2SPacketAbilityUnlock::handle);
-        registrar.playToServer(PacketManageLink.TYPE, PacketManageLink.STREAM_CODEC, PacketManageLink::handle);
-        registrar.playToServer(PacketResearchHint.TYPE, PacketResearchHint.STREAM_CODEC, PacketResearchHint::handle);
-        registrar.playToServer(FixLevelingPoints.TYPE, FixLevelingPoints.STREAM_CODEC, FixLevelingPoints::handle);
-        registrar.playToServer(PacketRelicTweak.TYPE, PacketRelicTweak.STREAM_CODEC, PacketRelicTweak::handle);
-        registrar.playToServer(C2SChangeAbilityMode.TYPE, C2SChangeAbilityMode.STREAM_CODEC, C2SChangeAbilityMode::handle);
-        registrar.playToServer(C2SChangeSynergyMode.TYPE, C2SChangeSynergyMode.STREAM_CODEC, C2SChangeSynergyMode::handle);
-        registrar.playToServer(C2SChangeAbilityRankModifier.TYPE, C2SChangeAbilityRankModifier.STREAM_CODEC, C2SChangeAbilityRankModifier::handle);
-        registrar.playToServer(C2SChangeAbilityEnabled.TYPE, C2SChangeAbilityEnabled.STREAM_CODEC, C2SChangeAbilityEnabled::handle);
-        registrar.playToServer(C2SChangeSynergyRankModifier.TYPE, C2SChangeSynergyRankModifier.STREAM_CODEC, C2SChangeSynergyRankModifier::handle);
-        registrar.playToServer(C2SChangeRelicOptionFlawlessVisual.TYPE, C2SChangeRelicOptionFlawlessVisual.STREAM_CODEC, C2SChangeRelicOptionFlawlessVisual::handle);
-        registrar.playToClient(S2CSyncPlayerResearch.TYPE, S2CSyncPlayerResearch.STREAM_CODEC, S2CSyncPlayerResearch::handle);
-        registrar.playToClient(S2CSyncPlayerAbilityTargeting.TYPE, S2CSyncPlayerAbilityTargeting.STREAM_CODEC, S2CSyncPlayerAbilityTargeting::handle);
-        registrar.playToServer(C2SChangeAbilityTargetingOption.TYPE, C2SChangeAbilityTargetingOption.STREAM_CODEC, C2SChangeAbilityTargetingOption::handle);
-        registrar.playToServer(C2SActivateAbility.TYPE, C2SActivateAbility.STREAM_CODEC, C2SActivateAbility::handle);
-        registrar.playToServer(C2SSwitchSynergyMode.TYPE, C2SSwitchSynergyMode.STREAM_CODEC, C2SSwitchSynergyMode::handle);
+/**
+ * Single FML channel carrying all Relics payloads: {@code [varint id][payload bytes]}.
+ * Payload ids follow registration order, which is identical on both sides.
+ */
+public final class NetworkHandler {
+    public static final String CHANNEL = Relics.MODID;
 
-        // === KINETIC BELT ===
-        registrar.playToServer(C2SSetActive.TYPE, C2SSetActive.STREAM_CODEC, C2SSetActive::handle);
+    private static final List<Registration<?>> BY_ID = new ArrayList<>();
+    private static final Map<CustomPacketPayload.Type<?>, Registration<?>> BY_TYPE = new HashMap<>();
 
-        // === SPRINGY BOOT ===
-        registrar.playToClient(S2CBounceFromSurface.TYPE, S2CBounceFromSurface.STREAM_CODEC, S2CBounceFromSurface::handle);
+    private static FMLEventChannel channel;
+    private static Supplier<EntityPlayer> clientPlayer = () -> null;
 
-        // === ROLLER SKATE ===
-        registrar.playToServer(C2SCreateSpark.TYPE, C2SCreateSpark.STREAM_CODEC, C2SCreateSpark::handle);
+    private NetworkHandler() {
+    }
 
-        // === CUT-GLASS BOOT ===
-        registrar.playToServer(C2SCycleFluid.TYPE, C2SCycleFluid.STREAM_CODEC, C2SCycleFluid::handle);
+    public static void init() {
+        channel = NetworkRegistry.INSTANCE.newEventDrivenChannel(CHANNEL);
+        channel.register(new NetworkHandler.Events());
 
-        // === RIDER FLUTE ===
-        registrar.playToServer(C2SCycleRiderFluteSlot.TYPE, C2SCycleRiderFluteSlot.STREAM_CODEC, C2SCycleRiderFluteSlot::handle);
+        RelicsPayloads.register();
+    }
 
-        // === RING OF THE SEVEN DEADLY SINS ===
-        registrar.playToServer(C2SHurtPlayer.TYPE, C2SHurtPlayer.STREAM_CODEC, C2SHurtPlayer::handle);
+    /**
+     * Installed by the client proxy, so common code never references client classes.
+     */
+    public static void setClientPlayerSupplier(Supplier<EntityPlayer> supplier) {
+        clientPlayer = supplier;
+    }
 
-        // === JELLYFISH NECKLACE ===
-        registrar.playToServer(C2SChainedElectricityPacket.TYPE, C2SChainedElectricityPacket.STREAM_CODEC, C2SChainedElectricityPacket::handle);
+    public static <T extends CustomPacketPayload> void playToClient(CustomPacketPayload.Type<T> type, StreamCodec<? super ByteBuf, T> codec, BiConsumer<T, IPayloadContext> handler) {
+        register(type, codec, handler, Side.CLIENT);
+    }
 
-        // === SHIELD OF RETALIATION ===
-        registrar.playToServer(C2SShieldOfRetaliationRelease.TYPE, C2SShieldOfRetaliationRelease.STREAM_CODEC, C2SShieldOfRetaliationRelease::handle);
+    public static <T extends CustomPacketPayload> void playToServer(CustomPacketPayload.Type<T> type, StreamCodec<? super ByteBuf, T> codec, BiConsumer<T, IPayloadContext> handler) {
+        register(type, codec, handler, Side.SERVER);
+    }
 
-        // === ASTRAL SATCHEL ===
-        registrar.playToServer(C2SSetAstralSatchelActive.TYPE, C2SSetAstralSatchelActive.STREAM_CODEC, C2SSetAstralSatchelActive::handle);
-        registrar.playToServer(C2SWithdrawAstralSatchelItem.TYPE, C2SWithdrawAstralSatchelItem.STREAM_CODEC, C2SWithdrawAstralSatchelItem::handle);
-        registrar.playToServer(C2SSyncAstralSatchelCamera.TYPE, C2SSyncAstralSatchelCamera.STREAM_CODEC, C2SSyncAstralSatchelCamera::handle);
-        registrar.playToServer(C2SPushAstralSatchelItem.TYPE, C2SPushAstralSatchelItem.STREAM_CODEC, C2SPushAstralSatchelItem::handle);
-        registrar.playToServer(C2SMergeAstralSatchelItems.TYPE, C2SMergeAstralSatchelItems.STREAM_CODEC, C2SMergeAstralSatchelItems::handle);
-        registrar.playToServer(C2SSetAstralSatchelAim.TYPE, C2SSetAstralSatchelAim.STREAM_CODEC, C2SSetAstralSatchelAim::handle);
-        registrar.playToServer(C2SQuickStoreAstralSatchelSlot.TYPE, C2SQuickStoreAstralSatchelSlot.STREAM_CODEC, C2SQuickStoreAstralSatchelSlot::handle);
-        registrar.playToServer(C2SQuickStoreAstralSatchelDrop.TYPE, C2SQuickStoreAstralSatchelDrop.STREAM_CODEC, C2SQuickStoreAstralSatchelDrop::handle);
-        registrar.playToClient(S2CAstralSatchelMotion.TYPE, S2CAstralSatchelMotion.STREAM_CODEC, S2CAstralSatchelMotion::handle);
+    private static <T extends CustomPacketPayload> void register(CustomPacketPayload.Type<T> type, StreamCodec<? super ByteBuf, T> codec, BiConsumer<T, IPayloadContext> handler, Side receiver) {
+        if (BY_TYPE.containsKey(type))
+            throw new IllegalStateException("Duplicate payload " + type.id());
 
-        registrar.playToClient(ChromaticAberrationPacket.TYPE, ChromaticAberrationPacket.STREAM_CODEC, ChromaticAberrationPacket::handle);
-        registrar.playToClient(ShakePacket.TYPE, ShakePacket.STREAM_CODEC, ShakePacket::handle);
+        var registration = new Registration<>(BY_ID.size(), type, codec, handler, receiver);
+
+        BY_ID.add(registration);
+        BY_TYPE.put(type, registration);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends CustomPacketPayload> FMLProxyPacket encode(T message) {
+        var registration = (Registration<T>) BY_TYPE.get(message.type());
+
+        if (registration == null)
+            throw new IllegalArgumentException("Unregistered payload " + message.type().id());
+
+        ByteBuf buf = Unpooled.buffer();
+
+        ByteBufUtils.writeVarInt(buf, registration.id, 5);
+        registration.codec.encode(buf, message);
+
+        return new FMLProxyPacket(buf, CHANNEL);
     }
 
     public static <MSG extends CustomPacketPayload> void sendToServer(MSG message) {
-        PacketDistributor.sendToServer(message);
+        channel.sendToServer(encode(message));
     }
 
-    public static <MSG extends CustomPacketPayload> void sendToClient(MSG message, ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, message);
+    public static <MSG extends CustomPacketPayload> void sendToClient(MSG message, EntityPlayerMP player) {
+        channel.sendTo(encode(message), player);
+    }
+
+    public static <MSG extends CustomPacketPayload> void sendToAll(MSG message) {
+        channel.sendToAll(encode(message));
     }
 
     public static <MSG extends CustomPacketPayload> void sendToClientsTrackingEntity(MSG message, Entity entity) {
-        PacketDistributor.sendToPlayersTrackingEntity(entity, message);
+        if (entity.worldObj instanceof WorldServer world)
+            world.getEntityTracker().func_151247_a(entity, encode(message));
     }
 
     public static <MSG extends CustomPacketPayload> void sendToClientsTrackingEntityAndSelf(MSG message, Entity entity) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, message);
+        if (entity.worldObj instanceof WorldServer world)
+            world.getEntityTracker().func_151248_b(entity, encode(message));
     }
 
-    public static <MSG extends CustomPacketPayload> void sendToClientsTrackingChunk(MSG message, ServerLevel level, ChunkPos chunkPos) {
-        PacketDistributor.sendToPlayersTrackingChunk(level, chunkPos, message);
+    /**
+     * Modern {@code sendToPlayersTrackingChunk}: everyone close enough to see the chunk.
+     */
+    public static <MSG extends CustomPacketPayload> void sendToClientsTrackingChunk(MSG message, net.minecraft.world.WorldServer world, it.hurts.sskirillss.relics.utils.mc.ChunkPos chunk) {
+        int range = net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().getViewDistance() * 16 + 16;
+
+        sendToAllAround(message, world.provider.dimensionId, chunk.getMiddleBlockX(), 128D, chunk.getMiddleBlockZ(), Math.max(range, 64));
+    }
+
+    public static <MSG extends CustomPacketPayload> void sendToAllAround(MSG message, int dimension, double x, double y, double z, double range) {
+        channel.sendToAllAround(encode(message), new NetworkRegistry.TargetPoint(dimension, x, y, z, range));
+    }
+
+    private static void receive(ByteBuf buf, Side side, EntityPlayer player) {
+        var id = ByteBufUtils.readVarInt(buf, 5);
+
+        if (id < 0 || id >= BY_ID.size()) {
+            Relics.LOGGER.warn("Received unknown Relics payload id {} on {}", id, side);
+
+            return;
+        }
+
+        BY_ID.get(id).handle(buf, side, player);
+    }
+
+    private record Registration<T extends CustomPacketPayload>(int id, CustomPacketPayload.Type<T> type,
+                                                               StreamCodec<? super ByteBuf, T> codec,
+                                                               BiConsumer<T, IPayloadContext> handler, Side receiver) {
+        void handle(ByteBuf buf, Side side, EntityPlayer player) {
+            if (side != receiver) {
+                Relics.LOGGER.warn("Dropping payload {} received on the wrong side ({})", type.id(), side);
+
+                return;
+            }
+
+            final T message = codec.decode(buf);
+
+            var context = new IPayloadContext() {
+                @Override
+                public EntityPlayer player() {
+                    return player;
+                }
+
+                @Override
+                public Side side() {
+                    return side;
+                }
+
+                @Override
+                public void enqueueWork(Runnable task) {
+                    MainThreadExecutor.submit(side, task);
+                }
+            };
+
+            handler.accept(message, context);
+        }
+    }
+
+    public static class Events {
+        @SubscribeEvent
+        public void onServerPacket(FMLNetworkEvent.ServerCustomPacketEvent event) {
+            var player = ((NetHandlerPlayServer) event.handler).playerEntity;
+
+            receive(event.packet.payload(), Side.SERVER, player);
+        }
+
+        @SubscribeEvent
+        public void onClientPacket(FMLNetworkEvent.ClientCustomPacketEvent event) {
+            receive(event.packet.payload(), Side.CLIENT, clientPlayer.get());
+        }
     }
 }

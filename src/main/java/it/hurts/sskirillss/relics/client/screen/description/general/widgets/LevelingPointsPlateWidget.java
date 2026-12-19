@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.base.AbstractPlateWidget;
@@ -8,13 +9,13 @@ import it.hurts.sskirillss.relics.client.screen.utils.misc.DeltaCounter;
 import it.hurts.sskirillss.relics.client.screen.utils.misc.FloatingTexts;
 import it.hurts.sskirillss.relics.client.screen.utils.misc.RerollAnimation;
 import it.hurts.sskirillss.relics.client.screen.utils.misc.UIParticles;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +64,7 @@ public class LevelingPointsPlateWidget extends AbstractPlateWidget {
         poseStack.scale(1F / scale, 1F / scale, 1F);
         poseStack.translate(-width / 2F - getWobbleX(partialTick), -height / 2F - getWobbleY(partialTick), 0D);
 
-        floatingTexts.render(guiGraphics, minecraft.font, partialTick);
+        floatingTexts.render(guiGraphics, Font.get(), partialTick);
 
         poseStack.popPose();
     }
@@ -76,10 +77,10 @@ public class LevelingPointsPlateWidget extends AbstractPlateWidget {
 
         var stack = getScreen().getStack();
 
-        if (minecraft.player == null || !(stack.getItem() instanceof IRelicItem relic))
+        if (minecraft.thePlayer == null || !(stack.getItem() instanceof IRelicItem relic))
             return;
 
-        var current = relic.getRelicData(minecraft.player, stack).getLevelingData().getPoints();
+        var current = relic.getRelicData(minecraft.thePlayer, stack).getLevelingData().getPoints();
 
         if (!points.isInitialized()) {
             actual = current;
@@ -128,12 +129,12 @@ public class LevelingPointsPlateWidget extends AbstractPlateWidget {
         if (!(stack.getItem() instanceof IRelicItem relic))
             return entries;
 
-        entries.add(Component.literal("").append(Component.translatable("relics.description.researching.general.leveling_point.title").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + relic.getRelicData(minecraft.player, stack).getLevelingData().getPoints()));
+        entries.add(Component.literal("").append(Component.translatable("relics.description.researching.general.leveling_point.title").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + relic.getRelicData(minecraft.thePlayer, stack).getLevelingData().getPoints()));
 
         entries.add(Component.literal(" "));
 
         if (Screen.hasShiftDown())
-            entries.add(Component.translatable("relics.description.researching.general.leveling_point.extra_info").withStyle(ChatFormatting.ITALIC));
+            entries.add(Component.translatable("relics.description.researching.general.leveling_point.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));
 
@@ -145,6 +146,6 @@ public class LevelingPointsPlateWidget extends AbstractPlateWidget {
         if (!(stack.getItem() instanceof IRelicItem relic))
             return "";
 
-        return String.valueOf(points.getInt(relic.getRelicData(minecraft.player, stack).getLevelingData().getPoints()));
+        return String.valueOf(points.getInt(relic.getRelicData(minecraft.thePlayer, stack).getLevelingData().getPoints()));
     }
 }

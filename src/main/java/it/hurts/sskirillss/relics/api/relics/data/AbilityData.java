@@ -13,11 +13,11 @@ import it.hurts.sskirillss.relics.api.relics.abilities.activation.AbilityActivat
 import it.hurts.sskirillss.relics.api.relics.abilities.activation.AbilityActivationType;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.common.NeoForge;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import java.util.Random;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import it.hurts.sskirillss.relics.utils.mc.EventUtils;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -156,7 +156,7 @@ public class AbilityData {
         return modes.get(index < 0 || index >= modes.size() - 1 ? 0 : index + 1);
     }
 
-    public boolean cycleMode(Player player) {
+    public boolean cycleMode(EntityPlayer player) {
         var template = getTemplate();
 
         if (template == null || template.getModes().isEmpty())
@@ -165,7 +165,7 @@ public class AbilityData {
         var stack = this.getAbilitiesData().getRelicData().getStack();
         var event = new AbilityModeSwitchEvent(player, stack, this.getId(), getMode(), getNextMode());
 
-        NeoForge.EVENT_BUS.post(event);
+        EventUtils.post(event);
 
         if (event.isCanceled())
             return false;
@@ -187,7 +187,7 @@ public class AbilityData {
             return;
 
         var entity = this.getAbilitiesData().getRelicData().getEntity();
-        var random = entity == null ? RandomSource.create() : entity.getRandom();
+        var random = entity == null ? new Random() : entity.getRNG();
 
         double targetQuality;
 
@@ -244,7 +244,7 @@ public class AbilityData {
 
     public void randomizeStat(String stat) {
         var entity = this.getAbilitiesData().getRelicData().getEntity();
-        var random = entity == null ? RandomSource.create() : entity.getRandom();
+        var random = entity == null ? new Random() : entity.getRNG();
 
         getStatData(stat).setInitialQuality(random.nextInt(getStatData(stat).getMaxQuality() + 1));
     }
@@ -277,7 +277,7 @@ public class AbilityData {
         return isEnoughLevel() && getLockData().isUnlocked() && getResearchData().isResearched();
     }
 
-    public boolean canPlayerUse(LivingEntity entity) {
+    public boolean canPlayerUse(EntityLivingBase entity) {
         return isUnlocked() && isEnabled();
     }
 
@@ -350,7 +350,7 @@ public class AbilityData {
                 .build());
     }
 
-    public boolean testActivationPredicate(Player player, String predicate) {
+    public boolean testActivationPredicate(EntityPlayer player, String predicate) {
         var template = getTemplate();
 
         if (template == null)
@@ -361,7 +361,7 @@ public class AbilityData {
         return predicateTemplate != null && predicateTemplate.test(new AbilityActivationPredicateContext(player, this.getAbilitiesData().getRelicData().getStack(), this));
     }
 
-    public boolean testActivationPredicates(Player player, AbilityActivationPredicateType type) {
+    public boolean testActivationPredicates(EntityPlayer player, AbilityActivationPredicateType type) {
         var template = getTemplate();
 
         if (template == null)
@@ -376,14 +376,14 @@ public class AbilityData {
         return true;
     }
 
-    public boolean canPlayerActivate(Player player) {
+    public boolean canPlayerActivate(EntityPlayer player) {
         return isActive()
                 && canPlayerUse(player)
                 && !isActivationOnCooldown()
                 && testActivationPredicates(player, AbilityActivationPredicateType.CAST);
     }
 
-    public boolean activate(Player player, AbilityActivationStage stage) {
+    public boolean activate(EntityPlayer player, AbilityActivationStage stage) {
         var template = getTemplate();
 
         if (template == null || !template.getActivation().isActive())
@@ -422,7 +422,7 @@ public class AbilityData {
         return true;
     }
 
-    public boolean activate(Player player) {
+    public boolean activate(EntityPlayer player) {
         return activate(player, AbilityActivationStage.START);
     }
 
@@ -457,7 +457,7 @@ public class AbilityData {
     public boolean mayPlayerUpgrade() {
         var entity = this.getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player))
+        if (!(entity instanceof EntityPlayer player))
             return false;
 
         return mayUpgrade() && EntityUtils.getPlayerTotalExperience(player) >= getUpgradePlayerExperienceCost();
@@ -466,10 +466,10 @@ public class AbilityData {
     public boolean upgrade() {
         var entity = this.getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player) || !this.mayPlayerUpgrade())
+        if (!(entity instanceof EntityPlayer player) || !this.mayPlayerUpgrade())
             return false;
 
-        player.giveExperiencePoints(-this.getUpgradePlayerExperienceCost());
+        EntityUtils.giveExperiencePoints(player, -this.getUpgradePlayerExperienceCost());
 
         this.setLevel(getLevel() + 1);
 
@@ -491,7 +491,7 @@ public class AbilityData {
     public boolean mayPlayerReroll() {
         var entity = this.getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player))
+        if (!(entity instanceof EntityPlayer player))
             return false;
 
         return this.mayReroll() && EntityUtils.getPlayerTotalExperience(player) >= this.getRerollPlayerExperienceCost();
@@ -500,10 +500,10 @@ public class AbilityData {
     public boolean reroll() {
         var entity = this.getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player) || !this.mayPlayerReroll())
+        if (!(entity instanceof EntityPlayer player) || !this.mayPlayerReroll())
             return false;
 
-        player.giveExperiencePoints(-this.getRerollPlayerExperienceCost());
+        EntityUtils.giveExperiencePoints(player, -this.getRerollPlayerExperienceCost());
 
         this.randomizeStats();
 
@@ -521,7 +521,7 @@ public class AbilityData {
     public boolean mayPlayerReset() {
         var entity = this.getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player))
+        if (!(entity instanceof EntityPlayer player))
             return false;
 
         var template = this.getTemplate();
@@ -534,10 +534,10 @@ public class AbilityData {
     public boolean reset() {
         var entity = this.getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player) || !this.mayPlayerReset())
+        if (!(entity instanceof EntityPlayer player) || !this.mayPlayerReset())
             return false;
 
-        player.giveExperiencePoints(-getResetPlayerExperienceCost());
+        EntityUtils.giveExperiencePoints(player, -getResetPlayerExperienceCost());
 
         this.getAbilitiesData().getRelicData().getLevelingData().addPoints(this.getLevel() * this.getTemplate().getRequiredPoints());
 

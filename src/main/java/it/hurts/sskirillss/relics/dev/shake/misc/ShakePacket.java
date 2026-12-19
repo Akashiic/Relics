@@ -5,20 +5,20 @@ import it.hurts.sskirillss.relics.dev.shake.Shake;
 import it.hurts.sskirillss.relics.dev.shake.ShakeManager;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import io.netty.buffer.ByteBuf;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 @Data
 @AllArgsConstructor
 public class ShakePacket implements CustomPacketPayload {
     private Shake shake;
 
-    public static final CustomPacketPayload.Type<ShakePacket> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "shake"));
+    public static final CustomPacketPayload.Type<ShakePacket> TYPE = new CustomPacketPayload.Type<>(new ResourceLocation(Relics.MODID, "shake"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, ShakePacket> STREAM_CODEC = StreamCodec.composite(
+    public static final StreamCodec<ByteBuf, ShakePacket> STREAM_CODEC = StreamCodec.composite(
             Shake.STREAM_CODEC, ShakePacket::getShake,
             ShakePacket::new
     );
@@ -29,6 +29,6 @@ public class ShakePacket implements CustomPacketPayload {
     }
 
     public void handle(IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ShakeManager.add(ctx.player().level(), this.getShake()));
+        ctx.enqueueWork(() -> ShakeManager.add(ctx.player().worldObj, this.getShake()));
     }
 }

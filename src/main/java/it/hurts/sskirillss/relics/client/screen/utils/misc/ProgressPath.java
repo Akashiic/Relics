@@ -1,8 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
 import lombok.Getter;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import java.util.Random;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +63,7 @@ public class ProgressPath {
         return this;
     }
 
-    public Point pointAt(float distance, RandomSource random) {
+    public Point pointAt(float distance, Random random) {
         var clamped = Mth.clamp(distance, 0F, length);
 
         var segment = segments.get(segments.size() - 1);

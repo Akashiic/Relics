@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
@@ -9,12 +11,11 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.TextJustificato
 import it.hurts.sskirillss.relics.client.screen.utils.ScreenUtils;
 import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIScissors;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Style;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +32,7 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
         var screen = ((AbilityDescriptionScreen) this.getScreen());
         var stack = screen.getStack();
 
@@ -47,14 +48,14 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
         poseStack.scale(0.5F, 0.5F, 0.5F);
 
         var data = this.constructDescriptionData();
-        var layout = TextJustificator.layoutJustifiedLines(this.minecraft.font, data.rawLines(), data.dynamicComponents(), 320);
+        var layout = TextJustificator.layoutJustifiedLines(Font.get(), data.rawLines(), data.dynamicComponents(), 320);
 
         var scroll = this.getScrollbar();
 
         var shiftY = 0D;
 
         if (scroll != null) {
-            var lineStep = this.minecraft.font.lineHeight + 1;
+            var lineStep = Font.get().lineHeight + 1;
             var totalLines = layout.size();
             var overflowLines = Math.max(0, totalLines - MAX_LINES);
 
@@ -65,7 +66,7 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
             poseStack.translate(0, -shiftY, 0);
         }
 
-        TextJustificator.renderJustifiedDescriptionWithStatBoxes(guiGraphics, (this.getX() + 7) * 2, (this.getY() * 2), 320, this.minecraft.font, layout);
+        TextJustificator.renderJustifiedDescriptionWithStatBoxes(guiGraphics, (this.getX() + 7) * 2, (this.getY() * 2), 320, Font.get(), layout);
 
         poseStack.popPose();
 
@@ -76,7 +77,7 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
     }
 
     public DescriptionData constructDescriptionData() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var screen = (AbilityDescriptionScreen) getScreen();
         var stack = screen.getStack();
         var ability = screen.getSelectedAbility();
@@ -104,11 +105,11 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
                 txt = txt.substring(0, txt.length() - 2);
 
             var result = Component.literal(txt)
-                    .withStyle(ChatFormatting.BOLD)
+                    .withStyle(EnumChatFormatting.BOLD)
                     .withColor(wantsUpgrade ? DescriptionUtils.POSITIVE_COLOR(true) : wantsReroll ? DescriptionUtils.NEUTRAL_COLOR(true) : wantsReset ? DescriptionUtils.NEGATIVE_COLOR(true) : DescriptionUtils.TEXT_COLOR);
 
             if (wantsReroll)
-                result = result.withStyle(ChatFormatting.OBFUSCATED);
+                result = result.withStyle(EnumChatFormatting.OBFUSCATED);
 
             if (abilityData.isUnlocked() && !abilityData.isEnabled())
                 result = result.withStyle(DISABLED_STYLE);
@@ -116,7 +117,7 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
             return result;
         }).toList();
 
-        var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        var itemId = ItemUtils.getId(stack.getItem()).getResourcePath();
         var key = "relics.description." + itemId + ".ability." + ability + "." + (template.getModes().isEmpty() ? "description" : abilityData.getMode() + ".description");
         var tokens = IntStream.rangeClosed(1, dynamicComponents.size()).mapToObj(i -> "%" + i + "$s").toArray(String[]::new);
         var descriptionComponent = Component.translatable(key, (Object[]) tokens);
@@ -129,7 +130,7 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
             var unlocked = relic.getRelicData(player, stack).getLevelingData().getRank() >= entry.getKey();
             var condition = Component.literal(unlocked ? RANK_MODIFIER_CONDITION_INDENT : "")
                     .append(Component.translatable("relics.description.ability.rank_modifier.condition.rank", entry.getKey()))
-                    .withStyle(ChatFormatting.BOLD);
+                    .withStyle(EnumChatFormatting.BOLD);
 
             rawLines.add(new TextJustificator.LineEntry(Component.literal(""), false));
             rawLines.add(new TextJustificator.LineEntry(condition, false));
@@ -139,7 +140,7 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
             if (!unlocked)
                 description = ScreenUtils.randomizeAllCharacters(description, this.hashCode()).withStyle(Style.EMPTY.withFont(ScreenUtils.ILLAGER_ALT_FONT).withColor(DescriptionUtils.NEGATIVE_COLOR(true)));
             else if (!abilityData.getRankModifierData(entry.getValue()).isEnabled())
-                description = description.withStyle(ChatFormatting.STRIKETHROUGH);
+                description = description.withStyle(EnumChatFormatting.STRIKETHROUGH);
 
             rawLines.add(new TextJustificator.LineEntry(description, true));
         }
@@ -158,15 +159,15 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
     @Override
     public int getContentHeight() {
         var data = constructDescriptionData();
-        var lines = TextJustificator.layoutJustifiedLines(minecraft.font, data.rawLines(), data.dynamicComponents(), 320);
+        var lines = TextJustificator.layoutJustifiedLines(Font.get(), data.rawLines(), data.dynamicComponents(), 320);
 
-        var step = minecraft.font.lineHeight + 1;
+        var step = Font.get().lineHeight + 1;
 
         return (lines.size() * step / 2 + VERTICAL_PADDING * 6);
     }
 
     public List<RankModifierToggleWidget.Entry> getRankModifierToggleEntries() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var screen = (AbilityDescriptionScreen) getScreen();
         var stack = screen.getStack();
         var ability = screen.getSelectedAbility();
@@ -184,17 +185,17 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
         var rankModifiers = template.getRankModifiers().entries().stream().toList();
         var result = new ArrayList<RankModifierToggleWidget.Entry>();
         var rank = abilityData.getAbilitiesData().getRelicData().getLevelingData().getRank();
-        var lineIndex = TextJustificator.layoutJustifiedLines(this.minecraft.font, List.of(data.rawLines().getFirst()), data.dynamicComponents(), 320).size();
+        var lineIndex = TextJustificator.layoutJustifiedLines(Font.get(), List.of(data.rawLines().getFirst()), data.dynamicComponents(), 320).size();
         var rawLineIndex = 1;
 
         for (var modifier : rankModifiers) {
-            lineIndex += TextJustificator.layoutJustifiedLines(this.minecraft.font, List.of(data.rawLines().get(rawLineIndex++)), data.dynamicComponents(), 320).size();
+            lineIndex += TextJustificator.layoutJustifiedLines(Font.get(), List.of(data.rawLines().get(rawLineIndex++)), data.dynamicComponents(), 320).size();
 
             if (rank >= modifier.getKey())
                 result.add(new RankModifierToggleWidget.Entry(modifier.getValue(), lineIndex));
 
-            lineIndex += TextJustificator.layoutJustifiedLines(this.minecraft.font, List.of(data.rawLines().get(rawLineIndex++)), data.dynamicComponents(), 320).size();
-            lineIndex += TextJustificator.layoutJustifiedLines(this.minecraft.font, List.of(data.rawLines().get(rawLineIndex++)), data.dynamicComponents(), 320).size();
+            lineIndex += TextJustificator.layoutJustifiedLines(Font.get(), List.of(data.rawLines().get(rawLineIndex++)), data.dynamicComponents(), 320).size();
+            lineIndex += TextJustificator.layoutJustifiedLines(Font.get(), List.of(data.rawLines().get(rawLineIndex++)), data.dynamicComponents(), 320).size();
         }
 
         return result;

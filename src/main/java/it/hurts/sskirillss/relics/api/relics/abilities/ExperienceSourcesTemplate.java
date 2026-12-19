@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.api.relics.abilities;
 
-import io.netty.util.internal.UnstableApi;
+import org.jetbrains.annotations.ApiStatus;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -37,7 +37,7 @@ public class ExperienceSourcesTemplate {
             return this;
         }
 
-        @UnstableApi
+        @ApiStatus.Experimental
         public ExperienceSourcesTemplateBuilder source(String source) {
             return this.source(ExperienceSourceTemplate.builder(source).build());
         }

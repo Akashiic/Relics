@@ -1,15 +1,14 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
 import it.hurts.sskirillss.relics.client.screen.description.relic.RelicDescriptionScreen;
 import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIScissors;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
 
 import java.util.List;
 
@@ -20,7 +19,7 @@ public abstract class SimpleDescriptionContainerWidget extends DescriptionContai
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
         var stack = this.getScreen().getStack();
 
         if (stack == null || !(stack.getItem() instanceof IRelicItem relic) || player == null)
@@ -34,7 +33,7 @@ public abstract class SimpleDescriptionContainerWidget extends DescriptionContai
 
         poseStack.scale(0.5F, 0.5F, 0.5F);
 
-        var lineOffset = this.minecraft.font.lineHeight + 1;
+        var lineOffset = Font.get().lineHeight + 1;
         var lines = this.getContent();
 
         var scroll = this.getScrollbar();
@@ -47,9 +46,9 @@ public abstract class SimpleDescriptionContainerWidget extends DescriptionContai
 
         var yOff = 0;
 
-        for (FormattedCharSequence line : lines) {
+        for (Component line : lines) {
 
-            guiGraphics.drawString(minecraft.font, line, (this.getX() + 7) * 2, (this.getY() * 2) + yOff, DescriptionUtils.TEXT_COLOR, false);
+            guiGraphics.drawString(Font.get(), line, (this.getX() + 7) * 2, (this.getY() * 2) + yOff, DescriptionUtils.TEXT_COLOR, false);
 
             yOff += lineOffset;
         }
@@ -59,12 +58,12 @@ public abstract class SimpleDescriptionContainerWidget extends DescriptionContai
         GUIScissors.end();
     }
 
-    public List<FormattedCharSequence> getContent() {
+    public List<Component> getContent() {
         return List.of();
     }
 
     @Override
     public int getContentHeight() {
-        return (int) (this.getContent().size() * ((this.minecraft.font.lineHeight + 2) / 2F));
+        return (int) (this.getContent().size() * ((Font.get().lineHeight + 2) / 2F));
     }
 }

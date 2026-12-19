@@ -1,18 +1,16 @@
 package it.hurts.sskirillss.relics.utils.data;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.*;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.client.multiplayer.WorldClient;
+import net.minecraft.util.ResourceLocation;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 
@@ -24,7 +22,7 @@ import java.util.function.Supplier;
 
 @Setter
 @NoArgsConstructor
-@OnlyIn(Dist.CLIENT)
+@SideOnly(Side.CLIENT)
 @Accessors(fluent = true, chain = true)
 public final class GUIRenderer {
     private static final GUIRenderer INSTANCE = new GUIRenderer();
@@ -85,9 +83,9 @@ public final class GUIRenderer {
         renderer.alpha = -1F;
 
         renderer.time = () -> {
-            ClientLevel level = Minecraft.getInstance().level;
+            WorldClient level = Minecraft.getMinecraft().theWorld;
 
-            return level == null ? 0 : level.getGameTime();
+            return level == null ? 0 : level.getTotalWorldTime();
         };
         renderer.animation = AnimationData.builder()
                 .frame(0, Integer.MAX_VALUE);
@@ -168,20 +166,18 @@ public final class GUIRenderer {
     public void end() {
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 
-        Minecraft.getInstance().getTextureManager().getTexture(texture).bind();
+        Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
 
         var color = Arrays.copyOf(RenderSystem.getShaderColor(), RenderSystem.getShaderColor().length);
-
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, texture);
         RenderSystem.setShaderColor(red == -1F ? color[0] : red, green == -1F ? color[1] : green, blue == -1F ? color[2] : blue, alpha == -1F ? color[3] : alpha);
         RenderSystem.disableCull();
 
         if (texHeight == -1)
-            texHeight = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
+            texHeight = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
 
         if (texWidth == -1)
-            texWidth = GlStateManager._getTexLevelParameter(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
+            texWidth = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH);
 
         if (patternHeight == -1)
             patternHeight = texHeight;

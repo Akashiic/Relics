@@ -1,7 +1,7 @@
 package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.client.style.base.RelicStyle;
-import net.minecraft.world.item.Item;
+import net.minecraft.item.Item;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -9,6 +9,9 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
+/**
+ * Each relic's tooltip style (colors, frame) and its flawless beam colors.
+ */
 public class RelicsRelicStyles {
     private static final Map<Item, Supplier<RelicStyle>> STYLE_REGISTRY = new ConcurrentHashMap<>();
     private static final Map<Item, RelicStyle> STYLES = new HashMap<>();
@@ -19,6 +22,10 @@ public class RelicsRelicStyles {
 
     public static Optional<RelicStyle> getStyle(Item item) {
         return Optional.ofNullable(STYLES.get(item));
+    }
+
+    public static Map<Item, RelicStyle> getStyles() {
+        return STYLES;
     }
 
     public static void init() {

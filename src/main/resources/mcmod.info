@@ -1,0 +1,21 @@
+{
+	"modListVersion": 2,
+	"modList": [{
+		"modid": "${modId}",
+		"name": "${modName}",
+		"description": "Just a mod about useful relics with unique mechanics ;)\nUnofficial 1.7.10 backport built on Baubles Expanded, GTNHLib and UniMixins.",
+		"version": "${modVersion}",
+		"mcversion": "${minecraftVersion}",
+		"url": "https://www.curseforge.com/minecraft/mc-mods/relics-mod",
+		"updateUrl": "",
+		"authorList": ["SSKirillSS"],
+		"credits": "Original mod by SSKirillSS (Hurts). 1.7.10 backport.",
+		"logoFile": "logo.png",
+		"screenshots": [],
+		"parent": "",
+		"requiredMods": ["Baubles|Expanded", "gtnhlib"],
+		"dependencies": ["Baubles|Expanded", "gtnhlib"],
+		"dependants": [],
+		"useDependencyInformation": true
+	}]
+}

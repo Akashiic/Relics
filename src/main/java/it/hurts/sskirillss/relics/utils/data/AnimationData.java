@@ -3,7 +3,7 @@ package it.hurts.sskirillss.relics.utils.data;
 import com.google.gson.JsonParser;
 import lombok.Data;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 import org.apache.commons.lang3.tuple.Pair;
 
 import java.io.IOException;
@@ -71,13 +71,9 @@ public class AnimationData {
     }
 
     public static AnimationData fromMcmeta(final ResourceLocation location) {
-        var manager = Minecraft.getInstance().getResourceManager();
-        var opt = manager.getResource(location);
-        if (opt.isEmpty()) {
-            return new AnimationData();
-        }
+        var manager = Minecraft.getMinecraft().getResourceManager();
 
-        try (var in = opt.get().open()) {
+        try (var in = manager.getResource(location).getInputStream()) {
             return fromMcmeta(in);
         } catch (final IOException e) {
             return new AnimationData();
@@ -86,7 +82,7 @@ public class AnimationData {
 
     private static AnimationData fromMcmeta(final InputStream input) {
         var reader = new InputStreamReader(input, StandardCharsets.UTF_8);
-        var rootElem = JsonParser.parseReader(reader);
+        var rootElem = new JsonParser().parse(reader);
         if (!rootElem.isJsonObject()) {
             return new AnimationData();
         }

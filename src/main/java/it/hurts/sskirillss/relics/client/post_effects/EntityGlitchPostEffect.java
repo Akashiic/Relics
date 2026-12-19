@@ -1,46 +1,48 @@
 package it.hurts.sskirillss.relics.client.post_effects;
 
-import it.hurts.sskirillss.relics.Relics;
-import it.hurts.sskirillss.relics.api.post_effects.PostEffect;
-import it.hurts.sskirillss.relics.api.post_effects.RenderStage;
 import it.hurts.sskirillss.relics.client.post_effects.misc.EntityGlitchMask;
+import it.hurts.sskirillss.relics.client.shader.GlslProgram;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.PostChain;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.OpenGlHelper;
+import org.lwjgl.opengl.GL11;
 
+/**
+ * Glitches the mobs that have the Glitch effect, through their mask.
+ */
 public class EntityGlitchPostEffect extends PostEffect {
-    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Minecraft MC = Minecraft.getMinecraft();
 
     @Override
-    public void construct(PostChain postChain) {
-        var player = MC.player;
+    public String getShader() {
+        return "entity_glitch";
+    }
 
-        if (player == null)
-            return;
+    @Override
+    public void construct(GlslProgram program, float partialTicks) {
+        if (MC.thePlayer != null)
+            program.set("time", MC.thePlayer.ticksExisted + partialTicks);
 
-        postChain.setUniform("time", player.tickCount + MC.getTimer().getGameTimeDeltaTicks());
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit + 1);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, EntityGlitchMask.getTarget().framebufferTexture);
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
 
-        var mask = EntityGlitchMask.getTarget();
+        program.set("MaskSampler", 1);
+    }
 
-        if (mask == null)
-            return;
-
-        for (var postpass : postChain.passes)
-            postpass.getEffect().setSampler("MaskSampler", mask::getColorTextureId);
+    @Override
+    public void cleanup() {
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit + 1);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
     @Override
     public boolean shouldRender() {
-        return MC.player != null && EntityGlitchMask.hasRenderedThisFrame();
+        return MC.thePlayer != null && EntityGlitchMask.hasRenderedThisFrame();
     }
 
     @Override
-    public ResourceLocation getPath() {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "shaders/post/entity_glitch.json");
-    }
-
-    @Override
-    public RenderStage getStage() {
-        return RenderStage.LEVEL;
+    public Stage getStage() {
+        return Stage.LEVEL;
     }
 }

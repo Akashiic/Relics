@@ -3,7 +3,7 @@ package it.hurts.sskirillss.relics.api.relics.data;
 import it.hurts.sskirillss.relics.api.relics.abilities.stats.AbilityStatTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatComponent;
 import it.hurts.sskirillss.relics.utils.MathUtils;
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 import javax.annotation.Nullable;
 import java.util.Optional;

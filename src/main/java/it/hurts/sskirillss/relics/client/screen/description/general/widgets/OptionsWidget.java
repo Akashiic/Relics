@@ -1,8 +1,9 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
@@ -11,11 +12,10 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import net.minecraft.util.ResourceLocation;
 
 import java.util.List;
 
@@ -31,7 +31,7 @@ public class OptionsWidget extends AbstractDescriptionWidget implements IHoverab
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         if (player == null)
             return;
@@ -40,7 +40,7 @@ public class OptionsWidget extends AbstractDescriptionWidget implements IHoverab
 
         poseStack.pushPose();
 
-        var time = player.tickCount + partialTick;
+        var time = player.ticksExisted + partialTick;
         var color = (float) (1.05F + (Math.sin((time + 10F) * 0.2F) * 0.1F));
 
         if (isHovered())
@@ -48,13 +48,13 @@ public class OptionsWidget extends AbstractDescriptionWidget implements IHoverab
 
         poseStack.translate(this.getX() + Math.cos(time * 0.075F) * 0.5F, this.getY() - Math.sin(time * 0.075F) * 0.5F, 100);
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/options.png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/options.png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .color(color, color, color, 1F)
                 .end();
 
         if (this.isHovered())
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/options_outline.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/options_outline.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(-1, -1)
                     .end();
@@ -68,17 +68,17 @@ public class OptionsWidget extends AbstractDescriptionWidget implements IHoverab
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         PoseStack poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
         var maxWidth = 50;
         var renderWidth = 0;
-        var entry = Component.literal("WIP").withStyle(ChatFormatting.BOLD);
-        int entryWidth = minecraft.font.width(entry) / 2;
+        var entry = Component.literal("WIP").withStyle(EnumChatFormatting.BOLD);
+        int entryWidth = Font.get().width(entry) / 2;
 
         if (entryWidth > renderWidth)
             renderWidth = Math.min(entryWidth + 2, maxWidth);
 
-        tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+        tooltip.addAll(Font.get().split(entry, maxWidth * 2));
 
         poseStack.pushPose();
         poseStack.translate(0F, 0F, 100);
@@ -89,8 +89,8 @@ public class OptionsWidget extends AbstractDescriptionWidget implements IHoverab
 
         var yOff = 0;
 
-        for (FormattedCharSequence line : tooltip) {
-            guiGraphics.drawString(minecraft.font, line, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component line : tooltip) {
+            guiGraphics.drawString(Font.get(), line, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
             yOff += 5;
         }
 

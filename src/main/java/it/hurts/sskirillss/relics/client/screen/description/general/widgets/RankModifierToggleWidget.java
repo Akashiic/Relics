@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
@@ -18,8 +18,8 @@ import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIScissors;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.util.ResourceLocation;
 
 public class RankModifierToggleWidget extends AbstractDescriptionWidget {
     public static final int WIDTH = 10;
@@ -29,7 +29,7 @@ public class RankModifierToggleWidget extends AbstractDescriptionWidget {
     private static final int X_OFFSET = 5;
     private static final int Y_OFFSET = -2;
 
-    private static final ResourceLocation SWITCH_OUTLINE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_outline.png");
+    private static final ResourceLocation SWITCH_OUTLINE = new ResourceLocation(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_outline.png");
 
     private final DescriptionContainerWidget container;
     private final String rankModifier;
@@ -86,7 +86,7 @@ public class RankModifierToggleWidget extends AbstractDescriptionWidget {
         if (this.synergy || !(this.container.getScreen() instanceof AbilityDescriptionScreen screen))
             return false;
 
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic))
@@ -104,7 +104,7 @@ public class RankModifierToggleWidget extends AbstractDescriptionWidget {
 
         if (this.synergy) {
             var screen = (SynergyDescriptionScreen) this.container.getScreen();
-            var player = minecraft.player;
+            var player = minecraft.thePlayer;
             var stack = screen.getStack();
 
             if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic))
@@ -119,7 +119,7 @@ public class RankModifierToggleWidget extends AbstractDescriptionWidget {
         }
 
         var screen = (AbilityDescriptionScreen) this.container.getScreen();
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic))
@@ -151,7 +151,7 @@ public class RankModifierToggleWidget extends AbstractDescriptionWidget {
 
     private boolean isRankModifierEnabled() {
         var screen = this.container.getScreen();
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic))

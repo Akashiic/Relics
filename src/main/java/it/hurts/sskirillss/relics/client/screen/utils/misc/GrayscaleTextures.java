@@ -1,15 +1,18 @@
 package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import it.hurts.sskirillss.relics.Relics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 
+import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Gray copies of textures (locked relics and abilities), made once and kept as dynamic textures.
+ */
 public class GrayscaleTextures {
     private static final Map<ResourceLocation, ResourceLocation> CACHE = new HashMap<>();
 
@@ -18,36 +21,35 @@ public class GrayscaleTextures {
     }
 
     private static ResourceLocation generate(ResourceLocation source) {
-        var minecraft = Minecraft.getInstance();
-        var resource = minecraft.getResourceManager().getResource(source).orElse(null);
+        var minecraft = Minecraft.getMinecraft();
 
-        if (resource == null)
-            return source;
+        try (var in = minecraft.getResourceManager().getResource(source).getInputStream()) {
+            var image = ImageIO.read(in);
 
-        try (var in = resource.open()) {
-            var image = NativeImage.read(in);
+            if (image == null)
+                return source;
 
             for (var y = 0; y < image.getHeight(); y++) {
                 for (var x = 0; x < image.getWidth(); x++) {
-                    var pixel = image.getPixelRGBA(x, y);
+                    var pixel = image.getRGB(x, y);
 
                     var alpha = pixel >>> 24;
-                    var blue = (pixel >> 16) & 0xFF;
+                    var red = (pixel >> 16) & 0xFF;
                     var green = (pixel >> 8) & 0xFF;
-                    var red = pixel & 0xFF;
+                    var blue = pixel & 0xFF;
 
                     var gray = (int) (red * 0.299F + green * 0.587F + blue * 0.114F);
 
-                    image.setPixelRGBA(x, y, (alpha << 24) | (gray << 16) | (gray << 8) | gray);
+                    image.setRGB(x, y, (alpha << 24) | (gray << 16) | (gray << 8) | gray);
                 }
             }
 
-            var result = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "grayscale/" + source.getNamespace() + "/" + source.getPath());
+            var result = new ResourceLocation(Relics.MODID, "grayscale/" + source.getResourceDomain() + "/" + source.getResourcePath());
 
-            minecraft.getTextureManager().register(result, new DynamicTexture(image));
+            minecraft.getTextureManager().loadTexture(result, new DynamicTexture(image));
 
             return result;
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             return source;
         }
     }

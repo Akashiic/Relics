@@ -1,8 +1,9 @@
 package it.hurts.sskirillss.relics.items.relics.feet;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import it.hurts.sskirillss.relics.Relics;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import it.hurts.sskirillss.relics.api.events.utility.FluidCollisionEvent;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -12,67 +13,61 @@ import it.hurts.sskirillss.relics.api.relics.abilities.AbilityTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourceTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourcesTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.stats.AbilityStatTemplate;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
 import it.hurts.sskirillss.relics.init.RelicsDataComponents;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.init.RelicsScalingModels;
+import it.hurts.sskirillss.relics.items.compat.InteractionHand;
+import it.hurts.sskirillss.relics.items.compat.InteractionResultHolder;
 import it.hurts.sskirillss.relics.items.relics.base.WearableRelicItem;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
 import it.hurts.sskirillss.relics.items.relics.base.data.leveling.LevelingTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.loot.LootTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.loot.misc.LootEntries;
 import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTemplate;
+import it.hurts.sskirillss.relics.misc.codec.Codec;
+import it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.item.cut_glass_boot.C2SCycleFluid;
-import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.utils.KnownMovement;
 import it.hurts.sskirillss.relics.utils.MathUtils;
-import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
-import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
+import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
+import it.hurts.sskirillss.relics.utils.SlotContext;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import it.hurts.sskirillss.relics.utils.mc.fluid.FluidState;
+import it.hurts.sskirillss.relics.utils.mc.fluid.Fluids;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
-import net.minecraft.ChatFormatting;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.inventory.tooltip.TooltipComponent;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BucketPickup;
-import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.phys.HitResult;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.InputEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.common.SoundActions;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
-import top.theillusivec4.curios.api.SlotContext;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.world.World;
+import net.minecraftforge.client.event.MouseEvent;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.IFluidBlock;
+import net.minecraftforge.fluids.IFluidContainerItem;
 
+import it.hurts.sskirillss.relics.api.tooltip.TooltipImages;
+import it.hurts.sskirillss.relics.client.tooltip.FluidFlaskImage;
 import javax.annotation.Nullable;
 import java.util.*;
 
-public class CutGlassBootItem extends WearableRelicItem {
+/**
+ * Cut Glass Boot: stores fluids picked up from source blocks, places them back, walks on the fluids it holds and gets
+ * faster over them. On 1.7.10 its tank is a Forge {@link IFluidContainerItem}; the stored list is drawn as tooltip text.
+ */
+public class CutGlassBootItem extends WearableRelicItem implements IFluidContainerItem, TooltipImages.Provider {
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
         return RelicTemplate.builder()
@@ -124,32 +119,31 @@ public class CutGlassBootItem extends WearableRelicItem {
         super.curioTick(slotContext, stack);
 
         var entity = slotContext.entity();
-        var level = entity.level();
-        var movementSpeedAttributeId = EntityUtils.getAttributeId(slotContext, stack, Attributes.MOVEMENT_SPEED.value(), "glass");
+        var level = entity.worldObj;
+        var movementSpeedAttributeId = EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MOVEMENT_SPEED, "glass");
 
         if (!this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").canPlayerUse(entity)) {
             this.setSpeedBlend(stack, 0F);
 
-            EntityUtils.removeAttribute(entity, Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, movementSpeedAttributeId);
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, movementSpeedAttributeId);
 
             return;
         }
 
-        if (level.isClientSide())
+        if (level.isRemote)
             return;
 
-        var position = entity.position();
-        var state = level.getFluidState(level.clip(new ClipContext(position, position.add(0, -2, 0), ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, entity)).getBlockPos());
+        var state = scanBelow(level, entity);
 
-        var attribute = Attributes.MOVEMENT_SPEED;
-        var operation = AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+        var attribute = RelicsAttributes.MOVEMENT_SPEED;
+        var operation = RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
 
         var targetProgress = 0F;
         var fluidAmount = 0;
         var progressBeforeUpdate = this.getSpeedBlend(stack);
 
         if (state.getType() != Fluids.EMPTY) {
-            var entry = this.getFluidEntries(entity, stack).get(state.getFluidType().toString());
+            var entry = this.getFluidEntries(entity, stack).get(state.getFluidKey());
 
             if (entry != null) {
                 targetProgress = 20F;
@@ -157,8 +151,8 @@ public class CutGlassBootItem extends WearableRelicItem {
             }
         }
 
-        if (targetProgress > 0F && entity.tickCount % 20 == 0) {
-            if (entity.getKnownMovement().multiply(1, 0, 1).length() > 0)
+        if (targetProgress > 0F && entity.ticksExisted % 20 == 0) {
+            if (KnownMovement.of(entity).multiply(1, 0, 1).length() > 0)
                 this.getRelicData(entity, stack).getLevelingData().addExperience("glass", "standing", 1);
 
             this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatisticData().getMetricData("duration").addValue(1);
@@ -176,16 +170,16 @@ public class CutGlassBootItem extends WearableRelicItem {
         var maxModifier = (float) (-0.5F + fluidAmount / 1000F * this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatData("speed").getValue());
 
         if (targetProgress <= 0F && progressBeforeUpdate > 1.0E-4F) {
-            var attributeInstance = entity.getAttribute(attribute);
+            var attributeInstance = RelicsAttributes.instance(entity, attribute);
 
             if (attributeInstance != null) {
-                var existing = attributeInstance.getModifier(movementSpeedAttributeId);
+                var existing = attributeInstance.getModifier(EntityUtils.getAttributeUUID(movementSpeedAttributeId));
 
                 if (existing != null) {
                     var ratioBeforeUpdate = progressBeforeUpdate / 20F;
 
                     if (ratioBeforeUpdate > 1.0E-4F)
-                        maxModifier = (float) (existing.amount() / ratioBeforeUpdate);
+                        maxModifier = (float) (existing.getAmount() / ratioBeforeUpdate);
                 }
             }
         }
@@ -199,21 +193,50 @@ public class CutGlassBootItem extends WearableRelicItem {
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
         super.onUnequip(slotContext, newStack, stack);
 
-        if (stack.getItem() == newStack.getItem())
+        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
             return;
 
-        EntityUtils.removeAttribute(slotContext.entity(), Attributes.MOVEMENT_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, Attributes.MOVEMENT_SPEED.value(), "glass"));
+        EntityUtils.removeAttribute(slotContext.entity(), RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MOVEMENT_SPEED, "glass"));
     }
 
     @Override
     public boolean canEquipFromUse(SlotContext slotContext, ItemStack stack) {
-        if (!(slotContext.entity() instanceof Player player))
+        if (!(slotContext.entity() instanceof EntityPlayer player))
             return false;
 
-        return Item.getPlayerPOVHitResult(player.level(), player, ClipContext.Fluid.SOURCE_ONLY).getType() == HitResult.Type.MISS;
+        var hit = this.getMovingObjectPositionFromPlayer(player.worldObj, player, true);
+
+        return hit == null || hit.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK;
     }
 
-    public int getMaxCapacity(LivingEntity entity, ItemStack stack) {
+    /**
+     * Upstream clips 2 blocks down from the feet (outline shapes, any fluid): the first block with a fluid or a solid
+     * shape decides.
+     */
+    private static FluidState scanBelow(World level, EntityLivingBase entity) {
+        int x = MathHelper.floor_double(entity.posX);
+        int z = MathHelper.floor_double(entity.posZ);
+        double feet = entity.boundingBox.minY;
+
+        for (int y = MathHelper.floor_double(feet); y >= MathHelper.floor_double(feet - 2D); y--) {
+            var block = level.getBlock(x, y, z);
+            var fluid = FluidState.of(level, x, y, z);
+
+            if (!fluid.isEmpty())
+                return fluid;
+
+            if (block.getMaterial() != Material.air && block.canCollideCheck(level.getBlockMetadata(x, y, z), false))
+                break;
+        }
+
+        return FluidState.EMPTY;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    public int getMaxCapacity(EntityLivingBase entity, ItemStack stack) {
         var amount = 0;
 
         for (var fluid : this.getFluidEntries(entity, stack).values())
@@ -224,21 +247,21 @@ public class CutGlassBootItem extends WearableRelicItem {
         return Math.max(amount, capacity);
     }
 
-    public int getMaxFluidEntries(LivingEntity entity, ItemStack stack) {
+    public int getMaxFluidEntries(EntityLivingBase entity, ItemStack stack) {
         var maxFluids = (int) MathUtils.round(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatData("max_fluids").getValue(), 0);
 
         return Math.max(this.getFluidEntries(entity, stack).size(), maxFluids);
     }
 
-    public int getSelectedFluidIndex(LivingEntity entity, ItemStack stack) {
-        return Math.clamp(stack.getOrDefault(RelicsDataComponents.CUT_GLASS_BOOT_SELECTED_FLUID_INDEX, 0), 0, this.getFluidEntries(entity, stack).size());
+    public int getSelectedFluidIndex(EntityLivingBase entity, ItemStack stack) {
+        return clamp(RelicsDataComponents.CUT_GLASS_BOOT_SELECTED_FLUID_INDEX.getOrDefault(stack, 0), 0, this.getFluidEntries(entity, stack).size());
     }
 
-    public void setSelectedFluidIndex(LivingEntity entity, ItemStack stack, int index) {
-        stack.set(RelicsDataComponents.CUT_GLASS_BOOT_SELECTED_FLUID_INDEX, Math.clamp(index, 0, this.getFluidEntries(entity, stack).size()));
+    public void setSelectedFluidIndex(EntityLivingBase entity, ItemStack stack, int index) {
+        RelicsDataComponents.CUT_GLASS_BOOT_SELECTED_FLUID_INDEX.set(stack, clamp(index, 0, this.getFluidEntries(entity, stack).size()));
     }
 
-    public Fluid getSelectedFluid(LivingEntity entity, ItemStack stack) {
+    public Fluid getSelectedFluid(EntityLivingBase entity, ItemStack stack) {
         var vals = new ArrayList<>(this.getFluidEntries(entity, stack).values());
 
         if (vals.isEmpty())
@@ -246,30 +269,30 @@ public class CutGlassBootItem extends WearableRelicItem {
 
         var idx = Math.max(0, Math.min(vals.size() - 1, this.getSelectedFluidIndex(entity, stack)));
 
-        return BuiltInRegistries.FLUID.get(ResourceLocation.parse(vals.get(idx).getFluid()));
+        return Fluids.byName(vals.get(idx).getFluid());
     }
 
-    public Map<String, FluidEntry> getFluidEntries(LivingEntity entity, ItemStack stack) {
-        var stored = stack.getOrDefault(RelicsDataComponents.CUT_GLASS_BOOT_FLUIDS, Map.<String, FluidEntry>of());
+    public Map<String, FluidEntry> getFluidEntries(EntityLivingBase entity, ItemStack stack) {
+        var stored = RelicsDataComponents.CUT_GLASS_BOOT_FLUIDS.getOrDefault(stack, Map.<String, FluidEntry>of());
 
-        return new HashMap<>(stored);
+        return new LinkedHashMap<>(stored);
     }
 
-    public void setFluidEntries(LivingEntity entity, ItemStack stack, Map<String, FluidEntry> entries) {
-        var copy = new HashMap<>(entries);
+    public void setFluidEntries(EntityLivingBase entity, ItemStack stack, Map<String, FluidEntry> entries) {
+        var copy = new LinkedHashMap<>(entries);
 
-        stack.set(RelicsDataComponents.CUT_GLASS_BOOT_FLUIDS, copy);
+        RelicsDataComponents.CUT_GLASS_BOOT_FLUIDS.set(stack, copy);
     }
 
     public float getSpeedBlend(ItemStack stack) {
-        return Math.clamp(stack.getOrDefault(RelicsDataComponents.CUT_GLASS_BOOT_SPEED_BLEND, 0F), 0F, 20F);
+        return Math.max(0F, Math.min(20F, RelicsDataComponents.CUT_GLASS_BOOT_SPEED_BLEND.getOrDefault(stack, 0F)));
     }
 
     public void setSpeedBlend(ItemStack stack, float value) {
-        stack.set(RelicsDataComponents.CUT_GLASS_BOOT_SPEED_BLEND, Math.clamp(value, 0F, 20F));
+        RelicsDataComponents.CUT_GLASS_BOOT_SPEED_BLEND.set(stack, Math.max(0F, Math.min(20F, value)));
     }
 
-    public void setFluidEntry(LivingEntity entity, ItemStack stack, FluidEntry entry) {
+    public void setFluidEntry(EntityLivingBase entity, ItemStack stack, FluidEntry entry) {
         var entries = this.getFluidEntries(entity, stack);
 
         entries.put(entry.getFluid(), entry);
@@ -277,7 +300,7 @@ public class CutGlassBootItem extends WearableRelicItem {
         this.setFluidEntries(entity, stack, entries);
     }
 
-    public void removeFluidEntry(LivingEntity entity, ItemStack stack, FluidEntry entry) {
+    public void removeFluidEntry(EntityLivingBase entity, ItemStack stack, FluidEntry entry) {
         var entries = this.getFluidEntries(entity, stack);
 
         entries.remove(entry.getFluid());
@@ -285,13 +308,13 @@ public class CutGlassBootItem extends WearableRelicItem {
         this.setFluidEntries(entity, stack, entries);
     }
 
-    public int getTotalAmount(LivingEntity entity, ItemStack stack) {
+    public int getTotalAmount(EntityLivingBase entity, ItemStack stack) {
         var total = 0;
         for (var e : this.getFluidEntries(entity, stack).values()) total += e.getAmount();
         return total;
     }
 
-    public boolean canAdd(LivingEntity entity, ItemStack stack, String fluidKey, int amount) {
+    public boolean canAdd(EntityLivingBase entity, ItemStack stack, String fluidKey, int amount) {
         var entries = this.getFluidEntries(entity, stack);
         var total = getTotalAmount(entity, stack);
 
@@ -301,7 +324,7 @@ public class CutGlassBootItem extends WearableRelicItem {
         return entries.containsKey(fluidKey) || entries.size() < getMaxFluidEntries(entity, stack);
     }
 
-    public void addAmount(LivingEntity entity, ItemStack stack, String fluidKey, int amount) {
+    public void addAmount(EntityLivingBase entity, ItemStack stack, String fluidKey, int amount) {
         var entries = this.getFluidEntries(entity, stack);
         var cur = entries.getOrDefault(fluidKey, FluidEntry.EMPTY.toBuilder().fluid(fluidKey).build());
         var updated = cur.toBuilder().amount(cur.getAmount() + amount).build();
@@ -311,7 +334,7 @@ public class CutGlassBootItem extends WearableRelicItem {
         this.setFluidEntries(entity, stack, entries);
     }
 
-    public void consumeSelected(LivingEntity entity, ItemStack stack, int amount) {
+    public void consumeSelected(EntityLivingBase entity, ItemStack stack, int amount) {
         var entries = this.getFluidEntries(entity, stack);
 
         if (entries.isEmpty())
@@ -332,61 +355,56 @@ public class CutGlassBootItem extends WearableRelicItem {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        var stack = player.getItemInHand(hand);
+    public InteractionResultHolder<ItemStack> use(World level, EntityPlayer player, InteractionHand hand) {
+        var stack = player.getHeldItem();
 
         if (!this.getRelicData(player, stack).getAbilitiesData().getAbilityData("glass").canPlayerUse(player))
             return InteractionResultHolder.pass(stack);
 
-        var hitResult = Item.getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
+        // Source blocks only, as upstream's ClipContext.Fluid.SOURCE_ONLY (1.7.10's liquid raytrace stops at meta 0).
+        var hit = this.getMovingObjectPositionFromPlayer(level, player, true);
 
-        if (hitResult.getType() != HitResult.Type.BLOCK)
+        if (hit == null || hit.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK)
             return InteractionResultHolder.pass(stack);
 
-        var pos = hitResult.getBlockPos();
-        var face = hitResult.getDirection();
+        int x = hit.blockX, y = hit.blockY, z = hit.blockZ;
+        var face = hit.sideHit;
 
-        var fluidState = level.getFluidState(pos);
+        if (!level.canMineBlock(player, x, y, z))
+            return InteractionResultHolder.fail(stack);
+
+        var fluidState = FluidState.of(level, x, y, z);
         var type = fluidState.getType();
         var perUse = 1000;
 
-        if (type != Fluids.EMPTY && fluidState.isSource()) {
-            var fluidKey = BuiltInRegistries.FLUID.getKey(type).toString();
+        if (fluidState.isSource()) {
+            var fluidKey = fluidState.getFluidKey();
 
             if (!this.canAdd(player, stack, fluidKey, perUse))
                 return InteractionResultHolder.pass(stack);
 
-            var state = level.getBlockState(pos);
-            var block = state.getBlock();
+            if (!player.canPlayerEdit(x, y, z, face, stack))
+                return InteractionResultHolder.fail(stack);
 
-            if (block instanceof BucketPickup pickup) {
-                if (level.isClientSide())
-                    return InteractionResultHolder.sidedSuccess(stack, true);
+            if (level.isRemote)
+                return InteractionResultHolder.sidedSuccess(stack, true);
 
-                var result = pickup.pickupBlock(player, level, pos, state);
+            var block = level.getBlock(x, y, z);
 
-                if (result.isEmpty())
+            if (block instanceof IFluidBlock fluidBlock && !(block instanceof BlockLiquid)) {
+                var drained = fluidBlock.drain(level, x, y, z, true);
+
+                if (drained == null || drained.amount <= 0)
                     return InteractionResultHolder.fail(stack);
-
-                this.addAmount(player, stack, fluidKey, perUse);
-
-                this.playFluidSound(type, null, level, pos, SoundActions.BUCKET_FILL, SoundSource.PLAYERS, 1F, 1F);
-
-                return InteractionResultHolder.sidedSuccess(stack, false);
-            } else if (block instanceof LiquidBlock) {
-                if (level.isClientSide())
-                    return InteractionResultHolder.sidedSuccess(stack, true);
-
-                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
-
-                this.addAmount(player, stack, fluidKey, perUse);
-
-                this.playFluidSound(type, null, level, pos, SoundActions.BUCKET_FILL, SoundSource.PLAYERS, 1F, 1F);
-
-                return InteractionResultHolder.sidedSuccess(stack, false);
+            } else {
+                level.setBlockToAir(x, y, z);
             }
 
-            return InteractionResultHolder.pass(stack);
+            this.addAmount(player, stack, fluidKey, perUse);
+
+            playFluidSound(type, level, x, y, z, false);
+
+            return InteractionResultHolder.sidedSuccess(stack, false);
         }
 
         var selectedFluid = this.getSelectedFluid(player, stack);
@@ -395,264 +413,198 @@ public class CutGlassBootItem extends WearableRelicItem {
         if (selectedFluid == Fluids.EMPTY || totalAmount < perUse)
             return InteractionResultHolder.pass(stack);
 
-        var placePos = pos.relative(face);
+        var block = selectedFluid == Fluids.WATER ? Blocks.flowing_water : selectedFluid == Fluids.LAVA ? Blocks.flowing_lava : selectedFluid.getBlock();
 
-        if (!player.mayUseItemAt(placePos, face, stack))
+        if (block == null)
+            return InteractionResultHolder.pass(stack);
+
+        // The block clicked is replaced when it is replaceable (tall grass, snow...), as a bucket does; else its neighbour.
+        if (!level.getBlock(x, y, z).isReplaceable(level, x, y, z)) {
+            switch (face) {
+                case 0 -> y--;
+                case 1 -> y++;
+                case 2 -> z--;
+                case 3 -> z++;
+                case 4 -> x--;
+                case 5 -> x++;
+                default -> {
+                }
+            }
+        }
+
+        if (!player.canPlayerEdit(x, y, z, face, stack))
             return InteractionResultHolder.fail(stack);
 
-        if (level.isClientSide())
+        var target = level.getBlock(x, y, z);
+        var material = target.getMaterial();
+
+        if (!level.isAirBlock(x, y, z) && material.isSolid() && FluidState.fluidOf(target) != selectedFluid)
+            return InteractionResultHolder.fail(stack);
+
+        if (level.isRemote)
             return InteractionResultHolder.sidedSuccess(stack, true);
 
-        var fluidType = selectedFluid.getFluidType();
-        var stackForCheck = new FluidStack(selectedFluid, perUse);
+        // Vanilla's rule for water in the Nether (FluidType#isVaporizedOnPlacement upstream).
+        if (level.provider.isHellWorld && block.getMaterial() == Material.water) {
+            this.consumeSelected(player, stack, perUse);
 
-        if (fluidType.isVaporizedOnPlacement(level, placePos, stackForCheck)) {
-            if (!level.isClientSide()) {
-                this.consumeSelected(player, stack, perUse);
+            level.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "random.fizz", 0.5F, 2.6F + (level.rand.nextFloat() - level.rand.nextFloat()) * 0.8F);
 
-                fluidType.onVaporize(player, level, placePos, stackForCheck);
-
-                this.playFluidSound(selectedFluid, null, level, placePos, SoundActions.FLUID_VAPORIZE, SoundSource.BLOCKS, 1F, 1F);
-            }
+            for (int i = 0; i < 8; i++)
+                level.spawnParticle("largesmoke", x + Math.random(), y + Math.random(), z + Math.random(), 0D, 0D, 0D);
 
             return InteractionResultHolder.sidedSuccess(stack, false);
         }
 
-        var stateForPlacement = fluidType.getStateForPlacement(level, placePos, stackForCheck);
+        if (!level.isRemote && !material.isSolid() && !material.isLiquid() && material != Material.air)
+            level.func_147480_a(x, y, z, true);
 
-        if (stateForPlacement.isEmpty())
-            return InteractionResultHolder.fail(stack);
-
-        var placeState = stateForPlacement.createLegacyBlock();
-        var placeBlockState = level.getBlockState(placePos);
-
-        if (!placeBlockState.isAir() && !placeBlockState.canBeReplaced() && placeBlockState.getFluidState().getType() != selectedFluid)
-            return InteractionResultHolder.fail(stack);
-
-        level.setBlockAndUpdate(placePos, placeState);
+        level.setBlock(x, y, z, block, 0, 3);
 
         this.consumeSelected(player, stack, perUse);
 
-        this.playFluidSound(selectedFluid, null, level, placePos, SoundActions.BUCKET_EMPTY, SoundSource.PLAYERS, 1F, 1F);
+        playFluidSound(selectedFluid, level, x, y, z, true);
 
         return InteractionResultHolder.sidedSuccess(stack, false);
     }
 
-    private void playFluidSound(Fluid fluid, @Nullable Player player, Level level, net.minecraft.core.BlockPos pos, net.neoforged.neoforge.common.SoundAction action, SoundSource source, float volume, float pitch) {
-        if (level.isClientSide())
+    /**
+     * 1.7.10 has no bucket sounds: lava pops, everything else splashes.
+     */
+    private static void playFluidSound(Fluid fluid, World level, int x, int y, int z, boolean empty) {
+        if (level.isRemote)
             return;
 
-        var type = fluid.getFluidType();
-        var sound = type.getSound(player, level, pos, action);
+        var pitch = empty ? 0.8F : 1.1F;
 
-        if (sound == null) {
-            if (action == SoundActions.BUCKET_FILL)
-                sound = (fluid == Fluids.LAVA) ? SoundEvents.BUCKET_FILL_LAVA : SoundEvents.BUCKET_FILL;
-            else if (action == SoundActions.BUCKET_EMPTY)
-                sound = (fluid == Fluids.LAVA) ? SoundEvents.BUCKET_EMPTY_LAVA : SoundEvents.BUCKET_EMPTY;
+        if (fluid == Fluids.LAVA || (fluid.getBlock() != null && fluid.getBlock().getMaterial() == Material.lava))
+            level.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "liquid.lavapop", 0.6F, pitch);
+        else
+            level.playSoundEffect(x + 0.5D, y + 0.5D, z + 0.5D, "game.neutral.swim.splash", 0.5F, pitch);
+    }
+
+    public static String fluidName(Fluid fluid) {
+        return fluid.getLocalizedName(new FluidStack(fluid, 1000));
+    }
+
+    /** Upstream's tooltip image: the flask, then a line per stored fluid. */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public List<String> getTooltipImageLines(ItemStack stack, @Nullable EntityPlayer player) {
+        var lines = new ArrayList<String>();
+        var list = new ArrayList<>(this.getFluidEntries(player, stack).values());
+        var selected = this.getSelectedFluidIndex(player, stack);
+        var ticks = player == null ? 0 : player.ticksExisted;
+
+        lines.add(TooltipImages.MARKER);
+
+        for (int i = 0; i < list.size(); i++) {
+            var entry = list.get(i);
+            var fluid = Fluids.byName(entry.getFluid());
+
+            if (fluid == Fluids.EMPTY)
+                continue;
+
+            var line = EnumChatFormatting.GRAY + "" + EnumChatFormatting.BOLD + (i == list.size() - 1 ? "\u2517\u2501" : "\u2523\u2501") + EnumChatFormatting.RESET + EnumChatFormatting.GRAY + fluidName(fluid) + ": " + entry.getAmount() + " mB";
+
+            if (i == selected)
+                line += (ticks % 30 <= 15 ? EnumChatFormatting.WHITE : EnumChatFormatting.GOLD) + " \u25c0";
+
+            lines.add(line);
         }
 
-        if (sound != null)
-            level.playSound(player, pos, sound, source, volume, pitch);
+        return lines;
     }
 
     @Override
-    public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-        return Optional.of(new CutGlassBootTooltip(new ArrayList<>(this.getFluidEntries(null, stack).values()), this.getSelectedFluidIndex(null, stack), this.getMaxCapacity(null, stack)));
+    @SideOnly(Side.CLIENT)
+    public TooltipImages.Image getTooltipImage(ItemStack stack) {
+        var entries = new ArrayList<FluidFlaskImage.Entry>();
+
+        for (var entry : this.getFluidEntries(null, stack).values()) {
+            var fluid = Fluids.byName(entry.getFluid());
+
+            if (fluid != Fluids.EMPTY && entry.getAmount() > 0)
+                entries.add(new FluidFlaskImage.Entry(fluid, entry.getAmount()));
+        }
+
+        return new FluidFlaskImage(entries, this.getMaxCapacity(null, stack));
     }
 
-    public record CutGlassBootTooltip(List<FluidEntry> fluids, int selectedFluid, int capacity) implements TooltipComponent {
+    // IFluidContainerItem: the Forge 1.7.10 tank (upstream's CutGlassBootFluidHandler). The selected fluid is the tank.
 
+    private boolean tankUsable(ItemStack container) {
+        return this.getRelicData(null, container).getAbilitiesData().getAbilityData("glass").canPlayerUse(null);
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public record ClientCutGlassBootTooltip(CutGlassBootTooltip tooltip) implements ClientTooltipComponent {
-        @Override
-        public int getHeight() {
-            var MC = Minecraft.getInstance();
+    @Override
+    public FluidStack getFluid(ItemStack container) {
+        if (!tankUsable(container))
+            return null;
 
-            var baseHeight = 22;
+        var fluid = this.getSelectedFluid(null, container);
 
-            var lines = 0;
+        if (fluid == Fluids.EMPTY)
+            return null;
 
-            for (var e : tooltip.fluids())
-                if (e != null && e.getAmount() > 0)
-                    lines++;
+        var list = new ArrayList<>(this.getFluidEntries(null, container).values());
 
-            var gap = lines > 0 ? 14 : 0;
+        if (list.isEmpty())
+            return null;
 
-            return baseHeight + gap + lines * MC.font.lineHeight;
-        }
+        var entry = list.get(clamp(this.getSelectedFluidIndex(null, container), 0, list.size() - 1));
 
-        @Override
-        public int getWidth(Font font) {
-            var maxWidth = 100;
+        return new FluidStack(fluid, entry.getAmount());
+    }
 
-            for (var line : this.constructTooltip()) {
-                var width = Minecraft.getInstance().font.width(line);
+    @Override
+    public int getCapacity(ItemStack container) {
+        return this.getMaxCapacity(null, container);
+    }
 
-                if (width > maxWidth)
-                    maxWidth = width;
-            }
+    @Override
+    public int fill(ItemStack container, FluidStack resource, boolean doFill) {
+        if (resource == null || resource.amount <= 0 || resource.getFluid() == null || !tankUsable(container))
+            return 0;
 
-            return maxWidth + 4;
-        }
+        var entries = this.getFluidEntries(null, container);
+        var fluidKey = resource.getFluid().getName();
 
-        @Override
-        public void renderImage(Font font, int mouseX, int mouseY, GuiGraphics guiGraphics) {
-            var MC = Minecraft.getInstance();
-            var player = MC.player;
+        if (!entries.containsKey(fluidKey) && entries.size() >= this.getMaxFluidEntries(null, container))
+            return 0;
 
-            if (player == null)
-                return;
+        var space = this.getMaxCapacity(null, container) - this.getTotalAmount(null, container);
 
-            var pose = guiGraphics.pose();
+        if (space <= 0)
+            return 0;
 
-            int capacity = tooltip.capacity();
-            var list = tooltip.fluids();
+        var toFill = clamp(resource.amount, 0, Math.min(space, 1000));
 
-            int total = 0;
+        if (toFill <= 0)
+            return 0;
 
-            for (var entry : list)
-                total += entry.getAmount();
+        if (doFill)
+            this.addAmount(null, container, fluidKey, toFill);
 
-            var overlay = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/tooltip/cut_glass_boot/flask.png");
-            var atlasLoc = InventoryMenu.BLOCK_ATLAS;
-            var atlas = MC.getTextureAtlas(atlasLoc);
+        return toFill;
+    }
 
-            int innerX = 4;
-            int innerY = 2;
-            int innerW = 160;
-            int innerH = 16;
+    @Override
+    public FluidStack drain(ItemStack container, int maxDrain, boolean doDrain) {
+        if (maxDrain <= 0)
+            return null;
 
-            pose.pushPose();
+        var inTank = this.getFluid(container);
 
-            int filledW = Math.min(innerW, Math.round(innerW * (total / (float) capacity)));
-            int used = 0;
+        if (inTank == null || inTank.amount <= 0)
+            return null;
 
-            for (int i = 0; i < list.size(); i++) {
-                var entry = list.get(i);
+        var toDrain = Math.min(inTank.amount, maxDrain);
 
-                var fluid = BuiltInRegistries.FLUID.get(ResourceLocation.parse(entry.getFluid()));
+        if (doDrain)
+            this.consumeSelected(null, container, toDrain);
 
-                if (fluid == Fluids.EMPTY)
-                    continue;
-
-                int segW = (total == 0) ? 0 : Math.round(filledW * (entry.getAmount() / (float) total));
-
-                if (i == list.size() - 1)
-                    segW = Math.max(0, filledW - used);
-
-                if (segW <= 0)
-                    continue;
-
-                if (used >= filledW)
-                    break;
-
-                var ext = IClientFluidTypeExtensions.of(fluid);
-
-                var still = ext.getStillTexture();
-                var sprite = atlas.apply(still);
-                var contents = sprite.contents();
-
-                int spriteW = contents.width();
-                int spriteH = contents.height();
-                int spriteX0 = sprite.getX();
-                int spriteY0 = sprite.getY();
-
-                int argb = ext.getTintColor();
-
-                int a = (argb >> 24) & 0xFF;
-                int r = (argb >> 16) & 0xFF;
-                int g = (argb >> 8) & 0xFF;
-                int b = argb & 0xFF;
-
-                int drawX = mouseX + innerX + used;
-                int drawYBase = mouseY + innerY;
-                int remainingW = Math.min(segW, filledW - used);
-
-                int localX = 0;
-
-                while (remainingW > 0) {
-                    int takeW = Math.min(spriteW - localX, remainingW);
-
-                    int yRemaining = innerH;
-                    int localY = 0;
-                    int drawY = drawYBase;
-
-                    while (yRemaining > 0) {
-                        int takeH = Math.min(spriteH - localY, yRemaining);
-
-                        GUIRenderer.begin(atlasLoc, pose)
-                                .anchor(SpriteAnchor.TOP_LEFT)
-                                .pos(drawX, drawY)
-                                .patternSize(takeW, takeH)
-                                .texOff(spriteX0 + localX, spriteY0 + localY)
-                                .color(r, g, b, a)
-                                .end();
-
-                        drawY += takeH;
-                        yRemaining -= takeH;
-                        localY = (localY + takeH) % spriteH;
-                    }
-
-                    drawX += takeW;
-                    remainingW -= takeW;
-                    localX = (localX + takeW) % spriteW;
-                }
-
-                used += segW;
-            }
-
-            GUIRenderer.begin(overlay, pose)
-                    .anchor(SpriteAnchor.TOP_LEFT)
-                    .pos(mouseX, mouseY)
-                    .end();
-
-            pose.popPose();
-
-            int textX = mouseX + innerX;
-            int textY = mouseY + innerY + innerH + 4;
-
-            for (var line : this.constructTooltip()) {
-                guiGraphics.drawString(font, line, textX, textY, 0xFFFFFF, false);
-
-                textY += font.lineHeight;
-            }
-        }
-
-        private List<Component> constructTooltip() {
-            var MC = Minecraft.getInstance();
-            var list = tooltip.fluids();
-
-            var result = new ArrayList<Component>();
-
-            for (int i = 0; i < list.size(); i++) {
-                var entry = list.get(i);
-
-                var fluid = BuiltInRegistries.FLUID.get(ResourceLocation.parse(entry.getFluid()));
-                if (fluid == Fluids.EMPTY) continue;
-
-                var fluidComponent = Component.literal(fluid.getFluidType().getDescription().getString());
-
-                var isSelected = i == tooltip.selectedFluid();
-
-                var line = Component.empty()
-                        .append(Component.literal(i == list.size() - 1 ? "┗━" : "┣━").withStyle(ChatFormatting.BOLD))
-                        .append(fluidComponent)
-                        .append(": ")
-                        .append(String.valueOf(entry.getAmount()))
-                        .append(" mB")
-                        .withStyle(ChatFormatting.GRAY);
-
-                if (isSelected)
-                    line.append(Component.literal(" ◀").withStyle(MC.player.tickCount % 30 <= 15 ? ChatFormatting.WHITE : ChatFormatting.GOLD));
-
-                result.add(line);
-            }
-
-            return result;
-        }
+        return new FluidStack(inTank.getFluid(), toDrain);
     }
 
     @EventBusSubscriber
@@ -661,42 +613,48 @@ public class CutGlassBootItem extends WearableRelicItem {
         public static void onFluidCollision(FluidCollisionEvent event) {
             var entity = event.getEntity();
 
-            if (entity.isInFluidType())
+            if (entity.isSneaking() || EntityUtils.isInLiquid(entity))
                 return;
 
-            if (entity.isShiftKeyDown())
-                return;
+            var key = FluidState.fluidOf(event.getFluid()).getName();
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.CUT_GLASS_BOOT.get(), "glass")) {
                 var fluids = ((CutGlassBootItem) entry.relic()).getFluidEntries(entity, entry.stack());
 
-                if (!fluids.containsKey(event.getFluid().getFluidType().toString()))
+                if (!fluids.containsKey(key))
                     continue;
 
                 event.setCanceled(true);
+
+                return;
             }
         }
     }
 
-    @EventBusSubscriber
+    @EventBusSubscriber(side = Side.CLIENT)
     public static class ClientEvents {
+        /**
+         * Sneak and scroll with the boot in hand to pick the fluid to place.
+         */
         @SubscribeEvent
-        public static void onMouseScroll(InputEvent.MouseScrollingEvent event) {
-            var player = Minecraft.getInstance().player;
-
-            if (player == null || !player.isShiftKeyDown())
+        public static void onMouseScroll(MouseEvent event) {
+            if (event.dwheel == 0)
                 return;
 
-            for (var stack : Arrays.asList(player.getMainHandItem(), player.getOffhandItem())) {
-                if (!(stack.getItem() instanceof CutGlassBootItem))
-                    continue;
+            var mc = Minecraft.getMinecraft();
+            var player = mc.thePlayer;
 
-                NetworkHandler.sendToServer(new C2SCycleFluid((int) Math.round(event.getScrollDeltaY())));
+            if (player == null || mc.currentScreen != null || !player.isSneaking())
+                return;
 
-                event.setCanceled(true);
+            var stack = player.getHeldItem();
 
-                break;
-            }
+            if (stack == null || !(stack.getItem() instanceof CutGlassBootItem))
+                return;
+
+            NetworkHandler.sendToServer(new C2SCycleFluid(event.dwheel > 0 ? 1 : -1));
+
+            event.setCanceled(true);
         }
     }
 
@@ -707,7 +665,7 @@ public class CutGlassBootItem extends WearableRelicItem {
         private String fluid;
         private int amount;
 
-        public static final FluidEntry EMPTY = new FluidEntry(Fluids.EMPTY.toString(), 0);
+        public static final FluidEntry EMPTY = new FluidEntry("", 0);
 
         public static final Codec<FluidEntry> CODEC = RecordCodecBuilder.create(instance ->
                 instance.group(
@@ -717,151 +675,4 @@ public class CutGlassBootItem extends WearableRelicItem {
         );
     }
 
-    public static class CutGlassBootFluidHandler implements IFluidHandlerItem {
-        private final ItemStack container;
-        private final CutGlassBootItem item;
-
-        public CutGlassBootFluidHandler(ItemStack stack) {
-            this.container = stack;
-            this.item = (CutGlassBootItem) stack.getItem();
-        }
-
-        @Override
-        public ItemStack getContainer() {
-            return container;
-        }
-
-        @Override
-        public int getTanks() {
-            return 1;
-        }
-
-        @Override
-        public FluidStack getFluidInTank(int tank) {
-            if (!item.getRelicData(null, container).getAbilitiesData().getAbilityData("glass").canPlayerUse(null))
-                return FluidStack.EMPTY;
-
-            var fluid = item.getSelectedFluid(null, container);
-
-            if (fluid == Fluids.EMPTY)
-                return FluidStack.EMPTY;
-
-            var entries = item.getFluidEntries(null, container);
-            var selected = item.getSelectedFluidIndex(null, container);
-
-            var list = new ArrayList<>(entries.values());
-
-            if (list.isEmpty())
-                return FluidStack.EMPTY;
-
-            var entry = list.get(Math.clamp(selected, 0, list.size() - 1));
-
-            return new FluidStack(fluid, entry.getAmount());
-        }
-
-        @Override
-        public int getTankCapacity(int tank) {
-            return item.getMaxCapacity(null, container);
-        }
-
-        @Override
-        public boolean isFluidValid(int tank, FluidStack stack) {
-            return !stack.isEmpty();
-        }
-
-        @Override
-        public int fill(FluidStack resource, FluidAction action) {
-            if (!item.getRelicData(null, container).getAbilitiesData().getAbilityData("glass").canPlayerUse(null))
-                return 0;
-
-            if (resource.isEmpty())
-                return 0;
-
-            if (!isFluidValid(0, resource))
-                return 0;
-
-            var capacity = getTankCapacity(0);
-            var maxFluidEntries = item.getMaxFluidEntries(null, container);
-
-            var entries = item.getFluidEntries(null, container);
-            var fluidKey = resource.getFluid().toString();
-
-            var hasFluid = entries.containsKey(fluidKey);
-
-            if (!hasFluid && entries.size() >= maxFluidEntries)
-                return 0;
-
-            var currentTotal = 0;
-
-            for (var entry : entries.values())
-                currentTotal += entry.getAmount();
-
-            var space = capacity - currentTotal;
-
-            if (space <= 0)
-                return 0;
-
-            var step = 1000;
-            var toFill = Math.clamp(resource.getAmount(), 0, Math.min(space, step));
-
-            if (toFill <= 0)
-                return 0;
-
-            if (action.execute())
-                item.addAmount(null, container, fluidKey, toFill);
-
-            return toFill;
-        }
-
-        @Override
-        public FluidStack drain(FluidStack resource, FluidAction action) {
-            if (!item.getRelicData(null, container).getAbilitiesData().getAbilityData("glass").canPlayerUse(null))
-                return FluidStack.EMPTY;
-
-            if (resource.isEmpty())
-                return FluidStack.EMPTY;
-
-            var inTank = this.getFluidInTank(0);
-
-            if (inTank.isEmpty())
-                return FluidStack.EMPTY;
-
-            if (inTank.getFluid() != resource.getFluid())
-                return FluidStack.EMPTY;
-
-            var toDrain = Math.min(inTank.getAmount(), resource.getAmount());
-
-            if (toDrain <= 0)
-                return FluidStack.EMPTY;
-
-            if (action.execute())
-                item.consumeSelected(null, container, toDrain);
-
-            return new FluidStack(inTank.getFluid(), toDrain);
-        }
-
-        @Override
-        public FluidStack drain(int maxDrain, FluidAction action) {
-            if (!item.getRelicData(null, container).getAbilitiesData().getAbilityData("glass").canPlayerUse(null))
-                return FluidStack.EMPTY;
-
-            if (maxDrain <= 0)
-                return FluidStack.EMPTY;
-
-            var inTank = this.getFluidInTank(0);
-
-            if (inTank.isEmpty())
-                return FluidStack.EMPTY;
-
-            var toDrain = Math.min(inTank.getAmount(), maxDrain);
-
-            if (toDrain <= 0)
-                return FluidStack.EMPTY;
-
-            if (action.execute())
-                item.consumeSelected(null, container, toDrain);
-
-            return new FluidStack(inTank.getFluid(), toDrain);
-        }
-    }
 }

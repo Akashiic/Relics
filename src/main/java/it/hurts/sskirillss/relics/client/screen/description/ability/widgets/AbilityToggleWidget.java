@@ -1,6 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.ability.AbilityDescriptionScreen;
@@ -11,8 +11,8 @@ import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.description.ability.C2SChangeAbilityEnabled;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.util.ResourceLocation;
 
 public class AbilityToggleWidget extends AbstractDescriptionWidget {
     public static final int WIDTH = 10;
@@ -23,7 +23,7 @@ public class AbilityToggleWidget extends AbstractDescriptionWidget {
     public static final int TITLE_X = 114;
     public static final int TITLE_OFFSET = WIDTH + 1;
 
-    private static final ResourceLocation SWITCH_OUTLINE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_outline.png");
+    private static final ResourceLocation SWITCH_OUTLINE = new ResourceLocation(Relics.MODID, "textures/gui/description/general/rank_modifier_switch_outline.png");
 
     private final AbilityDescriptionScreen screen;
     private final ToggleSwitchAnimator switches = new ToggleSwitchAnimator();
@@ -55,7 +55,7 @@ public class AbilityToggleWidget extends AbstractDescriptionWidget {
 
     @Override
     public void onPress() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = this.screen.getStack();
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic))
@@ -69,7 +69,7 @@ public class AbilityToggleWidget extends AbstractDescriptionWidget {
     }
 
     private boolean isAbilityEnabled() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = this.screen.getStack();
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic))

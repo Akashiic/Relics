@@ -1,16 +1,16 @@
 package it.hurts.sskirillss.relics.dev.chromatic_aberration;
 
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.dev.anchor.Anchor;
 import it.hurts.sskirillss.relics.dev.anchor.EntityAnchor;
 import it.hurts.sskirillss.relics.dev.anchor.PositionAnchor;
 import lombok.Data;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.Vec3;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -52,7 +52,7 @@ public class ChromaticAberration {
     }
 
     public static Builder builder(Entity entity) {
-        return ChromaticAberration.builder(new EntityAnchor(entity.getId()));
+        return ChromaticAberration.builder(new EntityAnchor(entity.getEntityId()));
     }
 
     public static Builder builder(Vec3 position) {
@@ -63,12 +63,12 @@ public class ChromaticAberration {
         return elapsedTime >= getDurationResolved();
     }
 
-    public boolean update(Player player) {
+    public boolean update(EntityPlayer player) {
         elapsedTime++;
         return isFinished();
     }
 
-    public float getStrength(@NotNull Player player) {
+    public float getStrength(@NotNull EntityPlayer player) {
         var df = distanceFactor(player);
         if (df <= 0F) return 0F;
         var tf = timeFactorSmooth();
@@ -76,11 +76,11 @@ public class ChromaticAberration {
         return df * tf * strength;
     }
 
-    private float distanceFactor(Player player) {
+    private float distanceFactor(EntityPlayer player) {
         var r = radius;
         if (r <= 0F) return 0F;
-        var src = anchor.getPosition(player.level());
-        var distance = (float) player.position().distanceTo(src);
+        var src = anchor.getPosition(player.worldObj);
+        var distance = (float) Vec3.position(player).distanceTo(src);
         if (distance < EPSILON) return 1F;
         if (distance >= r) return 0F;
         return Mth.clamp(1F - (distance / r), 0F, 1F);
@@ -140,12 +140,12 @@ public class ChromaticAberration {
     public static final StreamCodec<ByteBuf, ChromaticAberration> STREAM_CODEC = new StreamCodec<>() {
         @Override
         public ChromaticAberration decode(ByteBuf buffer) {
-            var fbb = new FriendlyByteBuf(buffer);
+            var fbb = buffer;
 
             var type = Anchor.AnchorType.values()[fbb.readByte()];
 
             var anchor = switch (type) {
-                case POSITION -> new PositionAnchor(new Vec3(FriendlyByteBuf.readVector3f(fbb)));
+                case POSITION -> new PositionAnchor(new Vec3(ByteBufCodecs.readVector3f(fbb)));
                 case ENTITY -> new EntityAnchor(fbb.readInt());
             };
 
@@ -166,13 +166,13 @@ public class ChromaticAberration {
 
         @Override
         public void encode(ByteBuf buffer, ChromaticAberration effect) {
-            var fbb = new FriendlyByteBuf(buffer);
+            var fbb = buffer;
             var anchor = effect.getAnchor();
 
             fbb.writeByte(anchor.getType().ordinal());
 
             switch (anchor.getType()) {
-                case POSITION -> FriendlyByteBuf.writeVector3f(fbb, ((PositionAnchor) anchor).getPosition().toVector3f());
+                case POSITION -> ByteBufCodecs.writeVector3f(fbb, ((PositionAnchor) anchor).getPosition().toVector3f());
                 case ENTITY -> fbb.writeInt(((EntityAnchor) anchor).getId());
             }
 

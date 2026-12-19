@@ -1,19 +1,16 @@
 package it.hurts.sskirillss.relics.client.astral;
 
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import net.minecraft.client.Minecraft;
+import net.minecraft.item.ItemStack;
+
+import java.util.*;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.item.astral_satchel.C2SMergeAstralSatchelItems;
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+
 
 public class AstralMotion {
     public static final float BIRTH_DURATION = 0.95F;
@@ -33,7 +30,7 @@ public class AstralMotion {
     public static final double OFFSET_DECAY = 2.5D;
     public static final long MERGE_TIMEOUT = 1_500_000_000L;
 
-    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Minecraft MC = Minecraft.getMinecraft();
     private static final Map<UUID, Long> BIRTHS = new HashMap<>();
     private static final Map<UUID, Slide> SLIDES = new HashMap<>();
     private static final Map<UUID, Vec3> OFFSETS = new HashMap<>();
@@ -116,12 +113,12 @@ public class AstralMotion {
             if (existing != null && existing.progress(0F) < 1F)
                 points.add(getPathPoint(existing.path(), existing.fraction(0F)));
             else if (offset != null)
-                points.add(path.getFirst().add(offset));
+                points.add(path.get(0).add(offset));
         }
 
         points.addAll(path);
 
-        SLIDES.put(id, new Slide(points, path.getFirst(), System.nanoTime(), thrown));
+        SLIDES.put(id, new Slide(points, path.get(0), System.nanoTime(), thrown));
     }
 
     public static void pulse(UUID id, float strength) {
@@ -185,7 +182,7 @@ public class AstralMotion {
     }
 
     private static void attract(List<AstralSatchelItem.Entry> entries, long now) {
-        var player = MC.player;
+        var player = MC.thePlayer;
 
         if (player == null)
             return;
@@ -205,7 +202,7 @@ public class AstralMotion {
             for (var j = i + 1; j < entries.size(); j++) {
                 var b = entries.get(j);
 
-                if (pulled.contains(b.id()) || !ItemStack.isSameItemSameComponents(a.stack(), b.stack()) || a.position().distanceTo(b.position()) > AstralSatchelItem.MERGE_RANGE)
+                if (pulled.contains(b.id()) || !AstralSatchelItem.isSameItemSameComponents(a.stack(), b.stack()) || a.position().distanceTo(b.position()) > AstralSatchelItem.MERGE_RANGE)
                     continue;
 
                 if ((long) a.amount() + b.amount() > AstralSatchelItem.getStackLimit(player, a.stack()))
@@ -374,7 +371,7 @@ public class AstralMotion {
             remaining -= length;
         }
 
-        return path.getLast();
+        return path.get(path.size() - 1);
     }
 
     public static List<Flyer> getFlyers() {
@@ -388,13 +385,13 @@ public class AstralMotion {
     }
 
     public static Vec3 getFlyerPosition(Flyer flyer, float partialTick) {
-        var player = MC.player;
+        var player = MC.thePlayer;
 
         if (player == null)
             return flyer.start();
 
         var t = getFlyerProgress(flyer);
-        var target = AstralSpace.getCamera(partialTick).add(player.getViewVector(1F).scale(0.7D)).add(0D, -0.55D, 0D);
+        var target = AstralSpace.getCamera(partialTick).add(Vec3.of(player.getLook(1F)).scale(0.7D)).add(0D, -0.55D, 0D);
         var control = flyer.start().lerp(target, 0.5D).add(0D, 1.2D, 0D).add(flyer.bend());
         var inverse = 1D - t;
 

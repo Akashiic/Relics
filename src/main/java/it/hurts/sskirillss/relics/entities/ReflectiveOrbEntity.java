@@ -1,6 +1,11 @@
 package it.hurts.sskirillss.relics.entities;
 
-import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailProvider;
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.Particles;
+import it.hurts.sskirillss.relics.utils.mc.BlockState;
+import it.hurts.sskirillss.relics.utils.mc.DamageSources;
+import it.hurts.sskirillss.relics.octolib.particle.trail.EntityTrailProvider;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
 import it.hurts.sskirillss.relics.items.relics.necklace.ReflectiveNecklaceItem;
 import it.hurts.sskirillss.relics.utils.MathUtils;
@@ -8,30 +13,30 @@ import it.hurts.sskirillss.relics.utils.ParticleUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableProjectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.nbt.NBTTagCompound;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
+import net.minecraft.util.DamageSource;
+import net.minecraft.potion.PotionEffect;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.entities.compat.ModernThrowableProjectile;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.entities.compat.BlockHitResult;
+import it.hurts.sskirillss.relics.entities.compat.EntityHitResult;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import org.joml.Vector3f;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ReflectiveOrbEntity extends ThrowableProjectile {
+public class ReflectiveOrbEntity extends ModernThrowableProjectile {
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(ReflectiveOrbEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> TARGETED = SynchedEntityData.defineId(ReflectiveOrbEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Vector3f> TARGET = SynchedEntityData.defineId(ReflectiveOrbEntity.class, EntityDataSerializers.VECTOR3);
@@ -43,7 +48,7 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
 
     @Getter
     @Setter
-    private ItemStack stack = ItemStack.EMPTY;
+    private ItemStack stack = null;
 
     private boolean bounced = false;
     private boolean takeBounces = false;
@@ -52,74 +57,81 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
     private List<String> impactedEntities = new ArrayList<>();
 
     public void setTarget(Vec3 target) {
-        this.getEntityData().set(TARGET, target.toVector3f());
+        this.entityData().set(TARGET, target.toVector3f());
     }
 
     public Vec3 getTarget() {
-        var target = this.getEntityData().get(TARGET);
+        var target = this.entityData().get(TARGET);
 
         return new Vec3(target.x(), target.y(), target.z());
     }
 
     public void setLifetime(int lifetime) {
-        this.getEntityData().set(LIFETIME, lifetime);
+        this.entityData().set(LIFETIME, lifetime);
     }
 
     public int getLifetime() {
-        return this.getEntityData().get(LIFETIME);
+        return this.entityData().get(LIFETIME);
     }
 
     public void setTargeted(boolean targeted) {
-        this.getEntityData().set(TARGETED, targeted);
+        this.entityData().set(TARGETED, targeted);
     }
 
     public boolean isTargeted() {
-        return this.getEntityData().get(TARGETED);
+        return this.entityData().get(TARGETED);
     }
 
     public void setDamage(float damage) {
-        this.getEntityData().set(DAMAGE, damage);
+        this.entityData().set(DAMAGE, damage);
     }
 
     public float getDamage() {
-        return this.getEntityData().get(DAMAGE);
+        return this.entityData().get(DAMAGE);
     }
 
     public void setPiercings(int remainingPierces) {
-        this.getEntityData().set(PIERCINGS, remainingPierces);
+        this.entityData().set(PIERCINGS, remainingPierces);
     }
 
     public int getPiercings() {
-        return this.getEntityData().get(PIERCINGS);
+        return this.entityData().get(PIERCINGS);
     }
 
     public void setStun(float stun) {
-        this.getEntityData().set(STUN, stun);
+        this.entityData().set(STUN, stun);
     }
 
     public float getStun() {
-        return this.getEntityData().get(STUN);
+        return this.entityData().get(STUN);
     }
 
     public void setBounces(int bounces) {
-        this.getEntityData().set(BOUNCES, bounces);
+        this.entityData().set(BOUNCES, bounces);
     }
 
     public int getBounces() {
-        return this.getEntityData().get(BOUNCES);
+        return this.entityData().get(BOUNCES);
     }
 
     public void setFlawless(boolean flawless) {
-        this.getEntityData().set(FLAWLESS, flawless);
+        this.entityData().set(FLAWLESS, flawless);
     }
 
     public boolean isFlawless() {
-        return this.getEntityData().get(FLAWLESS);
+        return this.entityData().get(FLAWLESS);
     }
 
     private static final int ARC_DURATION = 10;
 
-    public ReflectiveOrbEntity(EntityType<? extends ThrowableProjectile> type, Level level) {
+    public ReflectiveOrbEntity(World world) {
+
+        this(RelicsEntities.REFLECTIVE_ORB.get(), world);
+
+    }
+
+
+    public ReflectiveOrbEntity(EntityType<? extends ModernThrowableProjectile> type, World level) {
         super(type, level);
     }
 
@@ -129,29 +141,29 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
 
         super.tick();
 
-        this.noPhysics = this.tickCount <= ARC_DURATION;
+        this.noClip = this.ticksExisted <= ARC_DURATION;
 
-        var level = this.level();
+        var level = this.worldObj;
         var isTargeted = this.isTargeted();
         var target = this.getTarget();
         var position = this.position();
-        var semiTarget = this.getOwner() == null ? target : this.getOwner().position();
+        var semiTarget = this.getOwner() == null ? target : Vec3.position(this.getOwner());
 
         var maxDistance = ReflectiveNecklaceItem.ORB_SEARCH_RADIUS;
         var normal = position.subtract(semiTarget).normalize();
         var origin = semiTarget.add(normal.scale(maxDistance));
 
-        if (this.tickCount >= (this.getLifetime() + (isTargeted ? 100 : 0))) {
+        if (this.ticksExisted >= (this.getLifetime() + (isTargeted ? 100 : 0))) {
             this.discard();
 
             return;
         }
 
         if (target.equals(Vec3.ZERO)) {
-            if (this.tickCount < ARC_DURATION) {
-                var damp = 1D - this.tickCount / (double) ARC_DURATION;
+            if (this.ticksExisted < ARC_DURATION) {
+                var damp = 1D - this.ticksExisted / (double) ARC_DURATION;
 
-                this.setDeltaMovement(new Vec3(cachedMotion.x() * damp, 0.25D + this.random.nextFloat() * 0.25D, cachedMotion.z() * damp));
+                this.setDeltaMovement(new Vec3(cachedMotion.x() * damp, 0.25D + this.rand.nextFloat() * 0.25D, cachedMotion.z() * damp));
             } else
                 this.setDeltaMovement(this.getDeltaMovement().scale(0.9F));
         } else if (!isTargeted) {
@@ -167,10 +179,10 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
                     this.spawnBounceParticles = true;
         }
 
-        if (level.isClientSide()) {
-            var random = level.getRandom();
+        if (level.isRemote) {
+            var random = level.rand;
 
-            level.addParticle(ParticleUtils.constructSimpleSpark(this.isFlawless() ? new Color(200 + random.nextInt(50), 150 + random.nextInt(50), 0) : new Color(50 + random.nextInt(100), random.nextInt(100), 255), 0.1F + (random.nextFloat() * 0.15F), 15, 0.9F), this.getX(), this.getY() + this.getBbHeight() / 2F, this.getZ(), MathUtils.randomFloat(random) * 0.05F, MathUtils.randomFloat(random) * 0.05F, MathUtils.randomFloat(random) * 0.05F);
+            Particles.add(level, ParticleUtils.constructSimpleSpark(this.isFlawless() ? new Color(200 + random.nextInt(50), 150 + random.nextInt(50), 0) : new Color(50 + random.nextInt(100), random.nextInt(100), 255), 0.1F + (random.nextFloat() * 0.15F), 15, 0.9F), this.getX(), this.getY() + this.getBbHeight() / 2F, this.getZ(), MathUtils.randomFloat(random) * 0.05F, MathUtils.randomFloat(random) * 0.05F, MathUtils.randomFloat(random) * 0.05F);
         }
 
         if (this.takeBounces && position.distanceTo(semiTarget) < maxDistance) {
@@ -178,7 +190,7 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
 
             this.takeBounces = false;
 
-            if (stack.getItem() instanceof ReflectiveNecklaceItem relic && this.getOwner() instanceof LivingEntity owner)
+            if (stack != null && stack.getItem() instanceof ReflectiveNecklaceItem relic && this.getOwner() instanceof EntityLivingBase owner)
                 relic.getRelicData(owner, stack).getAbilitiesData().getAbilityData("reflection").getStatisticData().getMetricData("total_bounces").addValue(1);
 
             if (this.spawnBounceParticles) {
@@ -214,7 +226,7 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
                             var vy = (float) (shardDir.y * shatterSpeed);
                             var vz = (float) (shardDir.z * shatterSpeed);
 
-                            this.level().addParticle(ParticleUtils.constructSimpleSpark(this.isFlawless() ? new Color(200 + random.nextInt(50), 150 + random.nextInt(50), 0) : new Color(50 + random.nextInt(100), random.nextInt(100), 255), 0.35F, 40, 0.9F), true, point.x, point.y, point.z, vx, vy, vz);
+                            Particles.add(this.worldObj, ParticleUtils.constructSimpleSpark(this.isFlawless() ? new Color(200 + rand.nextInt(50), 150 + rand.nextInt(50), 0) : new Color(50 + rand.nextInt(100), rand.nextInt(100), 255), 0.35F, 40, 0.9F), true, point.x, point.y, point.z, vx, vy, vz);
                         }
                     }
                 }
@@ -229,9 +241,9 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         var pos = result.getBlockPos();
-        var level = this.level();
+        var level = this.worldObj;
 
-        if (level.isClientSide() || this.noPhysics || bounced || !level.getBlockState(pos).blocksMotion())
+        if (level.isRemote || this.noClip || bounced || !BlockState.of(level, pos).blocksMotion())
             return;
 
         var faceNormal = Vec3.atLowerCornerOf(result.getDirection().getNormal()).normalize();
@@ -272,20 +284,20 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
 
     @Override
     protected void onHitEntity(EntityHitResult result) {
-        if (this.tickCount < ARC_DURATION || !(result.getEntity() instanceof LivingEntity entity) || this.impactedEntities.contains(entity.getStringUUID())
-                || (!(this.getOwner() instanceof LivingEntity owner) || entity.getStringUUID().equals(owner.getStringUUID()))
+        if (this.ticksExisted < ARC_DURATION || !(result.getEntity() instanceof EntityLivingBase entity) || this.impactedEntities.contains(entity.getUniqueID().toString())
+                || (!(this.getOwner() instanceof EntityLivingBase owner) || entity.getUniqueID().toString().equals(owner.getUniqueID().toString()))
                 || !TargetingUtils.canHarm(owner, entity, this.getStack(), "reflection"))
             return;
 
-        entity.invulnerableTime = 0;
+        entity.hurtResistantTime = 0;
 
-        if (TargetingUtils.hurtEnemy(entity, this.level().damageSources().thrown(owner, this), this.getDamage(), this.getStack(), "reflection")) {
+        if (TargetingUtils.hurtEnemy(entity, DamageSources.thrown(owner, this), this.getDamage(), this.getStack(), "reflection")) {
             var stun = this.getStun();
 
             if (stun > 0)
-                TargetingUtils.addHarmfulEffect(entity, new MobEffectInstance(RelicsMobEffects.STUN, (int) (stun * 20), 0, false, false), owner, this.getStack(), "reflection");
+                TargetingUtils.addHarmfulEffect(entity, Effects.instance(RelicsMobEffects.STUN, (int) (stun * 20), 0, false, false), owner, this.getStack(), "reflection");
 
-            if (stack.getItem() instanceof ReflectiveNecklaceItem relic) {
+            if (stack != null && stack.getItem() instanceof ReflectiveNecklaceItem relic) {
                 relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("reflection").getStatisticData().getMetricData("total_damage").addValue(this.getDamage());
 
                 if (stun > 0)
@@ -295,7 +307,7 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
             }
         }
 
-        this.impactedEntities.add(entity.getStringUUID());
+        this.impactedEntities.add(entity.getUniqueID().toString());
 
         var remainingPierces = this.getPiercings();
 
@@ -307,13 +319,13 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (this.level().isClientSide())
+        if (this.worldObj.isRemote)
             return false;
 
         var owner = this.getOwner();
         var attacker = source.getEntity();
 
-        if (owner != null && attacker != null && owner.getStringUUID().equals(attacker.getStringUUID()))
+        if (owner != null && attacker != null && owner.getUniqueID().toString().equals(attacker.getUniqueID().toString()))
             return false;
 
         this.playSound(SoundEvents.SHULKER_BULLET_HURT, 1F, 1F);
@@ -336,27 +348,27 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
+    protected void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
-        tag.putFloat("damage", this.getDamage());
-        tag.putBoolean("targeted", this.isTargeted());
-        tag.putInt("lifetime", this.getLifetime());
-        tag.putInt("piercings", this.getPiercings());
-        tag.putInt("bounces", this.getBounces());
-        tag.putFloat("stun", this.getStun());
-        tag.putBoolean("flawless", this.isFlawless());
+        tag.setFloat("damage", this.getDamage());
+        tag.setBoolean("targeted", this.isTargeted());
+        tag.setInteger("lifetime", this.getLifetime());
+        tag.setInteger("piercings", this.getPiercings());
+        tag.setInteger("bounces", this.getBounces());
+        tag.setFloat("stun", this.getStun());
+        tag.setBoolean("flawless", this.isFlawless());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
+    protected void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
         this.setDamage(tag.getFloat("damage"));
         this.setTargeted(tag.getBoolean("targeted"));
-        this.setLifetime(tag.getInt("lifetime"));
-        this.setPiercings(tag.getInt("piercings"));
-        this.setBounces(tag.getInt("bounces"));
+        this.setLifetime(tag.getInteger("lifetime"));
+        this.setPiercings(tag.getInteger("piercings"));
+        this.setBounces(tag.getInteger("bounces"));
         this.setStun(tag.getFloat("stun"));
         this.setFlawless(tag.getBoolean("flawless"));
     }
@@ -381,7 +393,7 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
         return 0D;
     }
 
-    @OnlyIn(Dist.CLIENT)
+    @SideOnly(Side.CLIENT)
     public static class TrailProvider extends EntityTrailProvider<ReflectiveOrbEntity> {
         public TrailProvider(ReflectiveOrbEntity entity) {
             super(entity);
@@ -389,7 +401,7 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
 
         @Override
         public Vec3 getTrailPosition(float partialTicks) {
-            return this.entity.getPosition(partialTicks).add(0D, this.entity.getBbHeight() / 2D, 0D);
+            return this.entity.getPosition(partialTicks).add(0D, this.entity.height / 2D, 0D);
         }
 
         @Override
@@ -399,12 +411,12 @@ public class ReflectiveOrbEntity extends ThrowableProjectile {
 
         @Override
         public boolean isTrailAlive() {
-            return this.entity.isAlive();
+            return this.entity.isEntityAlive();
         }
 
         @Override
         public boolean isTrailGrowing() {
-            return this.entity.tickCount > 0;
+            return this.entity.ticksExisted > 0;
         }
 
         @Override

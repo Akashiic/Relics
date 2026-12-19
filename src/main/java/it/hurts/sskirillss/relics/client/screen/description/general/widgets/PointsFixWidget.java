@@ -1,8 +1,9 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
@@ -15,13 +16,12 @@ import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.ItemStack;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 
@@ -39,7 +39,7 @@ public class PointsFixWidget extends AbstractDescriptionWidget implements IHover
     @Override
     public void onPress() {
         if (!(screen.getStack().getItem() instanceof IRelicItem relic)
-                || !relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().isPointsMismatch())
+                || !relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().isPointsMismatch())
             return;
 
         NetworkHandler.sendToServer(new FixLevelingPoints(screen.getContainer(), screen.getSlot()));
@@ -47,7 +47,7 @@ public class PointsFixWidget extends AbstractDescriptionWidget implements IHover
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        LocalPlayer player = Minecraft.getInstance().player;
+        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
 
         if (player == null || !(screen.getStack().getItem() instanceof IRelicItem relic)
                 || !relic.getRelicData(player, screen.getStack()).getLevelingData().isPointsMismatch())
@@ -57,9 +57,9 @@ public class PointsFixWidget extends AbstractDescriptionWidget implements IHover
 
         poseStack.pushPose();
 
-        float color = (float) (1.25F + (Math.sin(player.tickCount) * 0.5F));
+        float color = (float) (1.25F + (Math.sin(player.ticksExisted) * 0.5F));
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/fix.png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/fix.png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .color(color, color, color, 1F)
                 .pos(getX(), getY())
@@ -75,12 +75,12 @@ public class PointsFixWidget extends AbstractDescriptionWidget implements IHover
         ItemStack stack = getScreen().getStack();
 
         if (!(stack.getItem() instanceof IRelicItem relic)
-                || !relic.getRelicData(minecraft.player, screen.getStack()).getLevelingData().isPointsMismatch())
+                || !relic.getRelicData(minecraft.thePlayer, screen.getStack()).getLevelingData().isPointsMismatch())
             return;
 
         PoseStack poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
         int maxWidth = 150;
         int renderWidth = 0;
@@ -90,12 +90,12 @@ public class PointsFixWidget extends AbstractDescriptionWidget implements IHover
         );
 
         for (MutableComponent entry : entries) {
-            int entryWidth = (minecraft.font.width(entry) / 2);
+            int entryWidth = (Font.get().width(entry) / 2);
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 2, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         poseStack.pushPose();
@@ -108,8 +108,8 @@ public class PointsFixWidget extends AbstractDescriptionWidget implements IHover
 
         int yOff = 0;
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }

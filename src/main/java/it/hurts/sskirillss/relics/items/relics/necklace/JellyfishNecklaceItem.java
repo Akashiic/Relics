@@ -1,5 +1,9 @@
 package it.hurts.sskirillss.relics.items.relics.necklace;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import com.google.common.collect.Lists;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
@@ -24,19 +28,19 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
-import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
-import top.theillusivec4.curios.api.SlotContext;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import net.minecraft.item.ItemStack;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,8 +48,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class JellyfishNecklaceItem extends WearableRelicItem {
-    private static final ResourceLocation REGEN_MAX_HEALTH_ATTRIBUTE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "jellyfish_necklace_regeneration_max_health");
-    private static final ResourceLocation REGEN_RETENTION_ATTRIBUTE = ResourceLocation.fromNamespaceAndPath(Relics.MODID, "jellyfish_necklace_regeneration_retention");
+    private static final ResourceLocation REGEN_MAX_HEALTH_ATTRIBUTE = new ResourceLocation(Relics.MODID, "jellyfish_necklace_regeneration_max_health");
+    private static final ResourceLocation REGEN_RETENTION_ATTRIBUTE = new ResourceLocation(Relics.MODID, "jellyfish_necklace_regeneration_retention");
 
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
@@ -194,11 +198,11 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
     }
 
     public int getCooldown(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.JELLYFISH_NECKLACE_COOLDOWN, 0);
+        return RelicsDataComponents.JELLYFISH_NECKLACE_COOLDOWN.getOrDefault(stack, 0);
     }
 
     public void setCooldown(ItemStack stack, int cooldown) {
-        stack.set(RelicsDataComponents.JELLYFISH_NECKLACE_COOLDOWN, Math.max(0, cooldown));
+        RelicsDataComponents.JELLYFISH_NECKLACE_COOLDOWN.set(stack, Math.max(0, cooldown));
     }
 
     public void addCooldown(ItemStack stack, int cooldown) {
@@ -206,11 +210,11 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
     }
 
     public List<String> getDamagedEntities(ItemStack stack) {
-        return new ArrayList<>(stack.getOrDefault(RelicsDataComponents.JELLYFISH_NECKLACE_DAMAGED_ENTITIES, new ArrayList<>()));
+        return new ArrayList<>(RelicsDataComponents.JELLYFISH_NECKLACE_DAMAGED_ENTITIES.getOrDefault(stack, new ArrayList<>()));
     }
 
     public void setDamagedEntities(ItemStack stack, List<String> targets) {
-        stack.set(RelicsDataComponents.JELLYFISH_NECKLACE_DAMAGED_ENTITIES, targets);
+        RelicsDataComponents.JELLYFISH_NECKLACE_DAMAGED_ENTITIES.set(stack, targets);
     }
 
     public void addDamagedEntities(ItemStack stack, String... targets) {
@@ -230,11 +234,11 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
     }
 
     public int getDuration(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.JELLYFISH_NECKLACE_DURATION, 0);
+        return RelicsDataComponents.JELLYFISH_NECKLACE_DURATION.getOrDefault(stack, 0);
     }
 
     public void setDuration(ItemStack stack, int duration) {
-        stack.set(RelicsDataComponents.JELLYFISH_NECKLACE_DURATION, Math.max(0, duration));
+        RelicsDataComponents.JELLYFISH_NECKLACE_DURATION.set(stack, Math.max(0, duration));
     }
 
     public void addDuration(ItemStack stack, int duration) {
@@ -242,11 +246,11 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
     }
 
     public int getRings(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.JELLYFISH_NECKLACE_RINGS, 0);
+        return RelicsDataComponents.JELLYFISH_NECKLACE_RINGS.getOrDefault(stack, 0);
     }
 
     public void setRings(ItemStack stack, int rings) {
-        stack.set(RelicsDataComponents.JELLYFISH_NECKLACE_RINGS, Math.max(0, rings));
+        RelicsDataComponents.JELLYFISH_NECKLACE_RINGS.set(stack, Math.max(0, rings));
     }
 
     public void addRings(ItemStack stack, int rings) {
@@ -254,11 +258,11 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
     }
 
     public List<String> getAffectedEntities(ItemStack stack) {
-        return new ArrayList<>(stack.getOrDefault(RelicsDataComponents.JELLYFISH_NECKLACE_AFFECTED_ENTITIES, new ArrayList<>()));
+        return new ArrayList<>(RelicsDataComponents.JELLYFISH_NECKLACE_AFFECTED_ENTITIES.getOrDefault(stack, new ArrayList<>()));
     }
 
     public void setAffectedEntities(ItemStack stack, List<String> targets) {
-        stack.set(RelicsDataComponents.JELLYFISH_NECKLACE_AFFECTED_ENTITIES, targets);
+        RelicsDataComponents.JELLYFISH_NECKLACE_AFFECTED_ENTITIES.set(stack, targets);
     }
 
     public void addAffectedEntities(ItemStack stack, String... targets) {
@@ -280,10 +284,10 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
     @Override
     public void curioTick(SlotContext slotContext, ItemStack stack) {
         var entity = slotContext.entity();
-        var level = entity.level();
+        var level = entity.worldObj;
 
         var activeRegenerationStacks = RelicStackingUtils.findActiveStacks(entity, RelicsItems.JELLYFISH_NECKLACE.get(),
-                equippedStack -> equippedStack.getItem() == this
+                equippedStack -> ItemUtils.item(equippedStack) == this
                         && this.getRelicData(entity, equippedStack).getAbilitiesData().getAbilityData("regeneration").canPlayerUse(entity));
 
         if (RelicStackingUtils.isControllerStack(stack, activeRegenerationStacks)) {
@@ -291,32 +295,32 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
             var retentionUnlocked = activeRegenerationStacks.stream().anyMatch(
                     equippedStack -> this.getRelicData(entity, equippedStack).getAbilitiesData().getAbilityData("regeneration").getRankModifierData("retention").isEnabled());
 
-            if (entity.isInLiquid() || entity.isInRain()) {
+            if (EntityUtils.isInLiquid(entity) || EntityUtils.isInRain(entity)) {
                 var boostedMaxHealth = entity.getMaxHealth() * multiplier;
 
-                EntityUtils.resetAttribute(entity, Attributes.MAX_HEALTH, multiplier, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
-                EntityUtils.removeAttribute(entity, Attributes.MAX_ABSORPTION, AttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
+                EntityUtils.resetAttribute(entity, RelicsAttributes.MAX_HEALTH, multiplier, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
+                EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_ABSORPTION, RelicAttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
 
                 entity.setHealth(entity.getHealth() + Math.min(entity.getAbsorptionAmount(), boostedMaxHealth));
             } else {
-                EntityUtils.removeAttribute(entity, Attributes.MAX_HEALTH, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
+                EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_HEALTH, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
 
-                if (retentionUnlocked && !EntityUtils.hasAttribute(entity, Attributes.MAX_HEALTH, REGEN_MAX_HEALTH_ATTRIBUTE)
-                        && !EntityUtils.hasAttribute(entity, Attributes.MAX_ABSORPTION, REGEN_RETENTION_ATTRIBUTE)) {
+                if (retentionUnlocked && !EntityUtils.hasAttribute(entity, RelicsAttributes.MAX_HEALTH, REGEN_MAX_HEALTH_ATTRIBUTE)
+                        && !EntityUtils.hasAttribute(entity, RelicsAttributes.MAX_ABSORPTION, REGEN_RETENTION_ATTRIBUTE)) {
                     var baseMaxHealth = entity.getMaxHealth();
                     var currentHealth = entity.getHealth();
                     var extraHealth = Math.max(0F, currentHealth - baseMaxHealth);
 
                     entity.setHealth(Math.min(currentHealth, baseMaxHealth));
 
-                    EntityUtils.resetAttribute(entity, Attributes.MAX_ABSORPTION, extraHealth, AttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
+                    EntityUtils.resetAttribute(entity, RelicsAttributes.MAX_ABSORPTION, extraHealth, RelicAttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
                     entity.setAbsorptionAmount(extraHealth);
                 }
             }
         }
 
         var activeShockStacks = RelicStackingUtils.findActiveStacks(entity, RelicsItems.JELLYFISH_NECKLACE.get(),
-                equippedStack -> equippedStack.getItem() == this && this.getRelicData(entity, equippedStack).getAbilitiesData().getAbilityData("shock").canPlayerUse(entity)
+                equippedStack -> ItemUtils.item(equippedStack) == this && this.getRelicData(entity, equippedStack).getAbilitiesData().getAbilityData("shock").canPlayerUse(entity)
                         && !this.getRelicData(entity, equippedStack).getAbilitiesData().getAbilityData("shock").getMode().equals("disabled"));
 
         if (RelicStackingUtils.isControllerStack(stack, activeShockStacks)) {
@@ -347,7 +351,7 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
                     this.addRings(stack, 1);
                     this.setCooldown(stack, cooldownTicks);
 
-                    if (!level.isClientSide()) {
+                    if (!level.isRemote) {
                         this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("rings_accumulated").addValue(1);
                         this.getRelicData(entity, stack).getLevelingData().addExperience("shock", "rings_accumulating", 1);
                     }
@@ -356,26 +360,26 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
 
             var affectedEntities = this.getAffectedEntities(stack);
 
-            Predicate<LivingEntity> predicate = entry -> {
-                var uuid = entry.getStringUUID();
+            Predicate<EntityLivingBase> predicate = entry -> {
+                var uuid = entry.getUniqueID().toString();
 
-                return !uuid.equals(entity.getStringUUID()) && !affectedEntities.contains(uuid) && TargetingUtils.canHarm(entity, entry, stack, "shock");
+                return !uuid.equals(entity.getUniqueID().toString()) && !affectedEntities.contains(uuid) && TargetingUtils.canHarm(entity, entry, stack, "shock");
             };
 
-            var collidedEntities = level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(0.5F), predicate);
+            var collidedEntities = WorldUtils.getEntitiesOfClass(level, EntityLivingBase.class, entity.boundingBox.expand(0.5F, 0.5F, 0.5F), predicate);
 
             if (rings > 0 && !collidedEntities.isEmpty()) {
-                for (var target : level.getEntitiesOfClass(LivingEntity.class, entity.getBoundingBox().inflate(0.5F).inflate(radius), predicate)) {
-                    var diff = target.position().add(0, target.getBbHeight() / 2D, 0).subtract(entity.position());
+                for (var target : WorldUtils.getEntitiesOfClass(level, EntityLivingBase.class, entity.boundingBox.expand(0.5F, 0.5F, 0.5F).expand(radius, radius, radius), predicate)) {
+                    var diff = Vec3.position(target).add(0, target.height / 2D, 0).subtract(Vec3.position(entity));
                     var totalKnockback = 0.5D * knockback;
 
-                    if (!level.isClientSide()) {
-                        TargetingUtils.addHarmfulEffect(target, new MobEffectInstance(RelicsMobEffects.PARALYSIS, (int) (paralysis * 20), 0, false, true), entity, stack, "shock");
+                    if (!level.isRemote) {
+                        TargetingUtils.addHarmfulEffect(target, Effects.instance(RelicsMobEffects.PARALYSIS, (int) (paralysis * 20), 0, false, true), entity, stack, "shock");
 
                         this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("rings_paralysis").addValue(paralysis);
                     }
 
-                    target.setDeltaMovement(diff.normalize().multiply(totalKnockback, totalKnockback / 2F, totalKnockback));
+                    Vec3.setDeltaMovement(target, diff.normalize().multiply(totalKnockback, totalKnockback / 2F, totalKnockback));
 
                     var spark = new ElectricSparkEntity(RelicsEntities.ELECTRIC_SPARK.get(), level);
 
@@ -383,17 +387,17 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
                     spark.setDistance((float) distance);
                     spark.setBounces(bounces);
                     spark.setDamage((float) damage);
-                    spark.setPos(entity.position().add(0F, entity.getBbHeight() / 2F, 0D));
+                    spark.setPos(Vec3.position(entity).add(0F, entity.height / 2F, 0D));
                     spark.setFlawless(flawless);
                     spark.setTarget(target);
                     spark.setOwner(entity);
                     spark.setStack(stack);
 
-                    level.addFreshEntity(spark);
+                    level.spawnEntityInWorld(spark);
 
-                    this.addAffectedEntities(stack, target.getStringUUID());
+                    this.addAffectedEntities(stack, target.getUniqueID().toString());
 
-                    if (!level.isClientSide())
+                    if (!level.isRemote)
                         this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("arcs_spawned").addValue(1);
                 }
 
@@ -406,7 +410,7 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
             if (!affectedEntities.isEmpty())
                 this.removeAffectedEntities(stack, affectedEntities.stream()
                         .filter(Predicate.not(collidedEntities.stream()
-                                .map(Entity::getStringUUID)
+                                .map(e -> e.getUniqueID().toString())
                                 .collect(Collectors.toSet())::contains))
                         .toArray(String[]::new));
 
@@ -442,21 +446,21 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
         super.onUnequip(slotContext, newStack, stack);
 
-        if (stack.getItem() == newStack.getItem())
+        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
             return;
 
         var entity = slotContext.entity();
         var activeRegenerationStacks = EntityUtils.findEquippedCurios(entity, RelicsItems.JELLYFISH_NECKLACE.get()).stream()
                 .filter(equippedStack -> equippedStack != stack)
-                .filter(equippedStack -> equippedStack.getItem() == this
+                .filter(equippedStack -> ItemUtils.item(equippedStack) == this
                         && this.getRelicData(entity, equippedStack).getAbilitiesData().getAbilityData("regeneration").canPlayerUse(entity))
                 .toList();
-        var inWaterOrRain = entity.isInLiquid() || entity.isInRain();
+        var inWaterOrRain = EntityUtils.isInLiquid(entity) || EntityUtils.isInRain(entity);
 
         if (activeRegenerationStacks.isEmpty()) {
-            EntityUtils.removeAttribute(entity, Attributes.MAX_ABSORPTION, AttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
-            EntityUtils.removeAttribute(entity, Attributes.MAX_HEALTH, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
-            entity.setAbsorptionAmount(Math.min(entity.getAbsorptionAmount(), entity.getMaxAbsorption()));
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_ABSORPTION, RelicAttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_HEALTH, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
+            entity.setAbsorptionAmount(Math.min(entity.getAbsorptionAmount(), EntityUtils.getMaxAbsorption(entity)));
 
             return;
         }
@@ -468,18 +472,18 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
                 .anyMatch(equippedStack -> this.getRelicData(entity, equippedStack).getAbilitiesData().getAbilityData("regeneration").getRankModifierData("retention").isEnabled());
 
         if (inWaterOrRain) {
-            EntityUtils.resetAttribute(entity, Attributes.MAX_HEALTH, remainingMultiplier, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
-            EntityUtils.removeAttribute(entity, Attributes.MAX_ABSORPTION, AttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
-            entity.setAbsorptionAmount(Math.min(entity.getAbsorptionAmount(), entity.getMaxAbsorption()));
+            EntityUtils.resetAttribute(entity, RelicsAttributes.MAX_HEALTH, remainingMultiplier, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_ABSORPTION, RelicAttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
+            entity.setAbsorptionAmount(Math.min(entity.getAbsorptionAmount(), EntityUtils.getMaxAbsorption(entity)));
 
             return;
         }
 
-        EntityUtils.removeAttribute(entity, Attributes.MAX_HEALTH, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
+        EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_HEALTH, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, REGEN_MAX_HEALTH_ATTRIBUTE);
 
         if (!retentionUnlocked) {
-            EntityUtils.removeAttribute(entity, Attributes.MAX_ABSORPTION, AttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
-            entity.setAbsorptionAmount(Math.min(entity.getAbsorptionAmount(), entity.getMaxAbsorption()));
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_ABSORPTION, RelicAttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
+            entity.setAbsorptionAmount(Math.min(entity.getAbsorptionAmount(), EntityUtils.getMaxAbsorption(entity)));
 
             return;
         }
@@ -488,13 +492,13 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
         var keptAbsorption = Math.min(entity.getAbsorptionAmount(), retentionCap);
 
         if (keptAbsorption <= 0F) {
-            EntityUtils.removeAttribute(entity, Attributes.MAX_ABSORPTION, AttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
-            entity.setAbsorptionAmount(Math.min(entity.getAbsorptionAmount(), entity.getMaxAbsorption()));
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_ABSORPTION, RelicAttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
+            entity.setAbsorptionAmount(Math.min(entity.getAbsorptionAmount(), EntityUtils.getMaxAbsorption(entity)));
 
             return;
         }
 
-        EntityUtils.resetAttribute(entity, Attributes.MAX_ABSORPTION, keptAbsorption, AttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
+        EntityUtils.resetAttribute(entity, RelicsAttributes.MAX_ABSORPTION, keptAbsorption, RelicAttributeModifier.Operation.ADD_VALUE, REGEN_RETENTION_ATTRIBUTE);
         entity.setAbsorptionAmount(keptAbsorption);
     }
 
@@ -502,13 +506,10 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
     public static class CommonEvents {
         @SubscribeEvent
         public static void onLivingHeal(LivingHealEvent event) {
-            var entity = event.getEntity();
-            var level = entity.level();
+            var entity = event.entityLiving;
+            var level = entity.worldObj;
 
-            if (!level.isClientSide() && level.getServer() != null && !level.getServer().isSameThread())
-                return;
-
-            if (entity.isInLiquid() || entity.isInRain()) {
+            if (EntityUtils.isInLiquid(entity) || EntityUtils.isInRain(entity)) {
                 for (var stack : EntityUtils.findEquippedCurios(entity, RelicsItems.JELLYFISH_NECKLACE.get())) {
                     var relic = (JellyfishNecklaceItem) stack.getItem();
 
@@ -517,11 +518,11 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
                     if (!abilityData.canPlayerUse(entity))
                         continue;
 
-                    var health = Math.min(entity.getMaxHealth(), event.getAmount() * abilityData.getStatData("regeneration").getValue());
+                    var health = Math.min(entity.getMaxHealth(), event.amount * abilityData.getStatData("regeneration").getValue());
 
-                    event.setAmount((float) (event.getAmount() + health));
+                    event.amount = (float) (event.amount + health);
 
-                    if (!level.isClientSide()) {
+                    if (!level.isRemote) {
                         relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("regeneration").getStatisticData().getMetricData("health_regenerated").addValue(health);
 
                         relic.getRelicData(entity, stack).getLevelingData().addExperience("regeneration", "health_regeneration", health);
@@ -532,12 +533,12 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingHurt(LivingDamageEvent.Pre event) {
-            if (!(event.getSource().getDirectEntity() instanceof LivingEntity entity))
+            if (!(event.getSource().getSourceOfDamage() instanceof EntityLivingBase entity))
                 return;
 
-            var level = entity.level();
+            var level = entity.worldObj;
             var stacks = EntityUtils.findEquippedCurios(entity, RelicsItems.JELLYFISH_NECKLACE.get()).stream()
-                    .filter(stack -> stack.getItem() instanceof JellyfishNecklaceItem relic
+                    .filter(stack -> stack != null && stack.getItem() instanceof JellyfishNecklaceItem relic
                             && relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").canPlayerUse(entity)
                             && !relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getMode().equals("disabled"))
                     .toList();
@@ -558,15 +559,15 @@ public class JellyfishNecklaceItem extends WearableRelicItem {
 
             var targets = relic.getDamagedEntities(stack);
             var target = event.getEntity();
-            var uuid = target.getStringUUID();
+            var uuid = target.getUniqueID().toString();
 
             if (!targets.contains(uuid)) {
                 var paralysis = RelicStackingUtils.bestValue(entity, stack, "shock", "paralysis",
                         abilityData -> !abilityData.getMode().equals("disabled"));
 
-                target.addEffect(new MobEffectInstance(RelicsMobEffects.PARALYSIS, (int) (paralysis * 20), 0, false, false));
+                target.addPotionEffect(Effects.instance(RelicsMobEffects.PARALYSIS, (int) (paralysis * 20), 0, false, false));
 
-                if (!level.isClientSide()) {
+                if (!level.isRemote) {
                     relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("hit_paralysis").addValue(paralysis);
                     relic.getRelicData(entity, stack).getLevelingData().addExperience("shock", "hit_paralysis", paralysis);
                 }

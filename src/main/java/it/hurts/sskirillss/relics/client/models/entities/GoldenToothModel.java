@@ -1,14 +1,15 @@
 package it.hurts.sskirillss.relics.client.models.entities;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.world.entity.Entity;
+import it.hurts.sskirillss.relics.entities.compat.ModernEntity;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.VertexConsumer;
+import it.hurts.sskirillss.relics.client.compat.model.EntityModel;
+import it.hurts.sskirillss.relics.client.compat.model.ModelPart;
+import it.hurts.sskirillss.relics.client.compat.model.PartPose;
+import it.hurts.sskirillss.relics.client.compat.model.*;
+import net.minecraft.entity.Entity;
 
-public class GoldenToothModel<T extends Entity> extends EntityModel<T> {
+public class GoldenToothModel<T extends ModernEntity> extends EntityModel<T> {
     private final ModelPart part;
 
     public GoldenToothModel() {

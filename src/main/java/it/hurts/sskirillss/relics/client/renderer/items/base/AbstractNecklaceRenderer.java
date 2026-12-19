@@ -1,27 +1,27 @@
 package it.hurts.sskirillss.relics.client.renderer.items.base;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.utils.FlawlessUtils;
-import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import top.theillusivec4.curios.api.SlotContext;
-import top.theillusivec4.curios.api.client.ICurioRenderer;
+import it.hurts.sskirillss.relics.client.compat.model.EntityModel;
+import it.hurts.sskirillss.relics.client.compat.model.HumanoidModel;
+import it.hurts.sskirillss.relics.client.compat.model.LightTexture;
+import it.hurts.sskirillss.relics.client.compat.model.MultiBufferSource;
+import it.hurts.sskirillss.relics.client.compat.model.RenderType;
+import it.hurts.sskirillss.relics.client.compat.model.ItemRenderer;
+import it.hurts.sskirillss.relics.client.compat.model.RenderLayerParent;
+import it.hurts.sskirillss.relics.client.compat.model.OverlayTexture;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.SlotContext;
+import it.hurts.sskirillss.relics.client.compat.model.ICurioRenderer;
 
 import java.util.function.Supplier;
 
-public abstract class AbstractNecklaceRenderer<T extends LivingEntity, M extends EntityModel<?> & INecklaceModel<T>> implements IRelicRenderer {
+public abstract class AbstractNecklaceRenderer<T extends EntityLivingBase, M extends EntityModel<?> & INecklaceModel<T>> implements IRelicRenderer {
     private final M model;
     private final ResourceLocation texture;
 
@@ -32,8 +32,8 @@ public abstract class AbstractNecklaceRenderer<T extends LivingEntity, M extends
 
     @Override
     @SuppressWarnings("unchecked")
-    public <E extends LivingEntity, EM extends EntityModel<E>> void render(ItemStack stack, SlotContext slotContext, PoseStack poseStack, RenderLayerParent<E, EM> parent, MultiBufferSource bufferSource, int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
-        if (!(slotContext.entity() instanceof Player player))
+    public <E extends EntityLivingBase, EM extends EntityModel<E>> void render(ItemStack stack, SlotContext slotContext, PoseStack poseStack, RenderLayerParent parent, MultiBufferSource bufferSource, int light, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks, float netHeadYaw, float headPitch) {
+        if (!(slotContext.entity() instanceof EntityPlayer player))
             return;
 
         var relic = (IRelicItem) stack.getItem();
@@ -43,22 +43,22 @@ public abstract class AbstractNecklaceRenderer<T extends LivingEntity, M extends
         this.model.prepareMobModel((T) player, limbSwing, limbSwingAmount, partialTicks);
         this.model.setupAnim((T) player, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
-        ICurioRenderer.followBodyRotations(player, (HumanoidModel<LivingEntity>) this.model);
+        ICurioRenderer.followBodyRotations(player, (HumanoidModel<EntityLivingBase>) this.model);
 
         this.model.getBodyPart().translateAndRotate(poseStack);
 
         poseStack.translate(0.0F, 1.0F, 0.015F);
 
-        var vertexConsumer = ItemRenderer.getArmorFoilBuffer(bufferSource, RenderType.entityTranslucentCull(FlawlessUtils.getTexture(player, stack, texture)), stack.hasFoil());
+        var vertexConsumer = ItemRenderer.getArmorFoilBuffer(bufferSource, RenderType.entityTranslucentCull(FlawlessUtils.getTexture(player, stack, texture)), stack.hasEffect(0));
 
         this.model.getBodyPart().getChild("neck").render(poseStack, vertexConsumer, relic.getRelicData(player, stack).isVisuallyFlawless() ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY);
 
-        var deltaX = Mth.lerp(partialTicks, player.xCloakO, player.xCloak) - Mth.lerp(partialTicks, player.xo, player.getX());
-        var deltaY = Mth.lerp(partialTicks, player.yCloakO, player.yCloak) - Mth.lerp(partialTicks, player.yo, player.getY());
-        var deltaZ = Mth.lerp(partialTicks, player.zCloakO, player.zCloak) - Mth.lerp(partialTicks, player.zo, player.getZ());
+        var deltaX = Mth.lerp(partialTicks, player.field_71091_bM, player.field_71094_bP) - Mth.lerp(partialTicks, player.prevPosX, player.posX);
+        var deltaY = Mth.lerp(partialTicks, player.field_71096_bN, player.field_71095_bQ) - Mth.lerp(partialTicks, player.prevPosY, player.boundingBox.minY);
+        var deltaZ = Mth.lerp(partialTicks, player.field_71097_bO, player.field_71085_bR) - Mth.lerp(partialTicks, player.prevPosZ, player.posZ);
 
         var verticalMotion = Mth.clamp(deltaY * 10F, -6F, 32F);
-        var bodyYaw = Mth.rotLerp(partialTicks, player.yBodyRotO, player.yBodyRot) * ((float) Math.PI / 180F);
+        var bodyYaw = Mth.rotLerp(partialTicks, player.prevRenderYawOffset, player.renderYawOffset) * ((float) Math.PI / 180F);
 
         var sin = (float) Math.sin(bodyYaw);
         var cos = (float) -Math.cos(bodyYaw);
@@ -107,7 +107,7 @@ public abstract class AbstractNecklaceRenderer<T extends LivingEntity, M extends
         pendant.xRot += (Mth.sin(t * 0.1F) + Mth.sin(t * 0.3F)) * idleI;
         pendant.yRot += (Mth.cos(t * 0.1F) + Mth.cos(t * 0.3F)) * idleI;
 
-        var atk = player.getAttackAnim(partialTicks);
+        var atk = player.getSwingProgress(partialTicks);
 
         if (atk > 0F)
             pendant.yRot -= Mth.sin(atk * (float) Math.PI) * 0.35F;

@@ -1,20 +1,19 @@
 package it.hurts.sskirillss.relics.network.packets.abilities;
 
 import io.netty.buffer.ByteBuf;
+import it.hurts.sskirillss.relics.relic_containers.RelicStackResolver;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.events.relic.abilities.synergy.SynergyModeSwitchEvent;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.SlotResult;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.mc.EventUtils;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 @Data
 @AllArgsConstructor
@@ -25,7 +24,7 @@ public class C2SSwitchSynergyMode implements CustomPacketPayload {
     private final String synergy;
     private final String mode;
 
-    public static final Type<C2SSwitchSynergyMode> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "abilities/switch_synergy_mode"));
+    public static final Type<C2SSwitchSynergyMode> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "abilities/switch_synergy_mode"));
 
     public static final StreamCodec<ByteBuf, C2SSwitchSynergyMode> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, C2SSwitchSynergyMode::getSource,
@@ -46,7 +45,7 @@ public class C2SSwitchSynergyMode implements CustomPacketPayload {
             var player = ctx.player();
             var stack = this.resolveStack(player);
 
-            if (!(stack.getItem() instanceof IRelicItem relic))
+            if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
                 return;
 
             var synergyData = relic.getRelicData(player, stack).getAbilitiesData().getSynergyData(this.synergy);
@@ -56,23 +55,14 @@ public class C2SSwitchSynergyMode implements CustomPacketPayload {
 
             var event = new SynergyModeSwitchEvent(player, stack, this.synergy, synergyData.getMode(), this.mode);
 
-            NeoForge.EVENT_BUS.post(event);
+            EventUtils.post(event);
 
             if (!event.isCanceled())
                 synergyData.setMode(event.getToMode());
         });
     }
 
-    private ItemStack resolveStack(net.minecraft.world.entity.player.Player player) {
-        return switch (this.source) {
-            case "inventory" -> this.slot >= 0 && this.slot < player.getInventory().getContainerSize()
-                    ? player.getInventory().getItem(this.slot)
-                    : ItemStack.EMPTY;
-            case "curios" -> CuriosApi.getCuriosInventory(player)
-                    .flatMap(inventory -> inventory.findCurio(this.identifier, this.slot))
-                    .map(SlotResult::stack)
-                    .orElse(ItemStack.EMPTY);
-            default -> ItemStack.EMPTY;
-        };
+    private ItemStack resolveStack(net.minecraft.entity.player.EntityPlayer player) {
+        return RelicStackResolver.resolve(player, this.source, this.slot);
     }
 }

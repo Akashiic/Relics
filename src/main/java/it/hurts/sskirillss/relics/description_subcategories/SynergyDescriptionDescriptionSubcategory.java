@@ -7,8 +7,8 @@ import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.Abilit
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.DescriptionContainerWidget;
 import it.hurts.sskirillss.relics.client.screen.description.synergy.SynergyDescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.synergy.widgets.SynergyDescriptionContainerWidget;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 public class SynergyDescriptionDescriptionSubcategory extends DescriptionSubcategory {
     public SynergyDescriptionDescriptionSubcategory() {
@@ -16,7 +16,7 @@ public class SynergyDescriptionDescriptionSubcategory extends DescriptionSubcate
     }
 
     @Override
-    public int getOrder(LivingEntity entity, ItemStack stack) {
+    public int getOrder(EntityLivingBase entity, ItemStack stack) {
         return 1;
     }
 
@@ -26,7 +26,7 @@ public class SynergyDescriptionDescriptionSubcategory extends DescriptionSubcate
     }
 
     @Override
-    public boolean shouldAppear(DescriptionScreen source, LivingEntity entity, ItemStack stack) {
+    public boolean shouldAppear(DescriptionScreen source, EntityLivingBase entity, ItemStack stack) {
         return source instanceof SynergyDescriptionScreen;
     }
 }

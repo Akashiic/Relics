@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.entities;
 
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.utils.mc.DamageSources;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import it.hurts.sskirillss.relics.entities.misc.ITargetableEntity;
 import it.hurts.sskirillss.relics.items.relics.necklace.JellyfishNecklaceItem;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
@@ -10,16 +13,16 @@ import it.hurts.sskirillss.relics.utils.ParticleUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrowableProjectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.nbt.NBTTagCompound;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import it.hurts.sskirillss.relics.entities.compat.ModernThrowableProjectile;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -29,7 +32,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.awt.Color;
 
-public class ElectricSparkEntity extends ThrowableProjectile implements ITargetableEntity {
+public class ElectricSparkEntity extends ModernThrowableProjectile implements ITargetableEntity {
     private static final EntityDataAccessor<Integer> BOUNCES = SynchedEntityData.defineId(ElectricSparkEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(ElectricSparkEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DISTANCE = SynchedEntityData.defineId(ElectricSparkEntity.class, EntityDataSerializers.FLOAT);
@@ -38,67 +41,74 @@ public class ElectricSparkEntity extends ThrowableProjectile implements ITargeta
 
     @Getter
     @Setter
-    private ItemStack stack = ItemStack.EMPTY;
+    private ItemStack stack = null;
 
     private Set<String> bouncedTargets = new HashSet<>();
 
     private List<String> blacklistedTargets = new ArrayList<>();
 
     @Nullable
-    private LivingEntity currentTarget = null;
+    private EntityLivingBase currentTarget = null;
     @Nullable
-    private LivingEntity lastTarget = null;
+    private EntityLivingBase lastTarget = null;
 
-    public ElectricSparkEntity(EntityType<? extends ElectricSparkEntity> type, Level level) {
+    public ElectricSparkEntity(World world) {
+
+        this(RelicsEntities.ELECTRIC_SPARK.get(), world);
+
+    }
+
+
+    public ElectricSparkEntity(EntityType<? extends ElectricSparkEntity> type, World level) {
         super(type, level);
     }
 
     public void setBounces(int bounces) {
-        this.getEntityData().set(BOUNCES, bounces);
+        this.entityData().set(BOUNCES, bounces);
     }
 
     public int getBounces() {
-        return this.getEntityData().get(BOUNCES);
+        return this.entityData().get(BOUNCES);
     }
 
     public void setDamage(float damage) {
-        this.getEntityData().set(DAMAGE, damage);
+        this.entityData().set(DAMAGE, damage);
     }
 
     public float getDamage() {
-        return this.getEntityData().get(DAMAGE);
+        return this.entityData().get(DAMAGE);
     }
 
     public void setDistance(float distance) {
-        this.getEntityData().set(DISTANCE, distance);
+        this.entityData().set(DISTANCE, distance);
     }
 
     public float getDistance() {
-        return this.getEntityData().get(DISTANCE);
+        return this.entityData().get(DISTANCE);
     }
 
     public void setDamageModifier(float damage) {
-        this.getEntityData().set(DAMAGE_MODIFIER, damage);
+        this.entityData().set(DAMAGE_MODIFIER, damage);
     }
 
     public float getDamageModifier() {
-        return this.getEntityData().get(DAMAGE_MODIFIER);
+        return this.entityData().get(DAMAGE_MODIFIER);
     }
 
     public void setFlawless(boolean flawless) {
-        this.getEntityData().set(FLAWLESS, flawless);
+        this.entityData().set(FLAWLESS, flawless);
     }
 
     public boolean isFlawless() {
-        return this.getEntityData().get(FLAWLESS);
+        return this.entityData().get(FLAWLESS);
     }
 
-    public List<LivingEntity> locateNearestTargets() {
-        return EntityUtils.gatherPotentialTargets(this, LivingEntity.class, this.getDistance())
-                .filter(entity -> (lastTarget == null || !lastTarget.getStringUUID().equals(entity.getStringUUID()))
+    public List<EntityLivingBase> locateNearestTargets() {
+        return EntityUtils.gatherPotentialTargets(this, EntityLivingBase.class, this.getDistance())
+                .filter(entity -> (lastTarget == null || !lastTarget.getUniqueID().toString().equals(entity.getUniqueID().toString()))
                         && TargetingUtils.canHarm(this.getOwner(), entity, this.getStack(), "shock")
-                        && !this.blacklistedTargets.contains(entity.getStringUUID())
-                        && !this.bouncedTargets.contains(entity.getStringUUID()))
+                        && !this.blacklistedTargets.contains(entity.getUniqueID().toString())
+                        && !this.bouncedTargets.contains(entity.getUniqueID().toString()))
                 .collect(Collectors.toList());
     }
 
@@ -106,15 +116,15 @@ public class ElectricSparkEntity extends ThrowableProjectile implements ITargeta
     public void tick() {
         super.tick();
 
-        var level = this.getCommandSenderWorld();
+        var level = this.worldObj;
         var currentTarget = this.getTarget();
         var distance = this.getDistance();
 
         if (currentTarget != null) {
-            if (this.position().distanceTo(currentTarget.position()) >= distance || currentTarget.isDeadOrDying())
+            if (this.position().distanceTo(Vec3.position(currentTarget)) >= distance || (currentTarget.getHealth() <= 0F))
                 currentTarget = null;
-        } else if (!level.isClientSide()) {
-            var selectedTarget = (LivingEntity) null;
+        } else if (!level.isRemote) {
+            var selectedTarget = (EntityLivingBase) null;
             var nearbyTargets = this.locateNearestTargets();
 
             if (nearbyTargets.isEmpty()) {
@@ -128,7 +138,7 @@ public class ElectricSparkEntity extends ThrowableProjectile implements ITargeta
                 var weightList = new ArrayList<Double>();
 
                 for (var targetCandidate : nearbyTargets) {
-                    var distanceToCandidate = this.position().distanceTo(targetCandidate.position());
+                    var distanceToCandidate = this.position().distanceTo(Vec3.position(targetCandidate));
                     var candidateWeight = distance - distanceToCandidate;
 
                     weightList.add(candidateWeight);
@@ -136,7 +146,7 @@ public class ElectricSparkEntity extends ThrowableProjectile implements ITargeta
                     totalWeight += candidateWeight;
                 }
 
-                var randomPoint = this.random.nextDouble() * totalWeight;
+                var randomPoint = this.rand.nextDouble() * totalWeight;
                 var cumulativeWeight = 0.0;
 
                 for (var i = 0; i < nearbyTargets.size(); i++) {
@@ -157,31 +167,31 @@ public class ElectricSparkEntity extends ThrowableProjectile implements ITargeta
             }
         }
 
-        if (currentTarget == null || currentTarget.isDeadOrDying() || this.tickCount >= 250 || this.getBounces() <= 0) {
-            if (!level.isClientSide())
+        if (currentTarget == null || (currentTarget.getHealth() <= 0F) || this.ticksExisted >= 250 || this.getBounces() <= 0) {
+            if (!level.isRemote)
                 this.discard();
 
             return;
         }
 
-        if (level.isClientSide())
+        if (level.isRemote)
             this.spawnArcParticles(level, currentTarget);
 
-        if (this.getEyePosition().distanceTo(currentTarget.getEyePosition()) <= 1.5F) {
-            currentTarget.invulnerableTime = 0;
+        if (this.getEyePosition().distanceTo(Vec3.eyePosition(currentTarget)) <= 1.5F) {
+            currentTarget.hurtResistantTime = 0;
 
             var damage = this.getDamage();
             var owner = this.getOwner();
 
-            if (TargetingUtils.hurtEnemy(currentTarget, level.damageSources().thrown(this, owner), damage + (currentTarget.isInLiquid() || currentTarget.isInRain() ? damage * this.getDamageModifier() : 0F), this.getStack(), "shock")) {
-                this.bouncedTargets.add(currentTarget.getStringUUID());
+            if (TargetingUtils.hurtEnemy(currentTarget, DamageSources.thrown(this, owner), damage + (EntityUtils.isInLiquid(currentTarget) || EntityUtils.isInRain(currentTarget) ? damage * this.getDamageModifier() : 0F), this.getStack(), "shock")) {
+                this.bouncedTargets.add(currentTarget.getUniqueID().toString());
                 this.lastTarget = currentTarget;
 
                 this.setTarget(null);
                 this.setBounces(this.getBounces() - 1);
 
-                if (!level.isClientSide()) {
-                    if (stack.getItem() instanceof JellyfishNecklaceItem relic && owner instanceof LivingEntity entity) {
+                if (!level.isRemote) {
+                    if (stack != null && stack.getItem() instanceof JellyfishNecklaceItem relic && owner instanceof EntityLivingBase entity) {
                         relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("arcs_bounces").addValue(1);
 
                         relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("arcs_damage").addValue(damage);
@@ -190,22 +200,22 @@ public class ElectricSparkEntity extends ThrowableProjectile implements ITargeta
                     }
                 }
             } else {
-                this.blacklistedTargets.add(currentTarget.getStringUUID());
+                this.blacklistedTargets.add(currentTarget.getUniqueID().toString());
 
                 this.setTarget(null);
             }
         } else {
-            var targetEye = currentTarget.getEyePosition();
+            var targetEye = Vec3.eyePosition(currentTarget);
 
             this.setPos(targetEye.x, targetEye.y - this.getBbHeight() * 0.5F, targetEye.z);
             this.setDeltaMovement(0D, 0D, 0D);
         }
     }
 
-    private void spawnArcParticles(Level level, LivingEntity target) {
-        var random = level.random;
+    private void spawnArcParticles(World level, EntityLivingBase target) {
+        var random = level.rand;
         var start = this.position().add(0, this.getBbHeight() * 0.5F, 0);
-        var end = target.position().add(0, target.getBbHeight() * 0.5F, 0);
+        var end = Vec3.position(target).add(0, target.height * 0.5F, 0);
         var color = FlawlessUtils.getColor(this.isFlawless(), new Color(120 + random.nextInt(50), 190 + random.nextInt(50), 255));
         var particle = ParticleUtils.constructSimpleSpark(color, 0.18F + random.nextFloat() * 0.08F, 3, 0.85F);
 
@@ -222,21 +232,21 @@ public class ElectricSparkEntity extends ThrowableProjectile implements ITargeta
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
-        tag.putInt("bounces", this.getBounces());
-        tag.putFloat("damage", this.getDamage());
-        tag.putFloat("distance", this.getDistance());
-        tag.putFloat("damage_modifier", this.getDamageModifier());
-        tag.putBoolean("flawless", this.isFlawless());
+        tag.setInteger("bounces", this.getBounces());
+        tag.setFloat("damage", this.getDamage());
+        tag.setFloat("distance", this.getDistance());
+        tag.setFloat("damage_modifier", this.getDamageModifier());
+        tag.setBoolean("flawless", this.isFlawless());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
-        this.setBounces(tag.getInt("bounces"));
+        this.setBounces(tag.getInteger("bounces"));
         this.setDamage(tag.getFloat("damage"));
         this.setDistance(tag.getFloat("distance"));
         this.setDamageModifier(tag.getFloat("damage_modifier"));
@@ -259,14 +269,14 @@ public class ElectricSparkEntity extends ThrowableProjectile implements ITargeta
     }
 
     @Override
-    public @Nullable LivingEntity getTarget() {
+    public @Nullable EntityLivingBase getTarget() {
         return currentTarget;
     }
 
     @Override
-    public void setTarget(LivingEntity target) {
-        if (target != null && !target.level().isClientSide())
-            NetworkHandler.sendToClientsTrackingEntity(new S2CSyncEntityTargetPacket(this.getId(), target.getId()), this);
+    public void setTarget(EntityLivingBase target) {
+        if (target != null && !target.worldObj.isRemote)
+            NetworkHandler.sendToClientsTrackingEntity(new S2CSyncEntityTargetPacket(this.getId(), target.getEntityId()), this);
 
         this.currentTarget = target;
     }

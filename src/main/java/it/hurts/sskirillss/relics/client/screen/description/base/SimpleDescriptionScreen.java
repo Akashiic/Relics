@@ -4,16 +4,16 @@ import it.hurts.sskirillss.relics.client.screen.base.IAutoScaledScreen;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
-@OnlyIn(Dist.CLIENT)
+@SideOnly(Side.CLIENT)
 public class SimpleDescriptionScreen extends Screen implements IAutoScaledScreen {
-    public final Screen screen;
+    public final net.minecraft.client.gui.GuiScreen screen;
 
     @Getter
     public final int container;
@@ -22,7 +22,7 @@ public class SimpleDescriptionScreen extends Screen implements IAutoScaledScreen
     @Getter
     public ItemStack stack;
 
-    protected SimpleDescriptionScreen(Player player, int container, int slot, Screen screen) {
+    protected SimpleDescriptionScreen(EntityPlayer player, int container, int slot, net.minecraft.client.gui.GuiScreen screen) {
         super(Component.empty());
 
         this.container = container;
@@ -36,7 +36,7 @@ public class SimpleDescriptionScreen extends Screen implements IAutoScaledScreen
     public void tick() {
         super.tick();
 
-        var player = Minecraft.getInstance().player;
+        var player = Minecraft.getMinecraft().thePlayer;
 
         if (player != null) {
             this.stack = DescriptionUtils.gatherRelicStack(player, this.slot);
@@ -44,13 +44,13 @@ public class SimpleDescriptionScreen extends Screen implements IAutoScaledScreen
             if (this.screen instanceof DescriptionScreen subScreen)
                 subScreen.stack = DescriptionUtils.gatherRelicStack(player, this.slot);
 
-            if (this.stack.isEmpty()) {
+            if (this.stack == null) {
                 var root = this.screen;
 
                 while (root instanceof SimpleDescriptionScreen description)
                     root = description.screen;
 
-                Minecraft.getInstance().setScreen(root);
+                Minecraft.getMinecraft().displayGuiScreen(root);
             }
         }
     }

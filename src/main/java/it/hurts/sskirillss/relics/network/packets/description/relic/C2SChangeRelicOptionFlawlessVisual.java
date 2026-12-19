@@ -7,11 +7,11 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.network.packets.description.IRelicValidator;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 @Data
 @AllArgsConstructor
@@ -20,7 +20,7 @@ public class C2SChangeRelicOptionFlawlessVisual implements CustomPacketPayload, 
     private final int slot;
     private final boolean enabled;
 
-    public static final Type<C2SChangeRelicOptionFlawlessVisual> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "description/relic/change_option_flawless_visual"));
+    public static final Type<C2SChangeRelicOptionFlawlessVisual> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "description/relic/change_option_flawless_visual"));
 
     public static final StreamCodec<ByteBuf, C2SChangeRelicOptionFlawlessVisual> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, C2SChangeRelicOptionFlawlessVisual::getContainer,
@@ -38,7 +38,7 @@ public class C2SChangeRelicOptionFlawlessVisual implements CustomPacketPayload, 
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
-            if (player.containerMenu.containerId != this.getContainer()) {
+            if (player.openContainer.windowId != this.getContainer()) {
                 this.causeError(player);
 
                 return;
@@ -55,7 +55,7 @@ public class C2SChangeRelicOptionFlawlessVisual implements CustomPacketPayload, 
             relic.getRelicData(player, stack).getOptionsData().setVisuallyFlawless(this.isEnabled());
 
             try {
-                player.containerMenu.getSlot(this.getSlot()).set(stack);
+                player.openContainer.getSlot(this.getSlot()).putStack(stack);
             } catch (Exception e) {
                 e.printStackTrace();
 

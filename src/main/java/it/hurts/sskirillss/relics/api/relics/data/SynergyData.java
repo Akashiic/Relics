@@ -9,8 +9,8 @@ import it.hurts.sskirillss.relics.api.relics.synergies.SynergyTemplate;
 import it.hurts.sskirillss.relics.api.relics.synergies.conditions.AbilityConditionTemplate;
 import it.hurts.sskirillss.relics.api.relics.synergies.conditions.RelicConditionTemplate;
 import it.hurts.sskirillss.relics.init.RelicsRegistries;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 import java.util.Map;
@@ -268,7 +268,7 @@ public class SynergyData {
     private List<ItemStack> findRelicStacks(IRelicItem relic, List<RelicContainer> containers) {
         return containers.stream()
                 .flatMap(container -> container.gatherRelics().apply(this.getAbilitiesData().getRelicData().getEntity()).stream())
-                .filter(stack -> stack.getItem() == relic)
+                .filter(stack -> stack != null && stack.getItem() == relic)
                 .toList();
     }
 }

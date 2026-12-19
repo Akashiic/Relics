@@ -6,7 +6,7 @@ import it.hurts.sskirillss.relics.client.screen.description.general.widgets.Reli
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.ScrollbarWidget;
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.base.AbstractDescriptionWidget;
 import lombok.Getter;
-import net.minecraft.client.sounds.SoundManager;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
 
 import javax.annotation.Nullable;
 

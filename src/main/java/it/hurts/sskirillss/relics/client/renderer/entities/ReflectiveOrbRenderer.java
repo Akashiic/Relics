@@ -1,30 +1,30 @@
 package it.hurts.sskirillss.relics.client.renderer.entities;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.models.entities.ReflectiveOrbModel;
 import it.hurts.sskirillss.relics.entities.ReflectiveOrbEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import net.minecraft.client.renderer.entity.EntityRendererProvider.Context;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import it.hurts.sskirillss.relics.client.compat.model.LightTexture;
+import it.hurts.sskirillss.relics.client.compat.model.MultiBufferSource;
+import it.hurts.sskirillss.relics.client.compat.model.RenderType;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRenderer;
+import it.hurts.sskirillss.relics.client.compat.entity.EntityRendererProvider;
+import it.hurts.sskirillss.relics.client.compat.model.OverlayTexture;
+import net.minecraft.util.ResourceLocation;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 
-@OnlyIn(Dist.CLIENT)
+@SideOnly(Side.CLIENT)
 public class ReflectiveOrbRenderer extends EntityRenderer<ReflectiveOrbEntity> {
-    public ReflectiveOrbRenderer(Context renderManager) {
+    public ReflectiveOrbRenderer(EntityRendererProvider.Context renderManager) {
         super(renderManager);
     }
 
     @Override
     public void render(ReflectiveOrbEntity orb, float entityYaw, float partialTicks, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
-        var time = orb.tickCount + (Minecraft.getInstance().isPaused() ? 0 : partialTicks);
+        var time = orb.ticksExisted + (Minecraft.getMinecraft().isGamePaused() ? 0 : partialTicks);
 
         var velocity = orb.getDeltaMovement();
         var speed = (float) velocity.length();
@@ -77,6 +77,6 @@ public class ReflectiveOrbRenderer extends EntityRenderer<ReflectiveOrbEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(ReflectiveOrbEntity entity) {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/entities/reflective_orb" + (entity.isFlawless() ? "_flawless" : "") + ".png");
+        return new ResourceLocation(Relics.MODID, "textures/entities/reflective_orb" + (entity.isFlawless() ? "_flawless" : "") + ".png");
     }
 }

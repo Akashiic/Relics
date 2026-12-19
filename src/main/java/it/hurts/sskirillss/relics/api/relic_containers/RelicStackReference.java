@@ -1,8 +1,9 @@
 package it.hurts.sskirillss.relics.api.relic_containers;
 
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 
 public interface RelicStackReference {
-    ItemStack getStack(Player player);
+    @javax.annotation.Nullable
+    ItemStack getStack(EntityPlayer player);
 }

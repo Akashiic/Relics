@@ -1,10 +1,9 @@
 package it.hurts.sskirillss.relics.config.data;
 
-import it.hurts.octostudios.octolib.module.config.annotation.IgnoreProp;
-import it.hurts.octostudios.octolib.module.config.impl.OctoConfig;
+import it.hurts.sskirillss.relics.octolib.config.annotation.IgnoreProp;
+import it.hurts.sskirillss.relics.octolib.config.impl.OctoConfig;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
-import it.hurts.sskirillss.relics.level.RelicLootModifier;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -40,6 +39,6 @@ public class RelicConfigData implements OctoConfig {
     public void onLoadObject(Object object) {
         relic.setDefaultRelicTemplate(((RelicConfigData) object).toData(relic));
 
-        RelicLootModifier.processRelicCache(relic);
+        it.hurts.sskirillss.relics.level.RelicChestLoot.cache(relic);
     }
 }

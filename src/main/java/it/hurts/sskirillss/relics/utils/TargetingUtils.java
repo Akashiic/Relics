@@ -6,76 +6,79 @@ import it.hurts.sskirillss.relics.api.relics.abilities.targeting.AbilityTargetin
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.SelectorType;
 import it.hurts.sskirillss.relics.api.relics.data.AbilityData;
 import it.hurts.sskirillss.relics.api.relics.data.SynergyData;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.NeutralMob;
-import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.AbstractGolem;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.Npc;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.EnumCreatureType;
+import net.minecraft.entity.IEntityOwnable;
+import net.minecraft.entity.INpc;
+import net.minecraft.entity.monster.EntityEnderman;
+import net.minecraft.entity.monster.EntityGolem;
+import net.minecraft.entity.monster.EntityIronGolem;
+import net.minecraft.entity.monster.EntityPigZombie;
+import net.minecraft.entity.monster.IMob;
+import net.minecraft.entity.passive.EntityTameable;
+import net.minecraft.entity.passive.EntityWolf;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.util.DamageSource;
 
 import javax.annotation.Nullable;
 import java.util.Optional;
 import java.util.UUID;
 
 public class TargetingUtils {
-    public static boolean canHarm(@Nullable Entity source, LivingEntity target, AbilityData abilityData) {
+    public static boolean canHarm(@Nullable Entity source, EntityLivingBase target, AbilityData abilityData) {
         return canAffect(source, target, abilityData, SelectorType.HARMFUL);
     }
 
-    public static boolean canBenefit(@Nullable Entity source, LivingEntity target, AbilityData abilityData) {
+    public static boolean canBenefit(@Nullable Entity source, EntityLivingBase target, AbilityData abilityData) {
         return canAffect(source, target, abilityData, SelectorType.BENEFICIAL);
     }
 
-    public static boolean canHarm(@Nullable Entity source, LivingEntity target, SynergyData synergyData) {
+    public static boolean canHarm(@Nullable Entity source, EntityLivingBase target, SynergyData synergyData) {
         return canAffect(source, target, synergyData, SelectorType.HARMFUL);
     }
 
-    public static boolean canBenefit(@Nullable Entity source, LivingEntity target, SynergyData synergyData) {
+    public static boolean canBenefit(@Nullable Entity source, EntityLivingBase target, SynergyData synergyData) {
         return canAffect(source, target, synergyData, SelectorType.BENEFICIAL);
     }
 
-    public static boolean canHarm(@Nullable Entity source, LivingEntity target, ItemStack stack, String ability) {
+    public static boolean canHarm(@Nullable Entity source, EntityLivingBase target, ItemStack stack, String ability) {
         return canAffect(source, target, stack, ability, SelectorType.HARMFUL);
     }
 
-    public static boolean canBenefit(@Nullable Entity source, LivingEntity target, ItemStack stack, String ability) {
+    public static boolean canBenefit(@Nullable Entity source, EntityLivingBase target, ItemStack stack, String ability) {
         return canAffect(source, target, stack, ability, SelectorType.BENEFICIAL);
     }
 
-    public static boolean canHarmSynergy(@Nullable Entity source, LivingEntity target, ItemStack stack, String synergy) {
+    public static boolean canHarmSynergy(@Nullable Entity source, EntityLivingBase target, ItemStack stack, String synergy) {
         return canAffectSynergy(source, target, stack, synergy, SelectorType.HARMFUL);
     }
 
-    public static boolean canBenefitSynergy(@Nullable Entity source, LivingEntity target, ItemStack stack, String synergy) {
+    public static boolean canBenefitSynergy(@Nullable Entity source, EntityLivingBase target, ItemStack stack, String synergy) {
         return canAffectSynergy(source, target, stack, synergy, SelectorType.BENEFICIAL);
     }
 
-    public static boolean canAffect(@Nullable Entity source, LivingEntity target, ItemStack stack, String ability, SelectorType selectorType) {
-        if (!(stack.getItem() instanceof IRelicItem relic))
+    public static boolean canAffect(@Nullable Entity source, EntityLivingBase target, ItemStack stack, String ability, SelectorType selectorType) {
+        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
             return true;
 
-        var abilityData = relic.getRelicData(source instanceof LivingEntity living ? living : target, stack).getAbilitiesData().getAbilityData(ability);
+        var abilityData = relic.getRelicData(source instanceof EntityLivingBase living ? living : target, stack).getAbilitiesData().getAbilityData(ability);
 
         return canAffect(source, target, abilityData, selectorType);
     }
 
-    public static boolean canAffectSynergy(@Nullable Entity source, LivingEntity target, ItemStack stack, String synergy, SelectorType selectorType) {
-        if (!(stack.getItem() instanceof IRelicItem relic))
+    public static boolean canAffectSynergy(@Nullable Entity source, EntityLivingBase target, ItemStack stack, String synergy, SelectorType selectorType) {
+        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
             return true;
 
-        var synergyData = relic.getRelicData(source instanceof LivingEntity living ? living : target, stack).getAbilitiesData().getSynergyData(synergy);
+        var synergyData = relic.getRelicData(source instanceof EntityLivingBase living ? living : target, stack).getAbilitiesData().getSynergyData(synergy);
 
         return canAffect(source, target, synergyData, selectorType);
     }
 
-    public static boolean canAffect(@Nullable Entity source, LivingEntity target, AbilityData abilityData, SelectorType selectorType) {
+    public static boolean canAffect(@Nullable Entity source, EntityLivingBase target, AbilityData abilityData, SelectorType selectorType) {
         var template = abilityData.getTemplate();
         var targeting = template == null ? null : template.getTargeting();
 
@@ -91,7 +94,7 @@ public class TargetingUtils {
         return abilityData.getTargetingData().getOption(resolveOption(source, target, selectorType), selectorType);
     }
 
-    public static boolean canAffect(@Nullable Entity source, LivingEntity target, SynergyData synergyData, SelectorType selectorType) {
+    public static boolean canAffect(@Nullable Entity source, EntityLivingBase target, SynergyData synergyData, SelectorType selectorType) {
         var template = synergyData.getTemplate();
         var targeting = template == null ? null : template.getTargeting();
 
@@ -107,62 +110,70 @@ public class TargetingUtils {
         return synergyData.getTargetingData().getOption(resolveOption(source, target, selectorType), selectorType);
     }
 
-    public static boolean hurtEnemy(LivingEntity target, DamageSource source, float amount, ItemStack stack, String ability) {
+    public static boolean hurtEnemy(EntityLivingBase target, DamageSource source, float amount, ItemStack stack, String ability) {
         if (!canHarm(source.getEntity(), target, stack, ability))
             return false;
 
-        return target.hurt(source, amount);
+        return target.attackEntityFrom(source, amount);
     }
 
-    public static boolean addHarmfulEffect(LivingEntity target, MobEffectInstance effect, @Nullable Entity source, ItemStack stack, String ability) {
+    public static boolean addHarmfulEffect(EntityLivingBase target, PotionEffect effect, @Nullable Entity source, ItemStack stack, String ability) {
         if (!canHarm(source, target, stack, ability))
             return false;
 
-        return target.addEffect(effect, source);
+        target.addPotionEffect(effect);
+
+        return true;
     }
 
-    public static boolean addBeneficialEffect(LivingEntity target, MobEffectInstance effect, @Nullable Entity source, ItemStack stack, String ability) {
+    public static boolean addBeneficialEffect(EntityLivingBase target, PotionEffect effect, @Nullable Entity source, ItemStack stack, String ability) {
         if (!canBenefit(source, target, stack, ability))
             return false;
 
-        return target.addEffect(effect, source);
+        target.addPotionEffect(effect);
+
+        return true;
     }
 
-    public static boolean hurtEnemyBySynergy(LivingEntity target, DamageSource source, float amount, ItemStack stack, String synergy) {
+    public static boolean hurtEnemyBySynergy(EntityLivingBase target, DamageSource source, float amount, ItemStack stack, String synergy) {
         if (!canHarmSynergy(source.getEntity(), target, stack, synergy))
             return false;
 
-        return target.hurt(source, amount);
+        return target.attackEntityFrom(source, amount);
     }
 
-    public static boolean addHarmfulEffectBySynergy(LivingEntity target, MobEffectInstance effect, @Nullable Entity source, ItemStack stack, String synergy) {
+    public static boolean addHarmfulEffectBySynergy(EntityLivingBase target, PotionEffect effect, @Nullable Entity source, ItemStack stack, String synergy) {
         if (!canHarmSynergy(source, target, stack, synergy))
             return false;
 
-        return target.addEffect(effect, source);
+        target.addPotionEffect(effect);
+
+        return true;
     }
 
-    public static boolean addBeneficialEffectBySynergy(LivingEntity target, MobEffectInstance effect, @Nullable Entity source, ItemStack stack, String synergy) {
+    public static boolean addBeneficialEffectBySynergy(EntityLivingBase target, PotionEffect effect, @Nullable Entity source, ItemStack stack, String synergy) {
         if (!canBenefitSynergy(source, target, stack, synergy))
             return false;
 
-        return target.addEffect(effect, source);
+        target.addPotionEffect(effect);
+
+        return true;
     }
 
     public static boolean areAllied(@Nullable Entity source, @Nullable Entity target) {
         if (source == null || target == null)
             return false;
 
-        if (source.getUUID().equals(target.getUUID()))
+        if (source.getUniqueID().equals(target.getUniqueID()))
             return true;
 
         var sourceOwner = getOwningPlayerId(source);
         var targetOwner = getOwningPlayerId(target);
 
-        if (sourceOwner.isPresent() && target.getUUID().equals(sourceOwner.get()))
+        if (sourceOwner.isPresent() && target.getUniqueID().equals(sourceOwner.get()))
             return true;
 
-        if (targetOwner.isPresent() && source.getUUID().equals(targetOwner.get()))
+        if (targetOwner.isPresent() && source.getUniqueID().equals(targetOwner.get()))
             return true;
 
         if (sourceOwner.isPresent() && targetOwner.isPresent() && sourceOwner.get().equals(targetOwner.get()))
@@ -171,55 +182,61 @@ public class TargetingUtils {
         return AbilityTargetingApi.areAllied(source, target);
     }
 
-    private static AbilityTargetingOption resolveOption(@Nullable Entity source, LivingEntity target, SelectorType selectorType) {
-        if (source != null && source.getUUID().equals(target.getUUID()))
+    private static AbilityTargetingOption resolveOption(@Nullable Entity source, EntityLivingBase target, SelectorType selectorType) {
+        if (source != null && source.getUniqueID().equals(target.getUniqueID()))
             return AbilityTargetingOption.SELF;
 
-        if (target instanceof Player)
+        if (target instanceof EntityPlayer)
             return resolvePlayerOption(source, target);
 
         if (isTamed(target))
             return resolveTamedOption(source, target, selectorType);
 
-        if (target instanceof Enemy)
+        if (target instanceof IMob)
             return AbilityTargetingOption.HOSTILE_MOBS;
 
-        if (target instanceof NeutralMob)
+        if (isNeutral(target))
             return AbilityTargetingOption.NEUTRAL_MOBS;
 
-        var category = target.getType().getCategory();
-
-        if (category == MobCategory.MONSTER)
+        if (target.isCreatureType(EnumCreatureType.monster, false))
             return AbilityTargetingOption.HOSTILE_MOBS;
 
-        if (target instanceof Npc || target instanceof AbstractGolem || category == MobCategory.CREATURE || category == MobCategory.AMBIENT || category == MobCategory.WATER_CREATURE || category == MobCategory.WATER_AMBIENT || category == MobCategory.AXOLOTLS)
+        if (target instanceof INpc || target instanceof EntityGolem || target.isCreatureType(EnumCreatureType.creature, false)
+                || target.isCreatureType(EnumCreatureType.ambient, false) || target.isCreatureType(EnumCreatureType.waterCreature, false))
             return AbilityTargetingOption.PEACEFUL_MOBS;
 
         return selectorType == SelectorType.BENEFICIAL ? AbilityTargetingOption.PEACEFUL_MOBS : AbilityTargetingOption.HOSTILE_MOBS;
     }
 
-    private static boolean canHarmVanillaPlayer(@Nullable Entity source, LivingEntity target) {
-        if (!(target instanceof Player targetPlayer))
+    /**
+     * 1.7.10 has no NeutralMob interface: these vanilla mobs only attack when provoked.
+     */
+    private static boolean isNeutral(EntityLivingBase target) {
+        return target instanceof EntityPigZombie || target instanceof EntityEnderman || target instanceof EntityWolf || target instanceof EntityIronGolem;
+    }
+
+    private static boolean canHarmVanillaPlayer(@Nullable Entity source, EntityLivingBase target) {
+        if (!(target instanceof EntityPlayer targetPlayer))
             return true;
 
         var sourcePlayer = getPlayerOrOwner(source);
 
-        return sourcePlayer.isEmpty() || sourcePlayer.get().canHarmPlayer(targetPlayer);
+        return sourcePlayer.isEmpty() || sourcePlayer.get().canAttackPlayer(targetPlayer);
     }
 
-    private static boolean isSelfTarget(@Nullable Entity source, LivingEntity target) {
+    private static boolean isSelfTarget(@Nullable Entity source, EntityLivingBase target) {
         if (source == null)
             return false;
 
-        if (source.getUUID().equals(target.getUUID()))
+        if (source.getUniqueID().equals(target.getUniqueID()))
             return true;
 
         var sourceOwner = getOwningPlayerId(source);
 
-        return sourceOwner.isPresent() && sourceOwner.get().equals(target.getUUID());
+        return sourceOwner.isPresent() && sourceOwner.get().equals(target.getUniqueID());
     }
 
-    private static AbilityTargetingOption resolvePlayerOption(@Nullable Entity source, LivingEntity target) {
+    private static AbilityTargetingOption resolvePlayerOption(@Nullable Entity source, EntityLivingBase target) {
         if (source == null)
             return AbilityTargetingOption.OTHER_TEAM_PLAYERS;
 
@@ -229,7 +246,7 @@ public class TargetingUtils {
         return AbilityTargetingOption.OTHER_TEAM_PLAYERS;
     }
 
-    private static AbilityTargetingOption resolveTamedOption(@Nullable Entity source, LivingEntity target, SelectorType selectorType) {
+    private static AbilityTargetingOption resolveTamedOption(@Nullable Entity source, EntityLivingBase target, SelectorType selectorType) {
         if (selectorType == SelectorType.HARMFUL)
             return AbilityTargetingOption.TAMED_CREATURES;
 
@@ -248,7 +265,7 @@ public class TargetingUtils {
     }
 
     private static boolean isTamed(Entity entity) {
-        return entity instanceof TamableAnimal tamable && tamable.isTame() || entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null;
+        return entity instanceof EntityTameable tamable && tamable.isTamed() || getOwningPlayerId(entity).isPresent();
     }
 
     private static Optional<UUID> getPlayerOrOwnerId(Entity entity) {
@@ -257,21 +274,33 @@ public class TargetingUtils {
         return player.isPresent() ? player : getOwningPlayerId(entity);
     }
 
-    private static Optional<Player> getPlayerOrOwner(@Nullable Entity entity) {
-        if (entity instanceof Player player)
+    private static Optional<EntityPlayer> getPlayerOrOwner(@Nullable Entity entity) {
+        if (entity instanceof EntityPlayer player)
             return Optional.of(player);
 
-        if (entity instanceof OwnableEntity ownable && ownable.getOwner() instanceof Player owner)
+        if (entity instanceof IEntityOwnable ownable && ownable.getOwner() instanceof EntityPlayer owner)
             return Optional.of(owner);
 
         return Optional.empty();
     }
 
     private static Optional<UUID> getPlayerId(Entity entity) {
-        return entity instanceof Player ? Optional.of(entity.getUUID()) : Optional.empty();
+        return entity instanceof EntityPlayer ? Optional.of(entity.getUniqueID()) : Optional.empty();
     }
 
-    private static Optional<UUID> getOwningPlayerId(Entity entity) {
-        return entity instanceof OwnableEntity ownable && ownable.getOwnerUUID() != null ? Optional.of(ownable.getOwnerUUID()) : Optional.empty();
+    public static Optional<UUID> getOwningPlayerId(Entity entity) {
+        if (!(entity instanceof IEntityOwnable ownable))
+            return Optional.empty();
+
+        var owner = ownable.func_152113_b();
+
+        if (owner == null || owner.isEmpty())
+            return Optional.empty();
+
+        try {
+            return Optional.of(UUID.fromString(owner));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 }

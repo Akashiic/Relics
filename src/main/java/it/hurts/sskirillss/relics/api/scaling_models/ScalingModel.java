@@ -1,8 +1,8 @@
 package it.hurts.sskirillss.relics.api.scaling_models;
 
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 public abstract class ScalingModel {
     /**
@@ -17,9 +17,9 @@ public abstract class ScalingModel {
      * @param iterations The number of times the operation should be applied.
      * @return The resulting value after applying the operation the specified number of times.
      */
-    public abstract double evaluate(LivingEntity entity, ItemStack stack, double baseValue, double modifier, int iterations);
+    public abstract double evaluate(EntityLivingBase entity, ItemStack stack, double baseValue, double modifier, int iterations);
 
-    public double calculateModifier(LivingEntity entity, ItemStack stack, double baseValue, double targetValue, int iterations) {
+    public double calculateModifier(EntityLivingBase entity, ItemStack stack, double baseValue, double targetValue, int iterations) {
         if (iterations <= 0 || baseValue == targetValue)
             return 0D;
 

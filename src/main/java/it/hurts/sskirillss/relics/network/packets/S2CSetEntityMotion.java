@@ -4,12 +4,12 @@ import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
 import lombok.AllArgsConstructor;
 import lombok.Data;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 import org.joml.Vector3f;
 
 @Data
@@ -18,7 +18,7 @@ public class S2CSetEntityMotion implements CustomPacketPayload {
     private final int id;
     private final Vector3f motion;
 
-    public static final CustomPacketPayload.Type<S2CSetEntityMotion> TYPE = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "entity_motion"));
+    public static final CustomPacketPayload.Type<S2CSetEntityMotion> TYPE = new CustomPacketPayload.Type<>(new ResourceLocation(Relics.MODID, "entity_motion"));
 
     public static final StreamCodec<ByteBuf, S2CSetEntityMotion> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, S2CSetEntityMotion::getId,
@@ -33,10 +33,10 @@ public class S2CSetEntityMotion implements CustomPacketPayload {
 
     public void handle(IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            var entity = ctx.player().level().getEntity(this.getId());
+            var entity = ctx.player().worldObj.getEntityByID(this.getId());
 
             if (entity != null)
-                entity.setDeltaMovement(new Vec3(this.getMotion()));
+                Vec3.setDeltaMovement(entity, new Vec3(this.getMotion()));
         });
     }
 }

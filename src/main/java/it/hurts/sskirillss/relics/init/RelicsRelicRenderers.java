@@ -1,7 +1,7 @@
 package it.hurts.sskirillss.relics.init;
 
 import it.hurts.sskirillss.relics.client.renderer.items.base.IRelicRenderer;
-import net.minecraft.world.item.Item;
+import net.minecraft.item.Item;
 
 import java.util.HashMap;
 import java.util.Map;

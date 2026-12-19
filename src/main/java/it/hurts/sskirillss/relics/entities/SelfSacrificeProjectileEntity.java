@@ -1,6 +1,9 @@
 package it.hurts.sskirillss.relics.entities;
 
-import it.hurts.octostudios.octolib.module.particle.trail.EntityTrailProvider;
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.utils.KnownMovement;
+import it.hurts.sskirillss.relics.utils.mc.DamageSources;
+import it.hurts.sskirillss.relics.octolib.particle.trail.EntityTrailProvider;
 import it.hurts.sskirillss.relics.entities.misc.ITargetableEntity;
 import it.hurts.sskirillss.relics.items.relics.SphereOfSelfSacrifice;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
@@ -9,81 +12,88 @@ import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import it.hurts.sskirillss.relics.utils.FlawlessUtils;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.ThrowableProjectile;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.nbt.NBTTagCompound;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.entities.compat.ModernThrowableProjectile;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import org.jetbrains.annotations.Nullable;
 
-public class SelfSacrificeProjectileEntity extends ThrowableProjectile implements ITargetableEntity {
+public class SelfSacrificeProjectileEntity extends ModernThrowableProjectile implements ITargetableEntity {
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(SelfSacrificeProjectileEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> FLAWLESS = SynchedEntityData.defineId(SelfSacrificeProjectileEntity.class, EntityDataSerializers.BOOLEAN);
 
     @Nullable
-    private LivingEntity target;
+    private EntityLivingBase target;
 
     @Getter
     @Setter
-    private ItemStack stack = ItemStack.EMPTY;
+    private ItemStack stack = null;
 
-    public SelfSacrificeProjectileEntity(EntityType<? extends SelfSacrificeProjectileEntity> type, Level level) {
+    public SelfSacrificeProjectileEntity(World world) {
+
+        this(RelicsEntities.SELF_SACRIFICE_PROJECTILE.get(), world);
+
+    }
+
+
+    public SelfSacrificeProjectileEntity(EntityType<? extends SelfSacrificeProjectileEntity> type, World level) {
         super(type, level);
     }
 
     public void setDamage(float damage) {
-        this.getEntityData().set(DAMAGE, damage);
+        this.entityData().set(DAMAGE, damage);
     }
 
     public float getDamage() {
-        return this.getEntityData().get(DAMAGE);
+        return this.entityData().get(DAMAGE);
     }
 
     public void setFlawless(boolean flawless) {
-        this.getEntityData().set(FLAWLESS, flawless);
+        this.entityData().set(FLAWLESS, flawless);
     }
 
     public boolean isFlawless() {
-        return this.getEntityData().get(FLAWLESS);
+        return this.entityData().get(FLAWLESS);
     }
 
     @Override
     public void tick() {
         super.tick();
 
-        var level = this.getCommandSenderWorld();
+        var level = this.worldObj;
         var target = this.getTarget();
 
-        if (target == null || target.isDeadOrDying() || this.tickCount >= 200 || this.position().distanceTo(target.position()) > 64) {
-            if (!level.isClientSide())
+        if (target == null || (target.getHealth() <= 0F) || this.ticksExisted >= 200 || this.position().distanceTo(Vec3.position(target)) > 64) {
+            if (!level.isRemote)
                 this.discard();
 
             return;
         }
 
-        if (target.getEyePosition().distanceTo(this.position()) <= 1F) {
-            var source = level.damageSources().thrown(this, this.getOwner());
+        if (Vec3.eyePosition(target).distanceTo(this.position()) <= 1F) {
+            var source = DamageSources.thrown(this, this.getOwner());
             var damage = this.getDamage();
 
-            target.invulnerableTime = 0;
+            target.hurtResistantTime = 0;
 
             TargetingUtils.hurtEnemy(target, source, damage, this.getStack(), "sacrifice");
 
-            if (this.getStack().getItem() instanceof SphereOfSelfSacrifice relic && this.getOwner() instanceof LivingEntity owner)
+            if (this.getStack().getItem() instanceof SphereOfSelfSacrifice relic && this.getOwner() instanceof EntityLivingBase owner)
                 relic.getRelicData(owner, this.getStack()).getAbilitiesData().getAbilityData("sacrifice").getStatisticData().getMetricData("blood_projectile_damage").addValue(damage);
 
-            if (!level.isClientSide())
+            if (!level.isRemote)
                 this.discard();
         } else {
             var motion = this.getDeltaMovement();
-            var toTarget = target.getEyePosition().subtract(this.getEyePosition());
+            var toTarget = Vec3.eyePosition(target).subtract(this.getEyePosition());
 
             var speed = 0.75F;
 
@@ -117,15 +127,15 @@ public class SelfSacrificeProjectileEntity extends ThrowableProjectile implement
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
+    public void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
-        tag.putFloat("damage", this.getDamage());
-        tag.putBoolean("flawless", this.isFlawless());
+        tag.setFloat("damage", this.getDamage());
+        tag.setBoolean("flawless", this.isFlawless());
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    public void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
         this.setDamage(tag.getFloat("damage"));
@@ -144,19 +154,19 @@ public class SelfSacrificeProjectileEntity extends ThrowableProjectile implement
 
     @Nullable
     @Override
-    public LivingEntity getTarget() {
+    public EntityLivingBase getTarget() {
         return target;
     }
 
     @Override
-    public void setTarget(LivingEntity target) {
+    public void setTarget(EntityLivingBase target) {
         this.target = target;
 
-        if (!level().isClientSide() && target != null)
-            NetworkHandler.sendToClientsTrackingEntity(new S2CSyncEntityTargetPacket(this.getId(), target.getId()), this);
+        if (!level().isRemote && target != null)
+            NetworkHandler.sendToClientsTrackingEntity(new S2CSyncEntityTargetPacket(this.getId(), target.getEntityId()), this);
     }
 
-    @OnlyIn(Dist.CLIENT)
+    @SideOnly(Side.CLIENT)
     public static class TrailProvider extends EntityTrailProvider<SelfSacrificeProjectileEntity> {
         public TrailProvider(SelfSacrificeProjectileEntity entity) {
             super(entity);
@@ -174,12 +184,12 @@ public class SelfSacrificeProjectileEntity extends ThrowableProjectile implement
 
         @Override
         public boolean isTrailAlive() {
-            return this.entity.isAlive();
+            return this.entity.isEntityAlive();
         }
 
         @Override
         public boolean isTrailGrowing() {
-            return this.entity.getKnownMovement().length() >= 0.05F;
+            return KnownMovement.of(this.entity).length() >= 0.05F;
         }
 
         @Override

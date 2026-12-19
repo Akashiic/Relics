@@ -1,13 +1,13 @@
 package it.hurts.sskirillss.relics.api.relics.data;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.api.relics.AbilityTargetingComponent;
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.AbilityTargetingOption;
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.SelectorType;
 import it.hurts.sskirillss.relics.handlers.PlayerAbilityTargetingHandler;
 import it.hurts.sskirillss.relics.init.RelicsAttachments;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.EntityPlayer;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,10 +26,10 @@ public class SynergyTargetingData {
     public AbilityTargetingComponent getComponent() {
         var entity = this.getSynergyData().getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof Player player))
+        if (!(entity instanceof EntityPlayer player))
             return AbilityTargetingComponent.EMPTY;
 
-        return player.getData(RelicsAttachments.PLAYER_ABILITY_TARGETING)
+        return RelicsAttachments.PLAYER_ABILITY_TARGETING.get(player)
                 .getAbilities()
                 .getOrDefault(this.getTargetingKey(), AbilityTargetingComponent.EMPTY);
     }
@@ -63,11 +63,11 @@ public class SynergyTargetingData {
     public void setOption(AbilityTargetingOption option, SelectorType selectorType, boolean value) {
         var entity = this.getSynergyData().getAbilitiesData().getRelicData().getEntity();
 
-        if (!(entity instanceof ServerPlayer player))
+        if (!(entity instanceof EntityPlayerMP player))
             return;
 
         var key = this.getTargetingKey();
-        var playerTargeting = player.getData(RelicsAttachments.PLAYER_ABILITY_TARGETING);
+        var playerTargeting = RelicsAttachments.PLAYER_ABILITY_TARGETING.get(player);
         var abilities = new HashMap<>(playerTargeting.getAbilities());
         var modes = new HashMap<>(abilities.getOrDefault(key, AbilityTargetingComponent.EMPTY).getModes());
         var options = new HashMap<>(modes.getOrDefault(selectorType.getSerializedName(), Map.of()));
@@ -81,7 +81,7 @@ public class SynergyTargetingData {
 
     public String getTargetingKey() {
         var stack = this.getSynergyData().getAbilitiesData().getRelicData().getStack();
-        var itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        var itemId = ItemUtils.getId(stack.getItem()).toString();
 
         return itemId + "#synergy#" + this.getSynergyData().getId();
     }

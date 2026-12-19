@@ -1,17 +1,17 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
-import com.mojang.math.Axis;
+import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.base.AbstractPlateWidget;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.RenderUtils;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +23,7 @@ public class RelicProgressPlateWidget extends AbstractPlateWidget {
 
     @Override
     public void renderContent(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
 
         if (player == null)
             return;
@@ -33,7 +33,7 @@ public class RelicProgressPlateWidget extends AbstractPlateWidget {
 
         var poseStack = guiGraphics.pose();
 
-        var time = player.tickCount + pPartialTick;
+        var time = player.ticksExisted + pPartialTick;
 
         if (!relic.getRelicData(player, stack).isFlawless())
             return;
@@ -72,12 +72,12 @@ public class RelicProgressPlateWidget extends AbstractPlateWidget {
         if (!(stack.getItem() instanceof IRelicItem relic))
             return entries;
 
-        entries.add(Component.literal("").append(Component.translatable("relics.description.researching.general.relic_progress.title").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + MathUtils.round(relic.getRelicData(minecraft.player, stack).calculateProgress() * 100D, 1) + "%"));
+        entries.add(Component.literal("").append(Component.translatable("relics.description.researching.general.relic_progress.title").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + MathUtils.round(relic.getRelicData(minecraft.thePlayer, stack).calculateProgress() * 100D, 1) + "%"));
 
         entries.add(Component.literal(" "));
 
         if (Screen.hasShiftDown())
-            entries.add(Component.translatable("relics.description.researching.general.relic_progress.extra_info").withStyle(ChatFormatting.ITALIC));
+            entries.add(Component.translatable("relics.description.researching.general.relic_progress.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));
 
@@ -86,6 +86,6 @@ public class RelicProgressPlateWidget extends AbstractPlateWidget {
 
     @Override
     public String getValue(ItemStack stack) {
-        return stack.getItem() instanceof IRelicItem relic ? (MathUtils.round(relic.getRelicData(minecraft.player, stack).calculateProgress() * 100, 1) + "%").replace(".0", "") : "";
+        return stack.getItem() instanceof IRelicItem relic ? (MathUtils.round(relic.getRelicData(minecraft.thePlayer, stack).calculateProgress() * 100, 1) + "%").replace(".0", "") : "";
     }
 }

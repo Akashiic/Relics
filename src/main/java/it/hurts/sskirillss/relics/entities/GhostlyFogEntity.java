@@ -1,5 +1,11 @@
 package it.hurts.sskirillss.relics.entities;
 
+import it.hurts.sskirillss.relics.init.RelicsEntities;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.Particles;
+import it.hurts.sskirillss.relics.utils.mc.DamageSources;
+import it.hurts.sskirillss.relics.entities.compat.ModernEntity;
 import it.hurts.sskirillss.relics.client.particles.GhostlyFogParticle;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
@@ -9,25 +15,25 @@ import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.nbt.NBTTagCompound;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
+import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
+import it.hurts.sskirillss.relics.entities.compat.SynchedEntityData;
+import net.minecraft.world.WorldServer;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.Entity;
+import it.hurts.sskirillss.relics.entities.compat.EntityType;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public class GhostlyFogEntity extends Entity {
+public class GhostlyFogEntity extends ModernEntity {
     public static final int PARTICLE_MIN_LIFETIME = 55;
     public static final int PARTICLE_RANDOM_LIFETIME_BOUND = 35;
 
@@ -46,38 +52,45 @@ public class GhostlyFogEntity extends Entity {
 
     @Getter
     @Setter
-    private ItemStack stack = ItemStack.EMPTY;
+    private ItemStack stack = null;
 
-    public GhostlyFogEntity(EntityType<? extends GhostlyFogEntity> type, Level level) {
-        super(type, level);
+    public GhostlyFogEntity(World world) {
 
-        this.noPhysics = true;
+        this(RelicsEntities.GHOSTLY_FOG.get(), world);
+
     }
 
-    public void setOwner(LivingEntity owner) {
-        this.ownerUuid = owner.getUUID();
-        this.getEntityData().set(OWNER_ID, owner.getId());
+
+    public GhostlyFogEntity(EntityType<? extends GhostlyFogEntity> type, World level) {
+        super(type, level);
+
+        this.noClip = true;
+    }
+
+    public void setOwner(EntityLivingBase owner) {
+        this.ownerUuid = owner.getUniqueID();
+        this.entityData().set(OWNER_ID, owner.getEntityId());
     }
 
     @Nullable
-    public LivingEntity getOwner() {
-        var ownerId = this.getEntityData().get(OWNER_ID);
-        var entity = ownerId >= 0 ? this.level().getEntity(ownerId) : null;
+    public EntityLivingBase getOwner() {
+        var ownerId = this.entityData().get(OWNER_ID);
+        var entity = ownerId >= 0 ? this.worldObj.getEntityByID(ownerId) : null;
 
-        if (entity instanceof LivingEntity owner) {
-            if (!this.level().isClientSide())
-                this.ownerUuid = owner.getUUID();
+        if (entity instanceof EntityLivingBase owner) {
+            if (!this.worldObj.isRemote)
+                this.ownerUuid = owner.getUniqueID();
 
             return owner;
         }
 
-        if (this.level().isClientSide() || this.ownerUuid == null || !(this.level() instanceof ServerLevel serverLevel))
+        if (this.worldObj.isRemote || this.ownerUuid == null || !(this.worldObj instanceof WorldServer serverLevel))
             return null;
 
-        var uuidEntity = serverLevel.getEntity(this.ownerUuid);
+        var uuidEntity = WorldUtils.getEntityByUUID(serverLevel, this.ownerUuid);
 
-        if (uuidEntity instanceof LivingEntity owner) {
-            this.getEntityData().set(OWNER_ID, owner.getId());
+        if (uuidEntity instanceof EntityLivingBase owner) {
+            this.entityData().set(OWNER_ID, owner.getEntityId());
 
             return owner;
         }
@@ -86,43 +99,43 @@ public class GhostlyFogEntity extends Entity {
     }
 
     public void setLifetime(int lifetime) {
-        this.getEntityData().set(LIFETIME, Math.max(1, lifetime));
+        this.entityData().set(LIFETIME, Math.max(1, lifetime));
     }
 
     public int getLifetime() {
-        return this.getEntityData().get(LIFETIME);
+        return this.entityData().get(LIFETIME);
     }
 
     public void setRadius(float radius) {
-        this.getEntityData().set(RADIUS, Math.max(0.1F, radius));
+        this.entityData().set(RADIUS, Math.max(0.1F, radius));
     }
 
     public float getRadius() {
-        return this.getEntityData().get(RADIUS);
+        return this.entityData().get(RADIUS);
     }
 
     public void setAirDrain(int airDrain) {
-        this.getEntityData().set(AIR_DRAIN, Math.max(0, airDrain));
+        this.entityData().set(AIR_DRAIN, Math.max(0, airDrain));
     }
 
     public int getAirDrain() {
-        return this.getEntityData().get(AIR_DRAIN);
+        return this.entityData().get(AIR_DRAIN);
     }
 
     public void setSuffocationDamage(float suffocationDamage) {
-        this.getEntityData().set(SUFFOCATION_DAMAGE, Math.max(0F, suffocationDamage));
+        this.entityData().set(SUFFOCATION_DAMAGE, Math.max(0F, suffocationDamage));
     }
 
     public float getSuffocationDamage() {
-        return this.getEntityData().get(SUFFOCATION_DAMAGE);
+        return this.entityData().get(SUFFOCATION_DAMAGE);
     }
 
     public void setTremorTicks(int tremorTicks) {
-        this.getEntityData().set(TREMOR_TICKS, Math.max(0, tremorTicks));
+        this.entityData().set(TREMOR_TICKS, Math.max(0, tremorTicks));
     }
 
     public int getTremorTicks() {
-        return this.getEntityData().get(TREMOR_TICKS);
+        return this.entityData().get(TREMOR_TICKS);
     }
 
     @Override
@@ -131,15 +144,15 @@ public class GhostlyFogEntity extends Entity {
 
         this.setDeltaMovement(0D, 0D, 0D);
 
-        if (this.level().isClientSide()) {
-            if (this.getLifetime() - this.tickCount > 1) {
-                var random = this.random;
+        if (this.worldObj.isRemote) {
+            if (this.getLifetime() - this.ticksExisted > 1) {
+                var random = this.rand;
                 var radius = this.getRadius();
 
                 var x = this.getX() + MathUtils.randomFloat(random) * radius;
                 var z = this.getZ() + MathUtils.randomFloat(random) * radius;
 
-                this.level().addParticle(new GhostlyFogParticle.Options(this.getLifetime() - this.tickCount - 1),
+                Particles.add(this.worldObj, new GhostlyFogParticle.Options(this.getLifetime() - this.ticksExisted - 1),
                         x,
                         this.getY() + random.nextDouble() * 2,
                         z,
@@ -151,7 +164,7 @@ public class GhostlyFogEntity extends Entity {
             return;
         }
 
-        if (this.tickCount > this.getLifetime()) {
+        if (this.ticksExisted > this.getLifetime()) {
             this.discard();
 
             return;
@@ -159,7 +172,7 @@ public class GhostlyFogEntity extends Entity {
 
         var owner = this.getOwner();
         var radius = this.getRadius();
-        var gameTime = this.level().getGameTime();
+        var gameTime = this.worldObj.getTotalWorldTime();
 
         if (lastExposureCleanupTick != gameTime && gameTime % 200L == 0L) {
             lastExposureCleanupTick = gameTime;
@@ -167,24 +180,25 @@ public class GhostlyFogEntity extends Entity {
             LAST_EXPOSURE_TICK.values().removeIf(tick -> tick < gameTime - 200L);
         }
 
-        for (var target : this.level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(radius),
-                entity -> entity != owner && entity.isAlive() && TargetingUtils.canHarm(owner, entity, this.getStack(), "fog"))) {
-            target.getPersistentData().putFloat(GhostlyMantleItem.FOG_SUFFOCATION_DAMAGE_TAG, this.getSuffocationDamage());
-            target.getPersistentData().putLong(GhostlyMantleItem.FOG_SUFFOCATION_UNTIL_TAG, this.level().getGameTime() + 5L);
+        for (var target : WorldUtils.getEntitiesOfClass(this.worldObj, EntityLivingBase.class, this.boundingBox.expand(radius, radius, radius),
+                entity -> entity != owner && entity.isEntityAlive() && TargetingUtils.canHarm(owner, entity, this.getStack(), "fog"))) {
+            EntityUtils.persistentData(target).setFloat(GhostlyMantleItem.FOG_SUFFOCATION_DAMAGE_TAG, this.getSuffocationDamage());
+            EntityUtils.persistentData(target).setLong(GhostlyMantleItem.FOG_SUFFOCATION_UNTIL_TAG, this.worldObj.getTotalWorldTime() + 5L);
 
-            if (this.getAirDrain() > 0)
-                target.setAirSupply(Math.max(-20, target.getAirSupply() - this.getAirDrain()));
+            // 1.7.10 sets a living entity's air back to 300 every tick it is out of water, so the fog keeps its own count:
+            // drained while in the fog, regained 4 a tick (the modern rate) since the last exposure. To be checked in game.
+            var fogAir = drainFogAir(target, this.getAirDrain(), gameTime);
 
             if (this.getTremorTicks() > 0)
-                TargetingUtils.addHarmfulEffect(target, new MobEffectInstance(RelicsMobEffects.TREMOR, this.getTremorTicks(), 0, false, false), owner, this.getStack(), "fog");
+                TargetingUtils.addHarmfulEffect(target, Effects.instance(RelicsMobEffects.TREMOR, this.getTremorTicks(), 0, false, false), owner, this.getStack(), "fog");
 
-            if (target.getAirSupply() <= -20 && this.tickCount % 20 == 0)
-                target.hurt(this.level().damageSources().inWall(), 1F);
+            if (fogAir <= -20 && this.ticksExisted % 20 == 0)
+                target.attackEntityFrom(DamageSources.inWall(), 1F);
 
             if (owner == null)
                 continue;
 
-            var key = owner.getStringUUID() + ":" + target.getStringUUID();
+            var key = owner.getUniqueID().toString() + ":" + target.getUniqueID().toString();
 
             if (LAST_EXPOSURE_TICK.getOrDefault(key, Long.MIN_VALUE) == gameTime)
                 continue;
@@ -217,35 +231,58 @@ public class GhostlyFogEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setLifetime(tag.getInt("lifetime"));
+    protected void readAdditionalSaveData(NBTTagCompound tag) {
+        this.setLifetime(tag.getInteger("lifetime"));
         this.setRadius(tag.getFloat("radius"));
-        this.setAirDrain(tag.getInt("airDrain"));
+        this.setAirDrain(tag.getInteger("airDrain"));
         this.setSuffocationDamage(tag.getFloat("suffocationDamage"));
-        this.setTremorTicks(tag.getInt("tremorTicks"));
+        this.setTremorTicks(tag.getInteger("tremorTicks"));
 
-        if (tag.hasUUID("owner"))
-            this.ownerUuid = tag.getUUID("owner");
+        if (tag.hasKey("owner"))
+            this.ownerUuid = UUID.fromString(tag.getString("owner"));
 
-        this.setStack(ItemStack.parseOptional(this.registryAccess(), tag.getCompound("stack")));
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("lifetime", this.getLifetime());
-        tag.putFloat("radius", this.getRadius());
-        tag.putInt("airDrain", this.getAirDrain());
-        tag.putFloat("suffocationDamage", this.getSuffocationDamage());
-        tag.putInt("tremorTicks", this.getTremorTicks());
+    protected void addAdditionalSaveData(NBTTagCompound tag) {
+        tag.setInteger("lifetime", this.getLifetime());
+        tag.setFloat("radius", this.getRadius());
+        tag.setInteger("airDrain", this.getAirDrain());
+        tag.setFloat("suffocationDamage", this.getSuffocationDamage());
+        tag.setInteger("tremorTicks", this.getTremorTicks());
 
         if (this.ownerUuid != null)
-            tag.putUUID("owner", this.ownerUuid);
+            tag.setString("owner", String.valueOf(this.ownerUuid));
 
-        tag.put("stack", this.getStack().saveOptional(this.registryAccess()));
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
     }
 
     @Override
     public boolean isPushedByFluid() {
         return false;
+    }
+
+    private static final String FOG_AIR_TAG = "relics:ghostly_fog_air";
+    private static final String FOG_AIR_TICK_TAG = "relics:ghostly_fog_air_tick";
+
+    private static int drainFogAir(EntityLivingBase target, int drain, long gameTime) {
+        var data = EntityUtils.persistentData(target);
+        var air = data.hasKey(FOG_AIR_TAG) ? data.getInteger(FOG_AIR_TAG) : 300;
+        var last = data.getLong(FOG_AIR_TICK_TAG);
+
+        if (last == gameTime)
+            return air;
+
+        if (gameTime - last > 1)
+            air = (int) Math.min(300L, air + 4L * (gameTime - last - 1));
+
+        air = Math.max(-20, air - Math.max(0, drain));
+
+        data.setInteger(FOG_AIR_TAG, air);
+        data.setLong(FOG_AIR_TICK_TAG, gameTime);
+
+        return air;
     }
 }

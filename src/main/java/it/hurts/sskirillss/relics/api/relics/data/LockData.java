@@ -1,7 +1,7 @@
 package it.hurts.sskirillss.relics.api.relics.data;
 
 import it.hurts.sskirillss.relics.api.relics.LockComponent;
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 public class LockData {
     private final AbilityData abilityData;

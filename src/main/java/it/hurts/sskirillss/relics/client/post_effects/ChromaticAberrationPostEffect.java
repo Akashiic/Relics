@@ -1,19 +1,20 @@
 package it.hurts.sskirillss.relics.client.post_effects;
 
-import it.hurts.sskirillss.relics.Relics;
-import it.hurts.sskirillss.relics.api.post_effects.PostEffect;
-import it.hurts.sskirillss.relics.api.post_effects.RenderStage;
+import it.hurts.sskirillss.relics.client.shader.GlslProgram;
 import it.hurts.sskirillss.relics.dev.chromatic_aberration.ChromaticAberrationManager;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.PostChain;
-import net.minecraft.resources.ResourceLocation;
 
 public class ChromaticAberrationPostEffect extends PostEffect {
-    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Minecraft MC = Minecraft.getMinecraft();
 
     @Override
-    public void construct(PostChain postChain) {
-        var player = MC.player;
+    public String getShader() {
+        return "chromatic_aberration";
+    }
+
+    @Override
+    public void construct(GlslProgram program, float partialTicks) {
+        var player = MC.thePlayer;
 
         if (player == null)
             return;
@@ -21,27 +22,22 @@ public class ChromaticAberrationPostEffect extends PostEffect {
         var totalStrength = 0F;
 
         for (var chromaticAberration : ChromaticAberrationManager.CHROMATIC_ABERRATIONS.values()) {
-            var s = chromaticAberration.getStrength(player);
+            var strength = chromaticAberration.getStrength(player);
 
-            if (s > 0F)
-                totalStrength += s;
+            if (strength > 0F)
+                totalStrength += strength;
         }
 
-        postChain.setUniform("Strength", totalStrength);
+        program.set("Strength", totalStrength);
     }
 
     @Override
     public boolean shouldRender() {
-        return !ChromaticAberrationManager.CHROMATIC_ABERRATIONS.isEmpty();
+        return MC.thePlayer != null && !ChromaticAberrationManager.CHROMATIC_ABERRATIONS.isEmpty();
     }
 
     @Override
-    public ResourceLocation getPath() {
-        return ResourceLocation.fromNamespaceAndPath(Relics.MODID, "shaders/post/chromatic_aberration.json");
-    }
-
-    @Override
-    public RenderStage getStage() {
-        return RenderStage.LEVEL;
+    public Stage getStage() {
+        return Stage.LEVEL;
     }
 }

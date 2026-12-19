@@ -1,7 +1,10 @@
 package it.hurts.sskirillss.relics.items.relics.ring;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import it.hurts.sskirillss.relics.utils.KnownMovement;
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.misc.codec.Codec;
+import it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.events.utility.ContainerSlotClickEvent;
 import it.hurts.sskirillss.relics.api.relics.*;
@@ -13,53 +16,56 @@ import it.hurts.sskirillss.relics.api.relics.abilities.stats.AbilityStatTemplate
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.AbilityTargetingTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.SelectorType;
 import it.hurts.sskirillss.relics.init.*;
-import it.hurts.sskirillss.relics.items.misc.ICreativeTabContent;
 import it.hurts.sskirillss.relics.items.relics.base.WearableRelicItem;
 import it.hurts.sskirillss.relics.items.relics.base.data.leveling.LevelingTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.loot.LootTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.loot.misc.LootEntries;
 import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTemplate;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
-import it.hurts.sskirillss.relics.network.packets.item.ring_of_the_seven_deadly_sins.C2SHurtPlayer;
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.ServerScheduler;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
-import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.SlotContext;
-import top.theillusivec4.curios.common.inventory.CurioSlot;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import baubles.api.BaublesApi;
+import it.hurts.sskirillss.relics.utils.mc.DamageSources;
+import net.minecraft.block.Block;
+import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.passive.EntityAnimal;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemFood;
+import net.minecraft.util.DamageSource;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerUseItemEvent;
+import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.oredict.OreDictionary;
+import net.minecraft.world.World;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import it.hurts.sskirillss.relics.utils.curios.CuriosApi;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.util.ArrayList;
 
-public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements ICreativeTabContent {
+public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem {
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
         return RelicTemplate.builder()
@@ -307,22 +313,22 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
     }
 
     public int getHurtTimer(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER.get(), 0);
+        return RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER.getOrDefault(stack, 0);
     }
 
     public void setHurtTimer(ItemStack stack, int value) {
-        stack.set(RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER.get(), Math.max(0, value));
+        RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER.set(stack, Math.max(0, value));
     }
 
     public void addHurtTimer(ItemStack stack, int value) {
         this.setHurtTimer(stack, Math.max(this.getHurtTimer(stack), value));
     }
 
-    public static int getHurtTimer(Player player) {
+    public static int getHurtTimer(EntityPlayer player) {
         var max = 0;
 
         for (var stack : EntityUtils.findEquippedCurios(player, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get()))
-            max = Math.max(max, stack.getOrDefault(RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER.get(), 0));
+            max = Math.max(max, RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_HURT_TIMER.getOrDefault(stack, 0));
 
         return max;
     }
@@ -331,9 +337,13 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
     public void curioTick(SlotContext slotContext, ItemStack stack) {
         var entity = slotContext.entity();
 
-        if (entity instanceof Player player && !player.level().isClientSide()) {
+        // Upstream counts the timer down in inventoryTick, which Curios also calls for worn stacks; 1.7.10's onUpdate
+        // only runs in the main inventory, so a worn ring kept it and never hurt (or turned the screen red) again.
+        this.tickHurtTimer(stack);
+
+        if (entity instanceof EntityPlayer player && !player.worldObj.isRemote) {
             if (this.getRelicData(player, stack).getAbilitiesData().getAbilityData("gluttony").canPlayerUse(player)) {
-                var foodLevel = player.getFoodData().getFoodLevel();
+                var foodLevel = player.getFoodStats().getFoodLevel();
                 var center = 10;
 
                 var above = Math.max(0, foodLevel - center);
@@ -351,22 +361,22 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
 
                 var blacklist = RelicsConfigs.RELICS_CONFIG.getRingOfSDSGluttonyAttributesBlacklist();
 
-                for (var instance : entity.getAttributes().attributes.values()) {
+                for (var instance : allAttributes(entity)) {
                     var attribute = instance.getAttribute();
 
-                    if (blacklist.contains(attribute.getRegisteredName()))
+                    if (blacklist.contains(attribute.getAttributeUnlocalizedName()))
                         continue;
 
-                    EntityUtils.resetAttribute(entity, attribute, (float) modifier, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, attribute.value(), "gluttony"));
+                    EntityUtils.resetAttribute(entity, attribute, (float) modifier, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, attribute, "gluttony"));
                 }
             }
         }
 
         if (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("sloth").canPlayerUse(entity)) {
-            var slothData = stack.getOrDefault(RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH.get(), SlothData.create(entity.position(), entity.getYRot(), entity.getXRot(), 0));
+            var slothData = RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH.getOrDefault(stack, SlothData.create(Vec3.position(entity), entity.rotationYaw, entity.rotationPitch, 0));
 
-            var positionDelta = entity.position().distanceToSqr(new Vec3(slothData.x(), slothData.y(), slothData.z()));
-            var rotationDelta = Math.abs(entity.getYRot() - slothData.yaw()) + Math.abs(entity.getXRot() - slothData.pitch());
+            var positionDelta = Vec3.position(entity).distanceToSqr(new Vec3(slothData.x(), slothData.y(), slothData.z()));
+            var rotationDelta = Math.abs(entity.rotationYaw - slothData.yaw()) + Math.abs(entity.rotationPitch - slothData.pitch());
 
             var stillTicks = slothData.stillTicks();
             var gainedImmortality = false;
@@ -377,96 +387,117 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
                 stillTicks++;
 
                 var requiredTicks = Math.max(1, (int) Math.round(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("sloth").getStatData("time").getValue() * 20D));
-                var hasImmortality = entity.hasEffect(RelicsMobEffects.IMMORTALITY);
+                var hasImmortality = Effects.has(entity, RelicsMobEffects.IMMORTALITY);
 
-                if (stillTicks >= requiredTicks && !entity.level().isClientSide()) {
-                    entity.addEffect(new MobEffectInstance(RelicsMobEffects.IMMORTALITY, 5, 0, false, false, true));
+                if (stillTicks >= requiredTicks && !entity.worldObj.isRemote) {
+                    entity.addPotionEffect(Effects.instance(RelicsMobEffects.IMMORTALITY, 5, 0, false, false, true));
 
                     if (!hasImmortality)
                         gainedImmortality = true;
                 }
             }
 
-            stack.set(RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH.get(), slothData.with(entity.position(), entity.getYRot(), entity.getXRot(), stillTicks));
+            RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH.set(stack, slothData.with(Vec3.position(entity), entity.rotationYaw, entity.rotationPitch, stillTicks));
 
             if (gainedImmortality)
                 this.getRelicData(entity, stack).getLevelingData().addExperience("sloth", "immortality", 1);
 
-            if (entity.hasEffect(RelicsMobEffects.IMMORTALITY))
+            if (Effects.has(entity, RelicsMobEffects.IMMORTALITY))
                 this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("sloth").getStatisticData().getMetricData("immortality_duration").addValue(1D / 20D);
         }
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-        super.inventoryTick(stack, level, entity, slotId, isSelected);
+    public void onUpdate(ItemStack stack, World level, Entity entity, int slotId, boolean isSelected) {
+        super.onUpdate(stack, level, entity, slotId, isSelected);
 
+        this.tickHurtTimer(stack);
+    }
+
+    private void tickHurtTimer(ItemStack stack) {
         var timer = this.getHurtTimer(stack);
 
         if (timer > 0)
             this.setHurtTimer(stack, timer - 1);
     }
 
-    @Override
-    public int getFortuneLevel(SlotContext slotContext, LootContext lootContext, ItemStack stack) {
-        var entity = slotContext.entity();
+    /**
+     * Greed's fortune and looting levels for an entity (upstream's getFortuneLevel/getLootingLevel curio hooks), added
+     * to 1.7.10's EnchantmentHelper by {@code EnchantmentHelperGreedMixin}.
+     */
+    public static int greedLevel(EntityLivingBase entity, String stat) {
+        if (entity == null)
+            return 0;
 
-        if (entity == null || !this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("greed").canPlayerUse(entity))
-            return super.getFortuneLevel(slotContext, lootContext, stack);
+        var total = 0;
 
-        return (int) Math.round(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("greed").getStatData("luck").getValue());
+        for (var stack : EntityUtils.findEquippedCurios(entity, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get())) {
+            var relic = (RingOfTheSevenDeadlySinsItem) stack.getItem();
+            var ability = relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("greed");
+
+            if (ability.canPlayerUse(entity))
+                total += (int) Math.round(ability.getStatData(stat).getValue());
+        }
+
+        return total;
     }
 
+    @SuppressWarnings("unchecked")
+    private static java.util.Collection<IAttributeInstance> allAttributes(EntityLivingBase entity) {
+        return new ArrayList<>((java.util.Collection<IAttributeInstance>) entity.getAttributeMap().getAllAttributes());
+    }
+
+    /**
+     * Cursed: out of a Baubles slot only in creative. A try on the server hurts (upstream's slot click event and
+     * C2SHurtPlayer); Baubles asks this on both sides when a slot is clicked.
+     */
     @Override
-    public int getLootingLevel(SlotContext slotContext, LootContext lootContext, ItemStack stack) {
-        var entity = slotContext.entity();
+    public boolean canUnequip(ItemStack stack, EntityLivingBase entity) {
+        if (entity instanceof EntityPlayer player && player.capabilities.isCreativeMode)
+            return true;
 
-        if (entity == null || !this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("greed").canPlayerUse(entity))
-            return super.getLootingLevel(slotContext, lootContext, stack);
+        if (entity instanceof EntityPlayer player && !player.worldObj.isRemote && this.getHurtTimer(stack) <= 0) {
+            if (player.attackEntityFrom(DamageSources.magic(), 1F)) {
+                this.addHurtTimer(stack, 40);
 
-        return (int) Math.round(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("greed").getStatData("looting").getValue());
+                this.getRelicData(player, stack).getStatisticData().getMetricData("unequip_attempts").addValue(1);
+            }
+        }
+
+        return false;
     }
 
     @Override
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
         super.onUnequip(slotContext, newStack, stack);
 
-        if (stack.getItem() == newStack.getItem())
+        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
             return;
 
         var entity = slotContext.entity();
 
-        for (var instance : entity.getAttributes().attributes.values())
-            EntityUtils.removeAttribute(entity, instance.getAttribute(), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, instance.getAttribute().value(), "gluttony"));
+        for (var instance : allAttributes(entity))
+            EntityUtils.removeAttribute(entity, instance.getAttribute(), RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, instance.getAttribute(), "gluttony"));
     }
 
+    /**
+     * Put on from the hand only into a free slot: swapping would take a worn (cursed) ring off.
+     */
     @Override
     public boolean canEquipFromUse(SlotContext slotContext, ItemStack stack) {
-        var entity = slotContext.entity();
+        if (!(slotContext.entity() instanceof EntityPlayer player))
+            return false;
 
-        var hasFreeSlot = false;
+        var baubles = BaublesApi.getBaubles(player);
 
-        var curios = CuriosApi.getCuriosInventory(entity);
+        if (baubles == null)
+            return false;
 
-        if (curios.isPresent()) {
-            var handler = curios.get();
+        for (var i = 0; i < baubles.getSizeInventory(); i++)
+            if (baubles.getStackInSlot(i) == null && baubles.isItemValidForSlot(i, stack))
+                return true;
 
-            var rings = handler.getStacksHandler("ring");
-
-            if (rings.isPresent()) {
-                var stacks = rings.get().getStacks();
-
-                for (var i = 0; i < stacks.getSlots(); i++) {
-                    if (stacks.getStackInSlot(i).isEmpty()) {
-                        hasFreeSlot = true;
-
-                        break;
-                    }
-                }
-            }
-        }
-
-        return hasFreeSlot;
+        return false;
     }
 
     @EventBusSubscriber
@@ -478,12 +509,12 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
             var target = event.getEntity();
             var sourceEntity = event.getSource().getEntity();
 
-            if (!(sourceEntity instanceof LivingEntity attacker) || attacker == target)
+            if (!(sourceEntity instanceof EntityLivingBase attacker) || attacker == target)
                 return;
 
             var original = event.getNewDamage();
-            var targetEye = target.getEyeY();
-            var attackerEye = attacker.getEyeY();
+            var targetEye = Vec3.eyePosition(target).y;
+            var attackerEye = Vec3.eyePosition(attacker).y;
             var verticalDelta = attackerEye - targetEye;
 
             if (verticalDelta <= 0)
@@ -523,7 +554,7 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
                 }
             }
 
-            if (target instanceof LivingEntity victim) {
+            if (target instanceof EntityLivingBase victim) {
                 var victimRings = RelicStackingUtils.stacks(victim, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get(), "pride");
 
                 if (victimRings.isEmpty())
@@ -558,7 +589,7 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
         @SubscribeEvent
         public static void onLivingHurt2(LivingDamageEvent.Pre event) {
             var target = event.getEntity();
-            var speed = target.getKnownMovement().multiply(1, 0, 1).length();
+            var speed = KnownMovement.of(target).multiply(1, 0, 1).length();
 
             if (speed <= 0)
                 return;
@@ -594,7 +625,7 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
 
         @SubscribeEvent
         public static void onLivingHurt3(LivingDamageEvent.Pre event) {
-            if (!(event.getSource().getEntity() instanceof LivingEntity attacker))
+            if (!(event.getSource().getEntity() instanceof EntityLivingBase attacker))
                 return;
 
             var rings = RelicStackingUtils.stacks(attacker, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get(), "wrath");
@@ -602,7 +633,7 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
             if (rings.isEmpty())
                 return;
 
-            var now = attacker.level().getGameTime();
+            var now = attacker.worldObj.getTotalWorldTime();
             var baseDamage = event.getNewDamage();
             var totalModifier = 1D;
             var ringModifiers = new ArrayList<Double>(rings.size());
@@ -616,7 +647,7 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
                 }
 
                 var windowTicks = Math.max(1, (int) Math.round(entry.stat("window") * 20D));
-                var state = stack.getOrDefault(RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_WRATH.get(), WrathData.create(now));
+                var state = RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_WRATH.getOrDefault(stack, WrathData.create(now));
                 var delta = now - state.lastHitTick();
 
                 double modifier = 1D;
@@ -659,13 +690,13 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
                 else if (extraDamage < 0)
                     entry.addMetric("reduced_damage", Math.abs(extraDamage));
 
-                stack.set(RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_WRATH.get(), new WrathData(now));
+                RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_WRATH.set(stack, new WrathData(now));
             }
         }
 
         @SubscribeEvent
         public static void onLivingHurt4(LivingDamageEvent.Pre event) {
-            if (!(event.getSource().getEntity() instanceof LivingEntity attacker))
+            if (!(event.getSource().getEntity() instanceof EntityLivingBase attacker))
                 return;
 
             var target = event.getEntity();
@@ -676,7 +707,7 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
             CommonEvents.applyEnvy(event, target, attacker, false);
         }
 
-        private static boolean applyEnvy(LivingDamageEvent.Pre event, LivingEntity wearer, LivingEntity other, boolean wearerIsAttacker) {
+        private static boolean applyEnvy(LivingDamageEvent.Pre event, EntityLivingBase wearer, EntityLivingBase other, boolean wearerIsAttacker) {
             var rings = RelicStackingUtils.stacks(wearer, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get(), "envy");
 
             if (rings.isEmpty())
@@ -731,8 +762,28 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
             return true;
         }
 
+        /**
+         * The pair breeding right now, set by {@code EntityAIMateLustMixin} around EntityAIMate#spawnBaby.
+         */
+        public static final ThreadLocal<BabySpawn> BREEDING = new ThreadLocal<>();
+
         @SubscribeEvent
-        public static void onBabySpawn(BabyEntitySpawnEvent event) {
+        public static void onEntityJoinWorld(EntityJoinWorldEvent event) {
+            var breeding = BREEDING.get();
+
+            if (breeding == null || event.world.isRemote || !(event.entity instanceof EntityAgeable child) || child.getGrowingAge() >= 0)
+                return;
+
+            // Only the bred baby: the ring's own extra offspring join the world inside this call.
+            BREEDING.remove();
+
+            onBabySpawn(new BabySpawn(breeding.parentA(), breeding.parentB(), child, breeding.causedByPlayer()));
+        }
+
+        /**
+         * Upstream's BabyEntitySpawnEvent: 1.7.10 has none (see {@link #onEntityJoinWorld}).
+         */
+        public static void onBabySpawn(BabySpawn event) {
             var player = event.getCausedByPlayer();
 
             if (player == null)
@@ -750,22 +801,22 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
                 var parentB = event.getParentB();
                 var child = event.getChild();
 
-                var level = player.level();
-                var random = level.getRandom();
+                var level = player.worldObj;
+                var random = level.rand;
 
                 if (child != null) {
                     var maxOffspring = Math.max(1, (int) Math.round(relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("lust").getStatData("amount").getValue()));
                     var count = random.nextInt(maxOffspring + 1);
 
                     for (int i = 0; i < count; i++) {
-                        var extra = (AgeableMob) child.getType().create(level);
+                        var extra = child.createChild(parentA);
 
                         if (extra == null)
                             continue;
 
-                        extra.setBaby(true);
-                        extra.moveTo(parentA.getX(), parentA.getY(), parentA.getZ(), random.nextFloat() * 360F, 0F);
-                        level.addFreshEntity(extra);
+                        extra.setGrowingAge(-24000);
+                        extra.setLocationAndAngles(parentA.posX, parentA.posY, parentA.posZ, random.nextFloat() * 360F, 0F);
+                        level.spawnEntityInWorld(extra);
                     }
 
                     relic.getRelicData(player, stack).getLevelingData().addExperience("lust", "offspring", count);
@@ -778,7 +829,7 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
             }
 
             if (totalDeadlineExtension > 0L) {
-                var deadline = player.level().getGameTime() + totalDeadlineExtension;
+                var deadline = player.worldObj.getTotalWorldTime() + totalDeadlineExtension;
 
                 CommonEvents.applyLustDeadline(event.getParentA(), deadline);
                 CommonEvents.applyLustDeadline(event.getParentB(), deadline);
@@ -786,27 +837,26 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
         }
 
         @SubscribeEvent
-        public static void onEntityTick(EntityTickEvent.Post event) {
-            if (!(event.getEntity() instanceof Animal animal) || animal.level().isClientSide())
+        public static void onEntityTick(LivingEvent.LivingUpdateEvent event) {
+            if (!(event.entityLiving instanceof EntityAnimal animal) || animal.worldObj.isRemote)
                 return;
 
-            var data = animal.getPersistentData();
+            var data = EntityUtils.persistentData(animal);
 
-            if (!data.contains(LUST_DEADLINE))
+            if (!data.hasKey(LUST_DEADLINE))
                 return;
 
             var deadline = data.getLong(LUST_DEADLINE);
 
-            if (animal.level().getGameTime() > deadline && animal.isAlive())
-                animal.kill();
+            if (animal.worldObj.getTotalWorldTime() > deadline && animal.isEntityAlive())
+                animal.attackEntityFrom(DamageSource.outOfWorld, Float.MAX_VALUE);
         }
 
         @SubscribeEvent
         public static void onBlockBreak(BlockEvent.BreakEvent event) {
             var player = event.getPlayer();
-            var state = event.getState();
 
-            if (!state.is(Tags.Blocks.ORES))
+            if (player == null || !isOre(event.block, event.blockMetadata))
                 return;
 
             for (var entry : RelicStackingUtils.stacks(player, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get(), "greed"))
@@ -815,7 +865,7 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
 
         @SubscribeEvent
         public static void onLivingDeath(LivingDeathEvent event) {
-            if (!(event.getSource().getEntity() instanceof Player player))
+            if (!(event.source.getEntity() instanceof EntityPlayer player))
                 return;
 
             for (var entry : RelicStackingUtils.stacks(player, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get(), "greed"))
@@ -823,19 +873,14 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
         }
 
         @SubscribeEvent
-        public static void onFoodEaten(LivingEntityUseItemEvent.Finish event) {
-            var entity = event.getEntity();
+        public static void onFoodEaten(PlayerUseItemEvent.Finish event) {
+            var player = event.entityPlayer;
+            var consumed = event.item;
 
-            if (!(entity instanceof Player player))
+            if (consumed == null || !(consumed.getItem() instanceof ItemFood food))
                 return;
 
-            var consumed = event.getItem();
-            var foodProperties = consumed.getFoodProperties(entity);
-
-            if (foodProperties == null)
-                return;
-
-            var nutrition = foodProperties.nutrition();
+            var nutrition = food.func_150905_g(consumed);
 
             if (nutrition <= 0)
                 return;
@@ -844,71 +889,108 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
                 entry.addExperience("food", nutrition);
         }
 
+        /**
+         * Greed's nullification (upstream's GreedLootModifier): an ore broken or a mob killed by a wearer may drop
+         * nothing.
+         */
+        private static boolean nullifiesLoot(EntityPlayer player) {
+            if (player == null || player.worldObj.isRemote)
+                return false;
+
+            for (var stack : EntityUtils.findEquippedCurios(player, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get())) {
+                var relic = (RingOfTheSevenDeadlySinsItem) stack.getItem();
+                var ability = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("greed");
+
+                if (!ability.canPlayerUse(player))
+                    continue;
+
+                if (player.getRNG().nextDouble() < ability.getStatData("chance").getValue()) {
+                    relic.getRelicData(player, stack).getLevelingData().addExperience("greed", "nullification", 1);
+                    ability.getStatisticData().getMetricData("nullified_tables").addValue(1);
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         @SubscribeEvent
-        public static void onSlotClick(ContainerSlotClickEvent event) {
-            var entity = event.getEntity();
+        public static void onHarvestDrops(BlockEvent.HarvestDropsEvent event) {
+            if (event.harvester != null && !event.isSilkTouching && isOre(event.block, event.blockMetadata) && nullifiesLoot(event.harvester))
+                event.drops.clear();
+        }
 
-            if (entity.isCreative() || !(event.getSlot() instanceof CurioSlot slot)
-                    || !(event.getSlotStack().getItem() instanceof RingOfTheSevenDeadlySinsItem))
-                return;
+        @SubscribeEvent
+        public static void onLivingDrops(LivingDropsEvent event) {
+            if (event.source.getEntity() instanceof EntityPlayer player && nullifiesLoot(player))
+                event.setCanceled(true);
+        }
 
-            if (entity.level().isClientSide())
-                NetworkHandler.sendToServer(new C2SHurtPlayer(slot.getIdentifier(), slot.getSlotIndex()));
+        /**
+         * Upstream's {@code Tags.Blocks.ORES}: a block whose ore dictionary names start with "ore".
+         */
+        private static boolean isOre(Block block, int meta) {
+            var item = Item.getItemFromBlock(block);
 
-            event.setCanceled(true);
+            if (item == null)
+                return false;
+
+            for (var id : OreDictionary.getOreIDs(new ItemStack(item, 1, meta)))
+                if (OreDictionary.getOreName(id).startsWith("ore"))
+                    return true;
+
+            return false;
         }
 
         @SubscribeEvent
         public static void onLivingHurt4(LivingDamageEvent.Post event) {
-            RingOfTheSevenDeadlySinsItem.CommonEvents.onInteract(event.getEntity());
+            CommonEvents.onInteract(event.getEntity());
         }
 
         @SubscribeEvent
-        public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-            RingOfTheSevenDeadlySinsItem.CommonEvents.onInteract(event.getEntity());
-        }
-
-        @SubscribeEvent
-        public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-            RingOfTheSevenDeadlySinsItem.CommonEvents.onInteract(event.getEntity());
+        public static void onRightClick(PlayerInteractEvent event) {
+            // Upstream's RightClickBlock and RightClickItem.
+            if (event.action != PlayerInteractEvent.Action.LEFT_CLICK_BLOCK)
+                CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onBlockBreakAttempt(PlayerEvent.BreakSpeed event) {
-            RingOfTheSevenDeadlySinsItem.CommonEvents.onInteract(event.getEntity());
+            CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onAttackEntity(AttackEntityEvent event) {
-            RingOfTheSevenDeadlySinsItem.CommonEvents.onInteract(event.getEntity());
+            CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onItemToss(ItemTossEvent event) {
-            RingOfTheSevenDeadlySinsItem.CommonEvents.onInteract(event.getPlayer());
+            CommonEvents.onInteract(event.player);
         }
 
         @SubscribeEvent
-        public static void onItemPickup(ItemEntityPickupEvent.Post event) {
-            RingOfTheSevenDeadlySinsItem.CommonEvents.onInteract(event.getPlayer());
+        public static void onItemPickup(EntityItemPickupEvent event) {
+            CommonEvents.onInteract(event.entityPlayer);
         }
 
-        private static void onInteract(LivingEntity entity) {
-            if (entity.getCommandSenderWorld().isClientSide())
+        private static void onInteract(EntityLivingBase entity) {
+            if (entity.worldObj.isRemote)
                 return;
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.RING_OF_THE_SEVEN_DEADLY_SINS.get(), "sloth")) {
                 var stack = entry.stack();
 
-                ServerScheduler.schedule(1, () -> stack.set(RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH.get(), SlothData.create(entity.position(), entity.getYRot(), entity.getXRot(), 0)));
+                ServerScheduler.schedule(1, () -> RelicsDataComponents.RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH.set(stack, SlothData.create(Vec3.position(entity), entity.rotationYaw, entity.rotationPitch, 0)));
             }
         }
 
-        private static void applyLustDeadline(Mob entity, long deadline) {
-            if (!(entity instanceof Animal animal))
+        private static void applyLustDeadline(EntityAgeable entity, long deadline) {
+            if (!(entity instanceof EntityAnimal animal))
                 return;
 
-            animal.getPersistentData().putLong(LUST_DEADLINE, deadline);
+            EntityUtils.persistentData(animal).setLong(LUST_DEADLINE, deadline);
         }
     }
 
@@ -938,6 +1020,27 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem implements I
 
         public static WrathData create(long tick) {
             return new WrathData(tick);
+        }
+    }
+
+    /**
+     * Upstream's BabyEntitySpawnEvent, made by {@code EntityAIMateLustMixin}.
+     */
+    public record BabySpawn(EntityAnimal parentA, EntityAnimal parentB, EntityAgeable child, EntityPlayer causedByPlayer) {
+        public EntityAnimal getParentA() {
+            return parentA;
+        }
+
+        public EntityAnimal getParentB() {
+            return parentB;
+        }
+
+        public EntityAgeable getChild() {
+            return child;
+        }
+
+        public EntityPlayer getCausedByPlayer() {
+            return causedByPlayer;
         }
     }
 }

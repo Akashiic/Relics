@@ -7,10 +7,10 @@ import it.hurts.sskirillss.relics.api.relics.RelicComponent;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
 import it.hurts.sskirillss.relics.handlers.CacheHandler;
 import it.hurts.sskirillss.relics.init.RelicsDataComponents;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.NeoForge;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.mc.EventUtils;
 
 import javax.annotation.Nullable;
 import java.util.Arrays;
@@ -18,10 +18,10 @@ import java.util.Arrays;
 public class RelicData {
     private final IRelicItem relic;
     @Nullable
-    private final LivingEntity entity;
+    private final EntityLivingBase entity;
     private final ItemStack stack;
 
-    public RelicData(IRelicItem relic, @Nullable LivingEntity entity, ItemStack stack) {
+    public RelicData(IRelicItem relic, @Nullable EntityLivingBase entity, ItemStack stack) {
         this.relic = relic;
         this.entity = entity;
         this.stack = stack;
@@ -32,7 +32,7 @@ public class RelicData {
     }
 
     @Nullable
-    public LivingEntity getEntity() {
+    public EntityLivingBase getEntity() {
         return this.entity;
     }
 
@@ -55,7 +55,7 @@ public class RelicData {
         var template = this.getRelic().getDefaultRelicTemplate();
         var event = new ModifyRelicTemplateEvent(this.getEntity(), this.getStack(), template);
 
-        NeoForge.EVENT_BUS.post(event);
+        EventUtils.post(event);
 
         return event.getTemplate();
     }
@@ -63,17 +63,17 @@ public class RelicData {
     private GatherRelicTemplateCacheKeyEvent getTemplateCacheKeyEvent() {
         var event = new GatherRelicTemplateCacheKeyEvent(this.getEntity(), this.getStack(), this.getRelic());
 
-        NeoForge.EVENT_BUS.post(event);
+        EventUtils.post(event);
 
         return event;
     }
 
     public RelicComponent getComponent() {
-        return this.getStack().getOrDefault(RelicsDataComponents.RELIC, RelicComponent.EMPTY);
+        return RelicsDataComponents.RELIC.getOrDefault(this.getStack(), RelicComponent.EMPTY);
     }
 
     public void setComponent(RelicComponent component) {
-        this.getStack().set(RelicsDataComponents.RELIC, component);
+        RelicsDataComponents.RELIC.set(this.getStack(), component);
     }
 
     public AbilitiesData getAbilitiesData() {

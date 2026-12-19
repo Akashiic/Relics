@@ -1,7 +1,8 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.data.AbilityData;
@@ -23,17 +24,16 @@ import it.hurts.sskirillss.relics.client.screen.utils.misc.UIParticles;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import java.util.Random;
+import net.minecraft.item.ItemStack;
 
 import java.util.Comparator;
 import java.util.List;
@@ -122,16 +122,16 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
     public void onTick() {
         var stack = screen.getStack();
 
-        if (minecraft.player == null || !(stack.getItem() instanceof IRelicItem relic))
+        if (minecraft.thePlayer == null || !(stack.getItem() instanceof IRelicItem relic))
             return;
 
         var ability = screen.getSelectedAbility();
-        var abilityData = relic.getRelicData(minecraft.player, stack).getAbilitiesData().getAbilityData(ability);
+        var abilityData = relic.getRelicData(minecraft.thePlayer, stack).getAbilitiesData().getAbilityData(ability);
 
         if (abilityData == null)
             return;
 
-        var random = minecraft.player.getRandom();
+        var random = minecraft.thePlayer.getRNG();
 
         updateLevel(random, stack, ability, abilityData);
         updateMode(random, ability, abilityData);
@@ -168,7 +168,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
         return index == full && quality % 2 == 1 ? 1 : 0;
     }
 
-    private void updateLevel(RandomSource random, ItemStack stack, String ability, AbilityData abilityData) {
+    private void updateLevel(Random random, ItemStack stack, String ability, AbilityData abilityData) {
         var level = abilityData.getLevel();
         var known = ability.equals(lastAbility) && lastLevel >= 0;
 
@@ -192,7 +192,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
         levelCounter.update(shownLevel.getInt(level), shownLevel.isMoving(), LEVEL_UP_COLOR, LEVEL_DOWN_COLOR, getX() + width / 2F, getY() + COUNTER_OFFSET_Y);
     }
 
-    private void updateMode(RandomSource random, String ability, AbilityData abilityData) {
+    private void updateMode(Random random, String ability, AbilityData abilityData) {
         var template = abilityData.getTemplate();
 
         if (template == null || template.getModes().isEmpty() || !abilityData.isUnlocked())
@@ -205,7 +205,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
             LevelUpEffect.burstAt(screen, random, getModeDotX(modes.size(), index) + MODE_DOT_WIDTH / 2F, getY() + MODE_DOT_Y + MODE_DOT_WIDTH / 2F, STAR_TINT, MODE_SPARKS);
     }
 
-    private void onReset(RandomSource random, int requiredPoints, int oldLevel, int newLevel) {
+    private void onReset(Random random, int requiredPoints, int oldLevel, int newLevel) {
         var centerX = getX() + width / 2F;
 
         var speed = PointsRefundEffect.getSpeed((oldLevel - newLevel) * requiredPoints);
@@ -220,7 +220,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
         pointsRefund.start(screen, random, centerX, getY() + height / 2F, oldLevel - newLevel, requiredPoints);
     }
 
-    private void onReroll(RandomSource random) {
+    private void onReroll(Random random) {
         var oldQuality = rerollAnimation.getOldQuality();
         var newQuality = rerollAnimation.getNewQuality();
         var delta = newQuality - oldQuality;
@@ -262,7 +262,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
 
         if (!(stack.getItem() instanceof IRelicItem relic))
@@ -286,7 +286,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
 
         applyPunch(poseStack, pPartialTick);
 
-        var color = (float) (1.05F + (Math.sin((player.tickCount + (ability.length() * 10)) * 0.2F) * 0.1F)) + (levelUpEffect.flash(pPartialTick) + rerollEffect.flash(pPartialTick)) * FLASH_STRENGTH;
+        var color = (float) (1.05F + (Math.sin((player.ticksExisted + (ability.length() * 10)) * 0.2F) * 0.1F)) + (levelUpEffect.flash(pPartialTick) + rerollEffect.flash(pPartialTick)) * FLASH_STRENGTH;
 
         if (isUnlocked)
             GUIRenderer.begin(abilityData.isEnabled() ? DescriptionTextures.getAbilityCardTexture(stack, ability) : GrayscaleTextures.get(DescriptionTextures.getAbilityCardTexture(stack, ability)), poseStack)
@@ -307,7 +307,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
                 .end();
 
         if (!canBeLeveledUp)
-            GUIRenderer.begin(isUnlocked ? ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_level_slug_active.png") : ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_level_slug_inactive.png"), poseStack)
+            GUIRenderer.begin(isUnlocked ? new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_level_slug_active.png") : new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_level_slug_inactive.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(this.getX(), this.getY())
                     .end();
@@ -315,7 +315,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
         var modes = template.getModes();
 
         if (isUnlocked && !modes.isEmpty()) {
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_list.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_list.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(this.getX() + 8, this.getY() + 11)
                     .end();
@@ -326,14 +326,14 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
             for (int index = 0; index < amount; index++) {
                 var brightness = 1F + (index == modes.indexOf(abilityData.getMode()) ? slide.flash(pPartialTick) * MODE_FLASH_STRENGTH : 0F);
 
-                GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_point.png"), poseStack)
+                GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_point.png"), poseStack)
                         .anchor(SpriteAnchor.TOP_LEFT)
                         .color(brightness, brightness, brightness, 1F)
                         .pos(getModeDotX(amount, index), this.getY() + MODE_DOT_Y)
                         .end();
             }
 
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/ability_mode_selection.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/ability_mode_selection.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(getModeDotX(amount, slide.position(pPartialTick)) - 1, this.getY() + MODE_DOT_Y - 1)
                     .end();
@@ -369,28 +369,28 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
             }
         }
 
-        floatingTexts.render(guiGraphics, minecraft.font, pPartialTick);
+        floatingTexts.render(guiGraphics, Font.get(), pPartialTick);
 
         if (canBeLeveledUp) {
             poseStack.pushPose();
 
-            var pointsComponent = Component.literal(isUnlocked ? String.valueOf(shownLevel.getInt(abilityData.getLevel())) : "?").withStyle(ChatFormatting.BOLD);
+            var pointsComponent = Component.literal(isUnlocked ? String.valueOf(shownLevel.getInt(abilityData.getLevel())) : "?").withStyle(EnumChatFormatting.BOLD);
 
             poseStack.scale(0.75F, 0.75F, 1F);
 
-            guiGraphics.drawString(minecraft.font, pointsComponent, (int) (((getX() + 26.5F) * 1.33F) - (minecraft.font.width(pointsComponent) / 2F)), (int) ((getY() + 4.5F) * 1.33F), isUnlocked ? 0xFFE278 : 0xB7AED9, false);
+            guiGraphics.drawString(Font.get(), pointsComponent, (int) (((getX() + 26.5F) * 1.33F) - (Font.get().width(pointsComponent) / 2F)), (int) ((getY() + 4.5F) * 1.33F), isUnlocked ? 0xFFE278 : 0xB7AED9, false);
 
             poseStack.popPose();
         }
 
         if (isUnlocked && canBeLeveledUp && this.isHovered()) {
             if (modes.isEmpty())
-                GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_outline.png"), poseStack)
+                GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_outline.png"), poseStack)
                         .anchor(SpriteAnchor.TOP_LEFT)
                         .pos(this.getX() - 1, this.getY() - 1)
                         .end();
             else
-                GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/big_card_frame_outline_with_modes.png"), poseStack)
+                GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/big_card_frame_outline_with_modes.png"), poseStack)
                         .anchor(SpriteAnchor.TOP_LEFT)
                         .pos(this.getX() - 4, this.getY() - 1)
                         .end();
@@ -414,7 +414,7 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
 
     @Override
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
         var ability = screen.getSelectedAbility();
 
@@ -429,29 +429,29 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
 
         PoseStack poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
         int maxWidth = 150;
         int renderWidth = 0;
 
         List<MutableComponent> entries = Lists.newArrayList(
-                Component.literal("").append(Component.translatable("relics.description.researching.ability.info.level").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + abilityData.getLevel() + "/" + template.getInitialMaxLevel()),
-                Component.literal("").append(Component.translatable("relics.description.researching.ability.info.quality").withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.UNDERLINE)).append(" " + MathUtils.round(abilityData.calculateQuality() / 2F, 1) + "/" + abilityData.getMaxQuality() / 2),
+                Component.literal("").append(Component.translatable("relics.description.researching.ability.info.level").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + abilityData.getLevel() + "/" + template.getInitialMaxLevel()),
+                Component.literal("").append(Component.translatable("relics.description.researching.ability.info.quality").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE)).append(" " + MathUtils.round(abilityData.calculateQuality() / 2F, 1) + "/" + abilityData.getMaxQuality() / 2),
                 Component.literal(" ")
         );
 
         if (Screen.hasShiftDown())
-            entries.add(Component.translatable("relics.description.researching.ability.info.extra_info").withStyle(ChatFormatting.ITALIC));
+            entries.add(Component.translatable("relics.description.researching.ability.info.extra_info").withStyle(EnumChatFormatting.ITALIC));
         else
             entries.add(Component.translatable("relics.description.researching.general.extra_info"));
 
         for (MutableComponent entry : entries) {
-            int entryWidth = (minecraft.font.width(entry) / 2);
+            int entryWidth = (Font.get().width(entry) / 2);
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 2, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         poseStack.pushPose();
@@ -464,8 +464,8 @@ public class BigAbilityCardWidget extends AbstractDescriptionWidget implements I
 
         int yOff = 0;
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, ((this.getX() - renderWidth / 2) + 14 + 12) * 2, ((this.getY() + yOff + this.getHeight() - 2 + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, ((this.getX() - renderWidth / 2) + 14 + 12) * 2, ((this.getY() + yOff + this.getHeight() - 2 + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }

@@ -1,15 +1,17 @@
 package it.hurts.sskirillss.relics.client.screen.description.ability.widgets;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import it.hurts.octostudios.octolib.client.animation.Tween;
-import it.hurts.octostudios.octolib.client.animation.easing.EaseType;
-import it.hurts.octostudios.octolib.client.animation.easing.TransitionType;
-import it.hurts.octostudios.octolib.client.particle.ExtendedUIParticle;
-import it.hurts.octostudios.octolib.client.particle.UIParticle;
-import it.hurts.octostudios.octolib.util.OctoColor;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.Axis;
+import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
+import it.hurts.sskirillss.relics.octolib.client.particle.ExtendedUIParticle;
+import it.hurts.sskirillss.relics.octolib.client.particle.UIParticle;
+import it.hurts.sskirillss.relics.octolib.util.OctoColor;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.abilities.AbilityTemplate;
@@ -41,19 +43,17 @@ import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
-import net.minecraft.world.phys.Vec2;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Style;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.SoundEvents;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Vec2;
 import org.joml.Vector2f;
 
 import java.util.ArrayList;
@@ -95,9 +95,9 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
     @Override
     public void onPress() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
-        var random = player.getRandom();
+        var random = player.getRNG();
 
         if (!(stack.getItem() instanceof IRelicItem relic))
             return;
@@ -107,7 +107,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
         var isLockUnlocked = abilityData.getLockData().isUnlocked();
         var isAbilityResearched = abilityData.getResearchData().isResearched();
 
-        var soundManager = minecraft.getSoundManager();
+        var soundManager = SoundManager.get();
 
         if (isEnoughConditions) {
             if (isLockUnlocked) {
@@ -124,14 +124,14 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
                         screen.rebuildWidgets();
 
-                        for (var entry : screen.renderables) {
+                        for (var entry : screen.getRenderables()) {
                             if (!(entry instanceof AbilityCardWidget card) || !card.ability.equals(ability))
                                 continue;
                         }
                     } else if (abilityData.mayPlayerUpgrade() && screen.getUpgradeButton() != null)
                         screen.getUpgradeButton().shake();
                 } else
-                    minecraft.setScreen(new AbilityResearchScreen(minecraft.player, screen.container, screen.slot, screen, ability));
+                    minecraft.displayGuiScreen(new AbilityResearchScreen(minecraft.thePlayer, screen.container, screen.slot, screen, ability));
             } else {
                 var unlocks = abilityData.getLockData().getUnlocks() + 1;
 
@@ -159,7 +159,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
                     particle.instantiate();
                 }
 
-                soundManager.play(SimpleSoundInstance.forUI(SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, 1F));
+                soundManager.play(SimpleSoundInstance.forUI("mob.zombie.metal", 1F));
 
                 if (unlocks >= abilityData.getLockData().getMaxUnlocks()) {
                     ClientScheduler.schedule(1, this::rebuildActionButtons);
@@ -168,7 +168,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
                         var center = new Vec2(width / 2F, height / 2F);
                         var margin = new Vec2(center.x + MathUtils.randomFloat(random) * 7F, center.y + MathUtils.randomFloat(random) * 8.5F);
 
-                        var particle = new ExtendedUIParticle(new UIParticle.Texture2D(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/relic/particle/chain.png"), 0, 0, 6, 6, 6, 6),
+                        var particle = new ExtendedUIParticle(new UIParticle.Texture2D(new ResourceLocation(Relics.MODID, "textures/gui/description/relic/particle/chain.png"), 0, 0, 6, 6, 6, 6),
                                 5F, random.nextInt(40, 60), getX() + margin.x, getY() + margin.y, UIParticle.Layer.SCREEN, 110);
 
                         var size = (random.nextFloat() * 0.5F) + 0.75F;
@@ -185,14 +185,14 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
                         particle.instantiate();
                     }
 
-                    soundManager.play(SimpleSoundInstance.forUI(SoundEvents.WITHER_BREAK_BLOCK, 1F));
-                    soundManager.play(SimpleSoundInstance.forUI(SoundEvents.GENERIC_EXPLODE, 1F));
+                    soundManager.play(SimpleSoundInstance.forUI("mob.zombie.woodbreak", 1F));
+                    soundManager.play(SimpleSoundInstance.forUI("random.explode", 1F));
                 }
             }
         } else {
             clickAnimation.play(1.035F, 0.025F, 10, 0.25D);
 
-            soundManager.play(SimpleSoundInstance.forUI(SoundEvents.CHAIN_BREAK, 1F));
+            soundManager.play(SimpleSoundInstance.forUI("random.break", 1F));
         }
     }
 
@@ -206,7 +206,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        var player = this.minecraft.player;
+        var player = this.minecraft.thePlayer;
         var partialTicks = RenderUtils.getPartialTick(false);
 
         if (player == null || !(this.screen.stack.getItem() instanceof IRelicItem relic))
@@ -250,7 +250,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
         poseStack.mulPose(Axis.ZP.rotation(clickAnimation.getRotation()));
 
-        var color = (float) ((canUpgrade ? 0.75F : 1.05F) + (Math.sin((player.tickCount + (ability.length() * 10)) * 0.2F) * 0.1F));
+        var color = (float) ((canUpgrade ? 0.75F : 1.05F) + (Math.sin((player.ticksExisted + (ability.length() * 10)) * 0.2F) * 0.1F));
 
         if (isLockUnlocked)
             GUIRenderer.begin(abilityData.isEnabled() ? DescriptionTextures.getAbilityCardTexture(stack, ability) : GrayscaleTextures.get(DescriptionTextures.getAbilityCardTexture(stack, ability)), poseStack)
@@ -268,15 +268,15 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
                 .end();
 
         if (!canBeLeveledUp)
-            GUIRenderer.begin(canUse ? ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/small_card_frame_level_slug_active.png") : ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/small_card_frame_level_slug_inactive.png"), poseStack)
+            GUIRenderer.begin(canUse ? new ResourceLocation(Relics.MODID, "textures/gui/description/ability/small_card_frame_level_slug_active.png") : new ResourceLocation(Relics.MODID, "textures/gui/description/ability/small_card_frame_level_slug_inactive.png"), poseStack)
                     .end();
 
         if (!hasStats)
-            GUIRenderer.begin(canUse ? ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/small_card_frame_quality_slug_active.png") : ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/small_card_frame_quality_slug_inactive.png"), poseStack)
+            GUIRenderer.begin(canUse ? new ResourceLocation(Relics.MODID, "textures/gui/description/ability/small_card_frame_quality_slug_active.png") : new ResourceLocation(Relics.MODID, "textures/gui/description/ability/small_card_frame_quality_slug_inactive.png"), poseStack)
                     .end();
 
         if (!canBeLeveledUp && !hasStats)
-            GUIRenderer.begin(canUse ? ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/small_card_frame_progress_slug_active.png") : ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/small_card_frame_progress_slug_inactive.png"), poseStack)
+            GUIRenderer.begin(canUse ? new ResourceLocation(Relics.MODID, "textures/gui/description/ability/small_card_frame_progress_slug_active.png") : new ResourceLocation(Relics.MODID, "textures/gui/description/ability/small_card_frame_progress_slug_inactive.png"), poseStack)
                     .end();
 
         var level = abilityData.getLevel();
@@ -290,7 +290,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
         if (isLockUnlocked) {
             if (!isAbilityResearched) {
-                var time = minecraft.player.tickCount + (ability.length() * 10F) + partialTicks;
+                var time = minecraft.thePlayer.ticksExisted + (ability.length() * 10F) + partialTicks;
 
                 GUIRenderer.begin(DescriptionTextures.RESEARCH, poseStack)
                         .pos((float) Math.sin(time * 0.25F), (float) Math.cos(time * 0.25F) + 0.5F - 2)
@@ -299,14 +299,14 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
                         .end();
             }
         } else {
-            GUIRenderer.begin(isEnoughConditions ? ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/chains_active_" + unlocks + ".png") : DescriptionTextures.ABILITY_CHAINS_INACTIVE, poseStack)
+            GUIRenderer.begin(isEnoughConditions ? new ResourceLocation(Relics.MODID, "textures/gui/description/ability/chains_active_" + unlocks + ".png") : DescriptionTextures.ABILITY_CHAINS_INACTIVE, poseStack)
                     .pos(0, 0.5F)
                     .end();
 
 
             poseStack.pushPose();
 
-            GUIRenderer.begin(isEnoughConditions ? ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/icons/lock_active_" + unlocks + ".png") : DescriptionTextures.LOCK_INACTIVE, poseStack)
+            GUIRenderer.begin(isEnoughConditions ? new ResourceLocation(Relics.MODID, "textures/gui/description/ability/icons/lock_active_" + unlocks + ".png") : DescriptionTextures.LOCK_INACTIVE, poseStack)
                     .pos(0, -2)
                     .end();
 
@@ -315,9 +315,9 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
             var currentRank = relicData.getLevelingData().getRank();
             var rankRequirement = abilityTemplate.getRequiredRank();
 
-            var requirementComponent = Component.literal(String.valueOf(currentRank < rankRequirement ? rankRequirement : abilityTemplate.getRequiredLevel())).withStyle(ChatFormatting.BOLD);
+            var requirementComponent = Component.literal(String.valueOf(currentRank < rankRequirement ? rankRequirement : abilityTemplate.getRequiredLevel())).withStyle(EnumChatFormatting.BOLD);
 
-            guiGraphics.drawString(minecraft.font, requirementComponent, (-(width / 2) + 19) * 2 - minecraft.font.width(requirementComponent) / 2, (-(height / 2) + 24) * 2, isEnoughConditions ? 0xFFE278 : 0xB7AED9, true);
+            guiGraphics.drawString(Font.get(), requirementComponent, (-(width / 2) + 19) * 2 - Font.get().width(requirementComponent) / 2, (-(height / 2) + 24) * 2, isEnoughConditions ? 0xFFE278 : 0xB7AED9, true);
 
             poseStack.popPose();
         }
@@ -328,7 +328,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
                     GUIRenderer.begin(DescriptionTextures.UPGRADE, poseStack)
                             .pos(0, -1)
                             .patternSize(20, 20)
-                            .scale(0.9F + ((float) (Math.sin((player.tickCount + partialTicks) * 0.25F) * 0.05F)))
+                            .scale(0.9F + ((float) (Math.sin((player.ticksExisted + partialTicks) * 0.25F) * 0.05F)))
                             .animation(AnimationData.construct(200, 20, 2))
                             .end();
                 }
@@ -367,13 +367,13 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
         {
             if (canBeLeveledUp) {
-                MutableComponent title = Component.literal(canUse ? String.valueOf(level) : "?").withStyle(ChatFormatting.BOLD);
+                MutableComponent title = Component.literal(canUse ? String.valueOf(level) : "?").withStyle(EnumChatFormatting.BOLD);
 
                 float textScale = 0.5F;
 
                 poseStack.scale(textScale, textScale, textScale);
 
-                guiGraphics.drawString(minecraft.font, title, -((width + 1) / 2) - (minecraft.font.width(title) / 2) + 19, (-(height / 2) - 20), canUse ? 0xFFE278 : 0xB7AED9, true);
+                guiGraphics.drawString(Font.get(), title, -((width + 1) / 2) - (Font.get().width(title) / 2) + 19, (-(height / 2) - 20), canUse ? 0xFFE278 : 0xB7AED9, true);
             }
         }
 
@@ -424,7 +424,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
             return;
 
         var renderer = GUIRenderer
-                .begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/ability/small_card_filler.png"), gui.pose())
+                .begin(new ResourceLocation(Relics.MODID, "textures/gui/description/ability/small_card_filler.png"), gui.pose())
                 .texSize(textureWidth, textureHeight)
                 .color(brightness, brightness, brightness, 1F)
                 .anchor(SpriteAnchor.TOP_LEFT);
@@ -589,7 +589,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
     }
 
     private void updateEffects() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.getStack();
 
         if (player == null || !(stack.getItem() instanceof IRelicItem relic))
@@ -602,7 +602,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
         var maxLevel = abilityData.getTemplate().getInitialMaxLevel();
 
-        var random = player.getRandom();
+        var random = player.getRNG();
 
         var scaleX = getHoverXSqueeze() * clickAnimation.getScale();
         var scaleY = getHoverYSqueeze() * clickAnimation.getScale();
@@ -627,7 +627,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
     @Override
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
         var stack = screen.stack;
 
         if (!(stack.getItem() instanceof IRelicItem relic))
@@ -642,12 +642,12 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
 
         PoseStack poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
-        var title = Component.translatableWithFallback("relics.description." + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + ".ability." + ability, ability);
+        var title = Component.translatableWithFallback("relics.description." + ItemUtils.getId(stack.getItem()).getResourcePath() + ".ability." + ability, ability);
 
         int maxWidth = 110;
-        int renderWidth = Math.min((minecraft.font.width(title.withStyle(ChatFormatting.BOLD)) / 2) + 4, maxWidth);
+        int renderWidth = Math.min((Font.get().width(title.withStyle(EnumChatFormatting.BOLD)) / 2) + 4, maxWidth);
 
         List<MutableComponent> entries = new ArrayList<>();
 
@@ -656,16 +656,16 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
         if (!abilityData.isEnoughRank()) {
             entries.add(Component.literal(" "));
 
-            entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.low_rank", Component.literal(String.valueOf(abilityTemplate.getRequiredRank())).withStyle(ChatFormatting.BOLD))));
+            entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.low_rank", Component.literal(String.valueOf(abilityTemplate.getRequiredRank())).withStyle(EnumChatFormatting.BOLD))));
         } else if (!abilityData.isEnoughLevel()) {
             entries.add(Component.literal(" "));
 
-            entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.low_level", Component.literal(String.valueOf(abilityTemplate.getRequiredLevel())).withStyle(ChatFormatting.BOLD))));
+            entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.low_level", Component.literal(String.valueOf(abilityTemplate.getRequiredLevel())).withStyle(EnumChatFormatting.BOLD))));
         } else {
             if (!abilityData.getLockData().isUnlocked()) {
                 entries.add(Component.literal(" "));
 
-                entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.ready_to_unlock", Component.literal(String.valueOf(abilityData.getLockData().getMaxUnlocks() - abilityData.getLockData().getUnlocks())).withStyle(ChatFormatting.BOLD))));
+                entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.ready_to_unlock", Component.literal(String.valueOf(abilityData.getLockData().getMaxUnlocks() - abilityData.getLockData().getUnlocks())).withStyle(EnumChatFormatting.BOLD))));
             } else {
                 if (!abilityData.getResearchData().isResearched()) {
                     entries.add(Component.literal(" "));
@@ -680,12 +680,12 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
         }
 
         for (MutableComponent entry : entries) {
-            int entryWidth = (minecraft.font.width(entry)) / 2;
+            int entryWidth = (Font.get().width(entry)) / 2;
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 4, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         int height = tooltip.size() * 5;
@@ -705,7 +705,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
         if (!abilityData.isUnlocked()) {
             title = ScreenUtils.stylizeWithReplacement(title, 1F, Style.EMPTY.withFont(ScreenUtils.ILLAGER_ALT_FONT).withColor(0x9E00B0), ability.length());
 
-            var random = player.getRandom();
+            var random = player.getRNG();
 
             var shakeX = MathUtils.randomFloat(random) * 0.5F;
             var shakeY = MathUtils.randomFloat(random) * 0.5F;
@@ -713,18 +713,18 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
             poseStack.translate(shakeX, shakeY, 0F);
 
         } else
-            title.withStyle(ChatFormatting.BOLD);
+            title.withStyle(EnumChatFormatting.BOLD);
 
-        guiGraphics.drawString(minecraft.font, title, -(minecraft.font.width(title) / 2), ((y + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        guiGraphics.drawString(Font.get(), title, -(Font.get().width(title) / 2), ((y + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
         poseStack.popPose();
 
-        for (FormattedCharSequence entry : tooltip) {
+        for (Component entry : tooltip) {
             poseStack.pushPose();
 
             poseStack.scale(0.5F, 0.5F, 0.5F);
 
-            guiGraphics.drawString(minecraft.font, entry, -(minecraft.font.width(entry) / 2), ((y + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+            guiGraphics.drawString(Font.get(), entry, -(Font.get().width(entry) / 2), ((y + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
 
@@ -735,7 +735,7 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
     @Override
     public void playDownSound(SoundManager handler) {
         if (!isLocked() && screen.getStack().getItem() instanceof IRelicItem relic
-                && relic.getRelicData(minecraft.player, screen.stack).getAbilitiesData().getAbilityData(ability).isUnlocked())
+                && relic.getRelicData(minecraft.thePlayer, screen.stack).getAbilitiesData().getAbilityData(ability).isUnlocked())
             super.playDownSound(handler);
     }
 }

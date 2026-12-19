@@ -1,5 +1,8 @@
 package it.hurts.sskirillss.relics.items.relics.head;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
@@ -25,20 +28,27 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.monster.ZombifiedPiglin;
-import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
-import net.minecraft.world.entity.monster.piglin.Piglin;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import top.theillusivec4.curios.api.SlotContext;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.mixin.common.PigZombieAccessor;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.EntityPigZombie;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 public class PiglinMaskItem extends WearableRelicItem {
     @Override
@@ -171,11 +181,11 @@ public class PiglinMaskItem extends WearableRelicItem {
     }
 
     public int getStacks(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.PIGLIN_MASK_STACKS, 0);
+        return RelicsDataComponents.PIGLIN_MASK_STACKS.getOrDefault(stack, 0);
     }
 
     public void setStacks(ItemStack stack, int stacks) {
-        stack.set(RelicsDataComponents.PIGLIN_MASK_STACKS, Math.clamp(stacks, 0, PiglinMaskItem.getMaxStacks()));
+        RelicsDataComponents.PIGLIN_MASK_STACKS.set(stack, Math.clamp(stacks, 0, PiglinMaskItem.getMaxStacks()));
     }
 
     public void addStacks(ItemStack stack, int stacks) {
@@ -187,18 +197,18 @@ public class PiglinMaskItem extends WearableRelicItem {
     }
 
     public int getDuration(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.PIGLIN_MASK_DURATION, 0);
+        return RelicsDataComponents.PIGLIN_MASK_DURATION.getOrDefault(stack, 0);
     }
 
-    public void setDuration(LivingEntity entity, ItemStack stack, int duration) {
-        stack.set(RelicsDataComponents.PIGLIN_MASK_DURATION, Math.clamp(duration, 0, this.getMaxDuration(entity, stack)));
+    public void setDuration(EntityLivingBase entity, ItemStack stack, int duration) {
+        RelicsDataComponents.PIGLIN_MASK_DURATION.set(stack, Math.clamp(duration, 0, this.getMaxDuration(entity, stack)));
     }
 
-    public void addDuration(LivingEntity entity, ItemStack stack, int duration) {
+    public void addDuration(EntityLivingBase entity, ItemStack stack, int duration) {
         this.setDuration(entity, stack, this.getDuration(stack) + duration);
     }
 
-    public int getMaxDuration(LivingEntity entity, ItemStack stack) {
+    public int getMaxDuration(EntityLivingBase entity, ItemStack stack) {
         return (int) this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("looting").getStatData("duration").getValue();
     }
 
@@ -211,7 +221,7 @@ public class PiglinMaskItem extends WearableRelicItem {
         var duration = this.getDuration(stack);
         var stacks = this.getStacks(stack);
 
-        if (entity.tickCount % 20 == 0) {
+        if (entity.ticksExisted % 20 == 0) {
             if (duration > 0 || stacks > 0) {
                 this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("looting").getStatisticData().getMetricData("effect_duration").addValue(1);
 
@@ -230,45 +240,223 @@ public class PiglinMaskItem extends WearableRelicItem {
 
             var modifier = stacks >= PiglinMaskItem.getMaxStacks() ? 3 : 1;
 
-            EntityUtils.resetAttribute(slotContext, stack, Attributes.ATTACK_SPEED, (float) (stacks * this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("looting").getStatData("attack_speed").getValue() * modifier), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+            EntityUtils.resetAttribute(slotContext, stack, RelicsAttributes.ATTACK_SPEED, (float) (stacks * this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("looting").getStatData("attack_speed").getValue() * modifier), RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
     }
 
     @Override
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
-        if (stack.getItem() == newStack.getItem())
+        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
             return;
 
-        EntityUtils.removeAttribute(slotContext, stack, Attributes.ATTACK_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        EntityUtils.removeAttribute(slotContext, stack, RelicsAttributes.ATTACK_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 
-    @Override
-    public boolean makesPiglinsNeutral(SlotContext slotContext, ItemStack stack) {
-        return this.getRelicData(slotContext.entity(), stack).getAbilitiesData().getAbilityData("neutrality").canPlayerUse(slotContext.entity());
+    /**
+     * Upstream: the mask makes piglins neutral ({@code makesPiglinsNeutral}). Here: whether pigmen keep calm when this
+     * entity provokes their pack ({@link it.hurts.sskirillss.relics.mixin.common.PigZombieNeutralityMixin}).
+     */
+    public static boolean isNeutralTo(Entity entity) {
+        if (!(entity instanceof EntityLivingBase living))
+            return false;
+
+        for (var stack : EntityUtils.findEquippedCurios(living, RelicsItems.PIGLIN_MASK.get())) {
+            var relic = (PiglinMaskItem) stack.getItem();
+
+            if (relic.getRelicData(living, stack).getAbilitiesData().getAbilityData("neutrality").canPlayerUse(living))
+                return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Pigmen around {@code center} that may join the wearer's fight against {@code target} (upstream's piglins and
+     * zombified piglins).
+     */
+    private static List<EntityPigZombie> legionAround(EntityLivingBase center, Entity target) {
+        var result = new ArrayList<EntityPigZombie>();
+
+        if (target == null || target instanceof EntityPigZombie || target == center)
+            return result;
+
+        for (var pigman : WorldUtils.getEntitiesOfClass(center.worldObj, EntityPigZombie.class, center.boundingBox.expand(32D, 32D, 32D))) {
+            if (pigman.getEntityToAttack() != null || pigman.isChild() || !pigman.canEntityBeSeen(target))
+                continue;
+
+            result.add(pigman);
+        }
+
+        return result;
+    }
+
+    // Barter: 1.7.10 has no piglins, so pigmen near a wearer take gold ingots and golden teeth thrown to them and
+    // throw back what piglins barter, in 1.7.10 items. The pending barter is kept in the pigman's entity data.
+
+    private static final String BARTER_TAG = "relics:piglin_mask_barter";
+    private static final int BARTER_TIME = 60;
+
+    private static boolean isCurrency(ItemStack stack) {
+        return stack != null && (stack.getItem() == Items.gold_ingot || stack.getItem() == RelicsItems.GOLDEN_TOOTH.get());
+    }
+
+    private static void tickBarter(EntityPigZombie pigman) {
+        var level = pigman.worldObj;
+        var data = EntityUtils.persistentData(pigman);
+
+        if (data.hasKey(BARTER_TAG)) {
+            var barter = data.getCompoundTag(BARTER_TAG);
+            var time = barter.getInteger("time") - 1;
+
+            if (time > 0) {
+                barter.setInteger("time", time);
+
+                if (time % 10 == 0)
+                    pigman.playSound("mob.zombiepig.zpig", 0.6F, 1.4F + level.rand.nextFloat() * 0.3F);
+
+                return;
+            }
+
+            data.removeTag(BARTER_TAG);
+
+            var player = level.func_152378_a(new UUID(barter.getLong("playerMost"), barter.getLong("playerLeast")));
+
+            if (player != null)
+                finishBarter(pigman, player, barter.getInteger("count"));
+
+            return;
+        }
+
+        if (pigman.ticksExisted % 10 != 0 || ((PigZombieAccessor) pigman).relics$getAngerLevel() > 0 || pigman.isChild())
+            return;
+
+        var player = level.getClosestPlayerToEntity(pigman, 16D);
+
+        if (player == null)
+            return;
+
+        var eligible = new ArrayList<ItemStack>();
+        var pocket = 0;
+
+        for (var stack : EntityUtils.findEquippedCurios(player, RelicsItems.PIGLIN_MASK.get())) {
+            var ability = ((PiglinMaskItem) stack.getItem()).getRelicData(player, stack).getAbilitiesData().getAbilityData("barter");
+
+            if (!ability.canPlayerUse(player))
+                continue;
+
+            eligible.add(stack);
+
+            if (ability.getRankModifierData("pocket").isEnabled())
+                pocket += Math.max(0, (int) ability.getStatData("items_count").getValue());
+        }
+
+        if (eligible.isEmpty())
+            return;
+
+        for (var item : WorldUtils.getEntitiesOfClass(level, EntityItem.class, pigman.boundingBox.expand(1.5D, 1D, 1.5D))) {
+            var stack = item.getEntityItem();
+
+            if (item.isDead || item.delayBeforeCanPickup > 0 || !isCurrency(stack))
+                continue;
+
+            // Without "pocket" a pigman takes one piece, as a piglin does; with it, up to the masks' items count.
+            var taken = Math.max(1, Math.min(stack.stackSize, pocket));
+
+            stack.stackSize -= taken;
+
+            if (stack.stackSize <= 0)
+                item.setDead();
+            else
+                item.setEntityItemStack(stack);
+
+            if (taken > 1) {
+                var remaining = taken;
+
+                for (var maskStack : eligible) {
+                    var relic = (PiglinMaskItem) maskStack.getItem();
+                    var ability = relic.getRelicData(player, maskStack).getAbilitiesData().getAbilityData("barter");
+
+                    if (!ability.getRankModifierData("pocket").isEnabled())
+                        continue;
+
+                    var contribution = Math.min((int) ability.getStatData("items_count").getValue(), remaining);
+
+                    if (contribution <= 0)
+                        continue;
+
+                    if (contribution > 1)
+                        relic.getRelicData(player, maskStack).getLevelingData().addExperience("barter", "pickup", contribution - 1);
+
+                    ability.getStatisticData().getMetricData("currency").addValue(contribution);
+                    remaining -= contribution;
+
+                    if (remaining <= 0)
+                        break;
+                }
+            }
+
+            var barter = new NBTTagCompound();
+
+            barter.setInteger("time", BARTER_TIME);
+            barter.setInteger("count", taken);
+            barter.setLong("playerMost", player.getUniqueID().getMostSignificantBits());
+            barter.setLong("playerLeast", player.getUniqueID().getLeastSignificantBits());
+
+            data.setTag(BARTER_TAG, barter);
+
+            pigman.getNavigator().clearPathEntity();
+            pigman.playSound("random.pop", 0.4F, 0.8F);
+
+            return;
+        }
+    }
+
+    private static void finishBarter(EntityPigZombie pigman, EntityPlayer player, int count) {
+        var random = pigman.getRNG();
+
+        for (var stack : EntityUtils.findEquippedCurios(player, RelicsItems.PIGLIN_MASK.get())) {
+            var relic = (PiglinMaskItem) stack.getItem();
+            var ability = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("barter");
+
+            if (!ability.canPlayerUse(player))
+                continue;
+
+            var total = Math.max(1, random.nextInt(Math.max(1, (int) ability.getStatData("trades").getValue())) + 1) * count;
+
+            for (int i = 0; i < total; i++) {
+                var loot = PiglinBarterLoot.roll(random);
+
+                pigman.entityDropItem(loot, 1F);
+
+                relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("barter").getStatisticData().getMetricData("items").addValue(loot.stackSize);
+                relic.getRelicData(player, stack).getLevelingData().addExperience("barter", "trade", 1);
+            }
+        }
+
+        pigman.playSound("mob.zombiepig.zpig", 1F, 1.6F);
     }
 
     @EventBusSubscriber
     public static class CommonEvents {
         @SubscribeEvent
+        public static void onLivingUpdate(LivingEvent.LivingUpdateEvent event) {
+            if (event.entityLiving instanceof EntityPigZombie pigman && !pigman.worldObj.isRemote)
+                tickBarter(pigman);
+        }
+
+        @SubscribeEvent
         public static void onLivingDamage1(LivingDamageEvent.Post event) {
             var target = event.getEntity();
 
-            if (!(event.getSource().getEntity() instanceof LivingEntity source) || target instanceof AbstractPiglin)
+            if (!(event.getSource().getEntity() instanceof EntityLivingBase source) || target instanceof EntityPigZombie || source.worldObj.isRemote)
                 return;
 
-            var level = source.level();
-
             for (var entry : RelicStackingUtils.stacks(source, RelicsItems.PIGLIN_MASK.get(), "neutrality").withRank("legion")) {
-                for (var piglin : level.getEntitiesOfClass(Mob.class, source.getBoundingBox().inflate(32), mob -> mob instanceof Piglin || mob instanceof ZombifiedPiglin)) {
-                    if (piglin.getTarget() != null || !piglin.hasLineOfSight(target) || piglin.isBaby())
-                        continue;
-
+                for (var pigman : legionAround(source, target)) {
                     entry.addExperience("target", 1);
                     entry.addMetric("target", 1);
 
-                    piglin.getBrain().setMemory(MemoryModuleType.ANGRY_AT, target.getUUID());
-
-                    piglin.setTarget(target);
+                    ((PigZombieAccessor) pigman).relics$becomeAngryAt(target);
                 }
             }
         }
@@ -278,30 +466,22 @@ public class PiglinMaskItem extends WearableRelicItem {
             var source = event.getSource().getEntity();
             var target = event.getEntity();
 
-            if (source == null)
+            if (source == null || target.worldObj.isRemote)
                 return;
 
-            var level = source.level();
-
             for (var entry : RelicStackingUtils.stacks(target, RelicsItems.PIGLIN_MASK.get(), "neutrality").withRank("legion")) {
-                for (var piglin : level.getEntitiesOfClass(Mob.class, target.getBoundingBox().inflate(32), mob -> mob instanceof Piglin || mob instanceof ZombifiedPiglin)) {
-                    if (piglin.getTarget() != null || !piglin.hasLineOfSight(source) || piglin.isBaby())
-                        continue;
-
+                for (var pigman : legionAround(target, source)) {
                     entry.addExperience("target", 1);
                     entry.addMetric("target", 1);
 
-                    piglin.getBrain().setMemory(MemoryModuleType.ANGRY_AT, source.getUUID());
-
-                    if (source instanceof LivingEntity)
-                        piglin.setTarget((LivingEntity) source);
+                    ((PigZombieAccessor) pigman).relics$becomeAngryAt(source);
                 }
             }
         }
 
         @SubscribeEvent
         public static void onLivingDamage3(LivingDamageEvent.Pre event) {
-            if (!(event.getSource().getEntity() instanceof LivingEntity source))
+            if (!(event.getSource().getEntity() instanceof EntityLivingBase source))
                 return;
 
             var originalDamage = event.getNewDamage();
@@ -333,16 +513,16 @@ public class PiglinMaskItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingDeath(LivingDeathEvent event) {
-            if (!(event.getSource().getEntity() instanceof LivingEntity source))
+            if (!(event.source.getEntity() instanceof EntityLivingBase source))
                 return;
 
-            var entity = event.getEntity();
+            var entity = event.entityLiving;
 
-            var level = source.level();
-            if (level.isClientSide())
+            var level = source.worldObj;
+            if (level.isRemote)
                 return;
 
-            var random = level.getRandom();
+            var random = level.rand;
             var totalAmount = 0;
 
             for (var entry : RelicStackingUtils.stacks(source, RelicsItems.PIGLIN_MASK.get(), "looting")) {
@@ -357,10 +537,10 @@ public class PiglinMaskItem extends WearableRelicItem {
                 var tooth = new GoldenToothEntity(RelicsEntities.GOLDEN_TOOTH.get(), level);
 
                 tooth.setStacks(1);
-                tooth.setPos(entity.getEyePosition());
+                tooth.setPos(Vec3.eyePosition(entity));
                 tooth.setDeltaMovement(MathUtils.randomFloat(random) * 0.35F, 0.25F + random.nextFloat() * 0.25F, MathUtils.randomFloat(random) * 0.35F);
 
-                level.addFreshEntity(tooth);
+                level.spawnEntityInWorld(tooth);
             }
         }
     }

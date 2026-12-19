@@ -1,12 +1,12 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import it.hurts.octostudios.octolib.client.animation.Tween;
-import it.hurts.octostudios.octolib.client.animation.easing.EaseType;
-import it.hurts.octostudios.octolib.client.animation.easing.TransitionType;
-import it.hurts.octostudios.octolib.client.particle.ExtendedUIParticle;
-import it.hurts.octostudios.octolib.client.particle.UIParticle;
-import it.hurts.octostudios.octolib.util.OctoColor;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
+import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
+import it.hurts.sskirillss.relics.octolib.client.particle.ExtendedUIParticle;
+import it.hurts.sskirillss.relics.octolib.client.particle.UIParticle;
+import it.hurts.sskirillss.relics.octolib.util.OctoColor;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
@@ -20,10 +20,10 @@ import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.resources.ResourceLocation;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SimpleSoundInstance;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import net.minecraft.util.ResourceLocation;
 import org.joml.Vector2f;
 
 public class LogoWidget extends AbstractDescriptionWidget implements ITickingWidget {
@@ -45,7 +45,7 @@ public class LogoWidget extends AbstractDescriptionWidget implements ITickingWid
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         if (player == null)
             return;
@@ -54,12 +54,12 @@ public class LogoWidget extends AbstractDescriptionWidget implements ITickingWid
 
         poseStack.pushPose();
 
-        var color = (float) (1.05F + (Math.sin(player.tickCount * 0.25F) * 0.1F));
+        var color = (float) (1.05F + (Math.sin(player.ticksExisted * 0.25F) * 0.1F));
 
         RenderSystem.setShaderColor(color, color, color, 1F);
         RenderSystem.setShaderTexture(0, DescriptionTextures.LOGO);
 
-        poseStack.translate(this.getX() + (this.width / 2F) + Math.sin((player.tickCount + pPartialTick) * 0.075F), this.getY() + (this.height / 2F) + Math.cos((player.tickCount + pPartialTick) * 0.075F) * 0.5F, 100);
+        poseStack.translate(this.getX() + (this.width / 2F) + Math.sin((player.ticksExisted + pPartialTick) * 0.075F), this.getY() + (this.height / 2F) + Math.cos((player.ticksExisted + pPartialTick) * 0.075F) * 0.5F, 100);
 
         var modifier = 1F + LogoWidget.getCurrentClicks() * 0.15F;
 
@@ -125,12 +125,12 @@ public class LogoWidget extends AbstractDescriptionWidget implements ITickingWid
             LogoWidget.addCurrentClicks(1);
 
         if (remainingClicks <= 1) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(RelicsSounds.LOGO_EXPLOSION.get(), 1F, 1F));
+            SoundManager.get().play(SimpleSoundInstance.forUI(RelicsSounds.LOGO_EXPLOSION.get(), 1F, 1F));
 
-            var random = minecraft.player.getRandom();
+            var random = minecraft.thePlayer.getRNG();
 
             for (int i = 0; i < 100; i++) {
-                var particle = new ExtendedUIParticle(new UIParticle.Texture2D(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/particle/logo_air.png"), 0, 0, 10, 10, 10, 10),
+                var particle = new ExtendedUIParticle(new UIParticle.Texture2D(new ResourceLocation(Relics.MODID, "textures/gui/particle/logo_air.png"), 0, 0, 10, 10, 10, 10),
                         5F, random.nextInt(50, 100), this.getX() + random.nextInt(this.getWidth()), this.getY() + random.nextInt(this.getHeight()), UIParticle.Layer.SCREEN, 10);
 
                 float size = (random.nextFloat() * 0.5F) + 0.75F;
@@ -149,7 +149,7 @@ public class LogoWidget extends AbstractDescriptionWidget implements ITickingWid
             }
 
             for (int i = 0; i < 20; i++) {
-                var particle = new ExtendedUIParticle(new UIParticle.Texture2D(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/particle/logo_part_" + (random.nextInt(4) + 1) + ".png"), 0, 0, 10, 10, 10, 10),
+                var particle = new ExtendedUIParticle(new UIParticle.Texture2D(new ResourceLocation(Relics.MODID, "textures/gui/particle/logo_part_" + (random.nextInt(4) + 1) + ".png"), 0, 0, 10, 10, 10, 10),
                         5F, random.nextInt(50, 100), this.getX() + random.nextInt(this.getWidth()), this.getY() + random.nextInt(this.getHeight()), UIParticle.Layer.SCREEN, 10);
 
                 float size = (random.nextFloat() * 0.5F) + 0.75F;
@@ -169,12 +169,12 @@ public class LogoWidget extends AbstractDescriptionWidget implements ITickingWid
 
             screen.rebuildWidgets();
         } else
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(RelicsSounds.LOGO_INFLATE.get(), 1F + LogoWidget.getCurrentClicks() * (1F / LogoWidget.MAX_CLICKS)));
+            SoundManager.get().play(SimpleSoundInstance.forUI(RelicsSounds.LOGO_INFLATE.get(), 1F + LogoWidget.getCurrentClicks() * (1F / LogoWidget.MAX_CLICKS)));
     }
 
     @Override
     public void onTick() {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         if (player == null)
             return;
@@ -184,8 +184,8 @@ public class LogoWidget extends AbstractDescriptionWidget implements ITickingWid
 
         if (noClickDuration < MAX_NO_CLICK_DURATION)
             LogoWidget.addNoClickDuration(1);
-        else if (currentClicks > 0 && currentClicks < MAX_CLICKS && player.tickCount % 10 == 0) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(RelicsSounds.LOGO_INFLATE.get(), 1F));
+        else if (currentClicks > 0 && currentClicks < MAX_CLICKS && player.ticksExisted % 10 == 0) {
+            SoundManager.get().play(SimpleSoundInstance.forUI(RelicsSounds.LOGO_INFLATE.get(), 1F));
 
             var intensity = 0.75F + LogoWidget.MAX_CLICKS * 0.15F;
 
@@ -217,9 +217,9 @@ public class LogoWidget extends AbstractDescriptionWidget implements ITickingWid
             LogoWidget.setCurrentClicks(0);
         }
 
-        var random = player.getRandom();
+        var random = player.getRNG();
 
-        if (minecraft.player.tickCount % 2 == 0) {
+        if (minecraft.thePlayer.ticksExisted % 2 == 0) {
             var widthModifier = 1F + LogoWidget.getCurrentClicks() * 0.15F;
             var heightModifier = LogoWidget.getCurrentClicks() * 1.5F;
             var semiWidth = (int) (width * widthModifier / 2F);

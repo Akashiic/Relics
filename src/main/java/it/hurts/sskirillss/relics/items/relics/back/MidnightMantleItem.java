@@ -1,5 +1,9 @@
 package it.hurts.sskirillss.relics.items.relics.back;
 
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
+import it.hurts.sskirillss.relics.utils.mc.Effects;
+import it.hurts.sskirillss.relics.utils.mc.BlockPos;
 import it.hurts.sskirillss.relics.api.events.relic.abilities.ability.AbilityModeSwitchEvent;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -25,27 +29,31 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.ServerScheduler;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
-import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import top.theillusivec4.curios.api.SlotContext;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.entity.EntityLivingBase;
+import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
+import net.minecraft.client.renderer.texture.IIconRegister;
+import cpw.mods.fml.relauncher.SideOnly;
+import cpw.mods.fml.relauncher.Side;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityCreature;
+import net.minecraft.world.EnumSkyBlock;
+import it.hurts.sskirillss.relics.entities.compat.HitResult;
+import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
+import it.hurts.sskirillss.relics.api.events.living.LivingIncomingDamageEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import it.hurts.sskirillss.relics.utils.SlotContext;
 
 public class MidnightMantleItem extends WearableRelicItem {
     @Override
@@ -308,11 +316,11 @@ public class MidnightMantleItem extends WearableRelicItem {
 
 
     public int getInvisibilityCooldown(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.MIDNIGHT_MANTLE_INVISIBILITY_COOLDOWN.get(), 0);
+        return RelicsDataComponents.MIDNIGHT_MANTLE_INVISIBILITY_COOLDOWN.getOrDefault(stack, 0);
     }
 
     public void setInvisibilityCooldown(ItemStack stack, int cooldown) {
-        stack.set(RelicsDataComponents.MIDNIGHT_MANTLE_INVISIBILITY_COOLDOWN.get(), cooldown);
+        RelicsDataComponents.MIDNIGHT_MANTLE_INVISIBILITY_COOLDOWN.set(stack, cooldown);
     }
 
     public void addInvisibilityCooldown(ItemStack stack, int cooldown) {
@@ -320,11 +328,11 @@ public class MidnightMantleItem extends WearableRelicItem {
     }
 
     public int getStarfallCooldown(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.MIDNIGHT_MANTLE_STARFALL_COOLDOWN.get(), 0);
+        return RelicsDataComponents.MIDNIGHT_MANTLE_STARFALL_COOLDOWN.getOrDefault(stack, 0);
     }
 
     public void setStarfallCooldown(ItemStack stack, int cooldown) {
-        stack.set(RelicsDataComponents.MIDNIGHT_MANTLE_STARFALL_COOLDOWN.get(), Math.max(cooldown, 0));
+        RelicsDataComponents.MIDNIGHT_MANTLE_STARFALL_COOLDOWN.set(stack, Math.max(cooldown, 0));
     }
 
     public void addStarfallCooldown(ItemStack stack, int cooldown) {
@@ -332,30 +340,30 @@ public class MidnightMantleItem extends WearableRelicItem {
     }
 
     public int getPhaseDuration(ItemStack stack) {
-        return stack.getOrDefault(RelicsDataComponents.MIDNIGHT_MANTLE_PHASE_DURATION, 0);
+        return RelicsDataComponents.MIDNIGHT_MANTLE_PHASE_DURATION.getOrDefault(stack, 0);
     }
 
     public void setPhaseDuration(ItemStack stack, int duration) {
-        stack.set(RelicsDataComponents.MIDNIGHT_MANTLE_PHASE_DURATION, Math.max(duration, 0));
+        RelicsDataComponents.MIDNIGHT_MANTLE_PHASE_DURATION.set(stack, Math.max(duration, 0));
     }
 
     public void addPhaseDuration(ItemStack stack, int duration) {
         this.setPhaseDuration(stack, this.getPhaseDuration(stack) + duration);
     }
 
-    public double getModeEffectiveness(LivingEntity entity, ItemStack stack) {
+    public double getModeEffectiveness(EntityLivingBase entity, ItemStack stack) {
         if (!this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("phase").canPlayerUse(entity))
             return 0D;
 
         var mode = this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("phase").getMode();
-        var level = entity.getCommandSenderWorld();
+        var level = entity.worldObj;
 
-        if (mode.isEmpty() || level.isDay())
+        if (mode.isEmpty() || level.isDaytime())
             return 0;
 
         var newMoonPhase = 4;
         var selectedPhase = mode.equals("new_moon") ? newMoonPhase : 0;
-        var currentPhase = level.getMoonPhase();
+        var currentPhase = level.provider.getMoonPhase(level.getWorldInfo().getWorldTime());
 
         var directDistance = Math.abs(currentPhase - selectedPhase);
         var wrappedDistance = 8 - directDistance;
@@ -369,14 +377,14 @@ public class MidnightMantleItem extends WearableRelicItem {
         return effectiveness;
     }
 
-    public boolean canHideInTheDarkness(LivingEntity entity, ItemStack stack) {
-        var level = entity.getCommandSenderWorld();
-        var pos = entity.blockPosition();
+    public boolean canHideInTheDarkness(EntityLivingBase entity, ItemStack stack) {
+        var level = entity.worldObj;
+        var pos = BlockPos.of(entity);
 
-        var blockBrightness = level.getBrightness(LightLayer.BLOCK, pos);
-        var skyBrightness = level.getBrightness(LightLayer.SKY, pos);
-        var maxBrightness = level.getMaxLightLevel();
-        var skyDarken = level.getSkyDarken();
+        var blockBrightness = level.getSavedLightValue(EnumSkyBlock.Block, pos.getX(), pos.getY(), pos.getZ());
+        var skyBrightness = level.getSavedLightValue(EnumSkyBlock.Sky, pos.getX(), pos.getY(), pos.getZ());
+        var maxBrightness = 15D;
+        var skyDarken = level.skylightSubtracted;
         var maxSkyDarken = 11D;
 
         var brightness = ((1D - (skyDarken / maxSkyDarken)) * skyBrightness + blockBrightness) / maxBrightness;
@@ -387,9 +395,9 @@ public class MidnightMantleItem extends WearableRelicItem {
     @Override
     public void curioTick(SlotContext slotContext, ItemStack stack) {
         var entity = slotContext.entity();
-        var level = entity.level();
+        var level = entity.worldObj;
 
-        if (level.isClientSide())
+        if (level.isRemote)
             return;
 
         if (this.getStarfallCooldown(stack) > 0)
@@ -399,7 +407,7 @@ public class MidnightMantleItem extends WearableRelicItem {
             var mode = this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("phase").getMode();
 
             if (!mode.isEmpty()) {
-                if (entity.tickCount % 20 == 0)
+                if (entity.ticksExisted % 20 == 0)
                     this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("phase").getStatisticData().getMetricData("duration_" + mode).addValue(1);
 
                 var totalEffectiveness = this.getModeEffectiveness(entity, stack);
@@ -407,14 +415,14 @@ public class MidnightMantleItem extends WearableRelicItem {
                 var attackEffectiveness = mode.equals("full_moon") ? totalEffectiveness : 0D;
                 var healEffectiveness = mode.equals("new_moon") ? totalEffectiveness : 0D;
 
-                EntityUtils.resetAttribute(entity, Attributes.ATTACK_SPEED,
+                EntityUtils.resetAttribute(entity, RelicsAttributes.ATTACK_SPEED,
                         (float) (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("phase").getStatData("attack_speed").getValue() * attackEffectiveness),
-                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
-                        EntityUtils.getAttributeId(slotContext, stack, Attributes.ATTACK_SPEED.value(), "phase"));
-                EntityUtils.resetAttribute(entity, Attributes.MAX_HEALTH,
+                        RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
+                        EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.ATTACK_SPEED, "phase"));
+                EntityUtils.resetAttribute(entity, RelicsAttributes.MAX_HEALTH,
                         (float) (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("phase").getStatData("max_health").getValue() * healEffectiveness),
-                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
-                        EntityUtils.getAttributeId(slotContext, stack, Attributes.MAX_HEALTH.value(), "phase"));
+                        RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
+                        EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MAX_HEALTH, "phase"));
             }
 
             if (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("phase").getRankModifierData("switch").isEnabled() && this.getPhaseDuration(stack) > 0)
@@ -425,12 +433,12 @@ public class MidnightMantleItem extends WearableRelicItem {
             var cooldown = this.getInvisibilityCooldown(stack);
 
             if (cooldown > 0) {
-                if (level.getEntitiesOfClass(Mob.class, entity.getBoundingBox().inflate(16)).stream().noneMatch(mob -> mob.getTarget() == entity && mob.hasLineOfSight(entity)))
+                if (WorldUtils.getEntitiesOfClass(level, EntityLiving.class, entity.boundingBox.expand(16, 16, 16)).stream().noneMatch(mob -> isTargetedBy(mob, entity) && mob.canEntityBeSeen(entity)))
                     this.addInvisibilityCooldown(stack, -1);
             } else if (this.canHideInTheDarkness(entity, stack)) {
-                entity.addEffect(new MobEffectInstance(RelicsMobEffects.VANISHING, 5, 0, false, false));
+                entity.addPotionEffect(Effects.instance(RelicsMobEffects.VANISHING, 5, 0, false, false));
 
-                if (entity.tickCount % 20 == 0) {
+                if (entity.ticksExisted % 20 == 0) {
                     this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("invisibility").getStatisticData().getMetricData("duration").addValue(1);
 
                     this.getRelicData(entity, stack).getLevelingData().addExperience("invisibility", "being_invisible", 1);
@@ -443,21 +451,21 @@ public class MidnightMantleItem extends WearableRelicItem {
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
         super.onUnequip(slotContext, newStack, stack);
 
-        if (stack.getItem() == newStack.getItem())
+        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
             return;
 
         var entity = slotContext.entity();
 
-        EntityUtils.removeAttribute(entity, Attributes.ATTACK_SPEED, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
-                EntityUtils.getAttributeId(slotContext, stack, Attributes.ATTACK_SPEED.value(), "phase"));
-        EntityUtils.removeAttribute(entity, Attributes.MAX_HEALTH, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
-                EntityUtils.getAttributeId(slotContext, stack, Attributes.MAX_HEALTH.value(), "phase"));
+        EntityUtils.removeAttribute(entity, RelicsAttributes.ATTACK_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
+                EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.ATTACK_SPEED, "phase"));
+        EntityUtils.removeAttribute(entity, RelicsAttributes.MAX_HEALTH, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,
+                EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MAX_HEALTH, "phase"));
     }
 
     @EventBusSubscriber
     public static class CommonEvents {
-        private static void onInteract(LivingEntity entity) {
-            if (entity.getCommandSenderWorld().isClientSide())
+        private static void onInteract(EntityLivingBase entity) {
+            if (entity.worldObj.isRemote)
                 return;
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.MIDNIGHT_MANTLE.get(), "invisibility")) {
@@ -470,20 +478,17 @@ public class MidnightMantleItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingHeal(LivingHealEvent event) {
-            var entity = event.getEntity();
-            var level = entity.level();
-
-            if (!level.isClientSide() && level.getServer() != null && !level.getServer().isSameThread())
-                return;
+            var entity = event.entityLiving;
+            var level = entity.worldObj;
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.MIDNIGHT_MANTLE.get(), "phase", data -> data.getMode().equals("new_moon"))) {
                 var relic = (MidnightMantleItem) entry.relic();
 
-                var heal = event.getAmount() * entry.stat("health_regeneration") * relic.getModeEffectiveness(entity, entry.stack());
+                var heal = event.amount * entry.stat("health_regeneration") * relic.getModeEffectiveness(entity, entry.stack());
 
-                event.setAmount((float) (event.getAmount() + heal));
+                event.amount = (float) (event.amount + heal);
 
-                if (!entity.level().isClientSide()) {
+                if (!entity.worldObj.isRemote) {
                     entry.addMetric("health_regeneration", heal);
                     entry.addExperience("health_regeneration", heal);
                 }
@@ -492,7 +497,7 @@ public class MidnightMantleItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingHurt1(LivingIncomingDamageEvent event) {
-            if (!(event.getSource().getEntity() instanceof LivingEntity entity))
+            if (!(event.getSource().getEntity() instanceof EntityLivingBase entity))
                 return;
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.MIDNIGHT_MANTLE.get(), "phase", data -> data.getMode().equals("full_moon"))) {
@@ -505,11 +510,11 @@ public class MidnightMantleItem extends WearableRelicItem {
 
                 event.setAmount((float) (event.getAmount() + damage));
 
-                if (!entity.level().isClientSide()) {
+                if (!entity.worldObj.isRemote) {
                     entry.addMetric("additional_damage", damage);
 
                     if (damage > 0) {
-                        var experience = entity.getRandom().nextInt((int) (damage + 1));
+                        var experience = entity.getRNG().nextInt((int) (damage + 1));
 
                         if (experience > 0)
                             entry.addExperience("damage_dealing", experience);
@@ -520,7 +525,7 @@ public class MidnightMantleItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingHurt2(LivingIncomingDamageEvent event) {
-            if (!(event.getSource().getEntity() instanceof LivingEntity entity))
+            if (!(event.getSource().getEntity() instanceof EntityLivingBase entity))
                 return;
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.MIDNIGHT_MANTLE.get(), "invisibility").withRank("strike")) {
@@ -537,7 +542,7 @@ public class MidnightMantleItem extends WearableRelicItem {
 
                 event.setAmount((float) (event.getAmount() + damage));
 
-                if (!entity.level().isClientSide()) {
+                if (!entity.worldObj.isRemote) {
                     entry.addMetric("additional_damage", damage);
                     entry.addExperience("damage_dealing", 1);
                 }
@@ -552,33 +557,30 @@ public class MidnightMantleItem extends WearableRelicItem {
         }
 
         @SubscribeEvent
-        public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-            CommonEvents.onInteract(event.getEntity());
-        }
-
-        @SubscribeEvent
-        public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-            CommonEvents.onInteract(event.getEntity());
+        public static void onRightClick(PlayerInteractEvent event) {
+            // Upstream's RightClickBlock and RightClickItem.
+            if (event.action != PlayerInteractEvent.Action.LEFT_CLICK_BLOCK)
+                CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onBlockBreakAttempt(PlayerEvent.BreakSpeed event) {
-            CommonEvents.onInteract(event.getEntity());
+            CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onAttackEntity(AttackEntityEvent event) {
-            CommonEvents.onInteract(event.getEntity());
+            CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
         public static void onItemToss(ItemTossEvent event) {
-            CommonEvents.onInteract(event.getPlayer());
+            CommonEvents.onInteract(event.player);
         }
 
         @SubscribeEvent
-        public static void onItemPickup(ItemEntityPickupEvent.Post event) {
-            CommonEvents.onInteract(event.getPlayer());
+        public static void onItemPickup(EntityItemPickupEvent event) {
+            CommonEvents.onInteract(event.entityPlayer);
         }
 
         @SubscribeEvent
@@ -591,16 +593,16 @@ public class MidnightMantleItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingHurt4(LivingDamageEvent.Post event) {
-            if (event.getOriginalDamage() < 1D || !(event.getSource().getEntity() instanceof LivingEntity source))
+            if (event.getOriginalDamage() < 1D || !(event.getSource().getEntity() instanceof EntityLivingBase source))
                 return;
 
             var entity = event.getEntity();
 
-            if (source.getStringUUID().equals(entity.getStringUUID()))
+            if (source.getUniqueID().toString().equals(entity.getUniqueID().toString()))
                 return;
 
-            var level = entity.level();
-            var random = level.getRandom();
+            var level = entity.worldObj;
+            var random = level.rand;
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.MIDNIGHT_MANTLE.get(), "constellation")) {
                 var stack = entry.stack();
@@ -618,16 +620,16 @@ public class MidnightMantleItem extends WearableRelicItem {
                 star.setTremor((float) entry.stat("tremor_duration"));
                 star.setLifetime((int) entry.stat("star_lifetime"));
                 star.setFlawless(relic.getRelicData(entity, stack).isVisuallyFlawless());
-                star.setPos(entity.getEyePosition());
+                star.setPos(Vec3.eyePosition(entity));
                 star.setOwner(entity);
                 star.setStack(stack);
 
                 if (entry.rank("stun"))
                     star.setStun((float) entry.stat("stun_duration"));
 
-                level.addFreshEntity(star);
+                level.spawnEntityInWorld(star);
 
-                if (!level.isClientSide()) {
+                if (!level.isRemote) {
                     entry.addMetric("total_stars", 1);
                     entry.addExperience("star_creation", 1);
                 }
@@ -636,16 +638,16 @@ public class MidnightMantleItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingHurt5(LivingIncomingDamageEvent event) {
-            if (event.getAmount() < 1D || !(event.getSource().getEntity() instanceof LivingEntity entity))
+            if (event.getAmount() < 1D || !(event.getSource().getEntity() instanceof EntityLivingBase entity))
                 return;
 
             var target = event.getEntity();
 
-            if (target.getStringUUID().equals(entity.getStringUUID()))
+            if (target.getUniqueID().toString().equals(entity.getUniqueID().toString()))
                 return;
 
-            var level = entity.level();
-            var random = level.getRandom();
+            var level = entity.worldObj;
+            var random = level.rand;
 
             for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.MIDNIGHT_MANTLE.get(), "starfall")) {
                 var stack = entry.stack();
@@ -654,12 +656,12 @@ public class MidnightMantleItem extends WearableRelicItem {
                 if (relic.getStarfallCooldown(stack) > 0 || random.nextFloat() > entry.stat("chance"))
                     continue;
 
-                var pos = new Vec3(target.getX() + MathUtils.randomFloat(random) * 10, target.getY() + 25 + random.nextInt(25), target.getZ() + MathUtils.randomFloat(random) * 10);
+                var pos = new Vec3(target.posX + MathUtils.randomFloat(random) * 10, target.boundingBox.minY + 25 + random.nextInt(25), target.posZ + MathUtils.randomFloat(random) * 10);
 
-                if (level.clip(new ClipContext(pos, target.position(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, target)).getType() != HitResult.Type.MISS)
+                if (level.func_147447_a(pos.toVanilla(), Vec3.position(target).toVanilla(), false, true, false) != null)
                     continue;
 
-                var motion = target.position().subtract(pos).normalize().scale(2F);
+                var motion = Vec3.position(target).subtract(pos).normalize().scale(2F);
 
                 var star = new FallingStarEntity(RelicsEntities.FALLING_STAR.get(), level);
 
@@ -675,15 +677,47 @@ public class MidnightMantleItem extends WearableRelicItem {
                 if (entry.rank("bounce"))
                     star.setBounceChance((float) entry.stat("bounce_chance"));
 
-                level.addFreshEntity(star);
+                level.spawnEntityInWorld(star);
                 relic.setStarfallCooldown(stack, 20);
 
-                if (!level.isClientSide()) {
+                if (!level.isRemote) {
                     entry.addMetric("total_stars", 1);
                     entry.addExperience("star_creation", 1);
                 }
             }
         }
     }
-}
 
+    private static boolean isTargetedBy(EntityLiving mob, EntityLivingBase entity) {
+        return mob.getAttackTarget() == entity || mob instanceof EntityCreature creature && creature.getEntityToAttack() == entity;
+    }
+
+    @SideOnly(Side.CLIENT)
+    private IIcon[] phaseIcons;
+
+    /**
+     * New moon and full moon textures (upstream's {@code relics:phase} item property).
+     */
+    @Override
+    @SideOnly(Side.CLIENT)
+    public void registerIcons(IIconRegister register) {
+        var base = this.getIconString();
+
+        this.phaseIcons = new IIcon[]{
+                register.registerIcon(base + "_new_moon"), register.registerIcon(base + "_full_moon"),
+                register.registerIcon(base + "_new_moon_flawless"), register.registerIcon(base + "_full_moon_flawless")};
+
+        this.itemIcon = this.phaseIcons[0];
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public IIcon getIconIndex(ItemStack stack) {
+        if (this.phaseIcons == null)
+            return super.getIconIndex(stack);
+
+        var fullMoon = this.getRelicData(null, stack).getAbilitiesData().getAbilityData("phase").getMode().equals("full_moon");
+
+        return this.phaseIcons[(fullMoon ? 1 : 0) + (this.isRenderedFlawless(stack) ? 2 : 0)];
+    }
+}

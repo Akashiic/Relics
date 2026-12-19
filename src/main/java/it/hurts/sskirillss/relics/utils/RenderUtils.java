@@ -1,33 +1,32 @@
 package it.hurts.sskirillss.relics.utils;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.*;
 import it.hurts.sskirillss.relics.client.screen.utils.ScreenUtils;
 import it.hurts.sskirillss.relics.utils.data.AnimationData;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import net.minecraft.client.multiplayer.WorldClient;
+import it.hurts.sskirillss.relics.client.compat.model.RenderType;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 import org.apache.commons.lang3.tuple.Pair;
 import org.joml.Matrix4f;
 
 public class RenderUtils {
     public static float getPartialTick(boolean ignorePause) {
-        var tracker = Minecraft.getInstance().getTimer();
+        var mc = Minecraft.getMinecraft();
 
-        if (ignorePause && tracker instanceof DeltaTracker.Timer timer)
-            return timer.deltaTickResidual;
+        // 1.7.10 keeps the partial tick at its last value while paused; the timer's own value runs on.
+        if (!ignorePause && mc.isGamePaused())
+            return mc.timer.renderPartialTicks;
 
-        return tracker.getGameTimeDeltaPartialTick(true);
+        return mc.timer.renderPartialTicks;
     }
 
     public static void drawOutlinedText(GuiGraphics guiGraphics, MutableComponent text, float x, float y, int textColor, int outlineColor) {
-        Font font = Minecraft.getInstance().font;
+        Font font = Font.get();
 
         ScreenUtils.drawCenteredString(guiGraphics, font, text, x + 1, y, outlineColor, false);
         ScreenUtils.drawCenteredString(guiGraphics, font, text, x - 1, y, outlineColor, false);
@@ -38,12 +37,12 @@ public class RenderUtils {
     }
 
     public static void renderAnimatedTextureFromCenter(PoseStack matrix, float centerX, float centerY, float texWidth, float texHeight, float patternWidth, float patternHeight, float scale, AnimationData animation) {
-        ClientLevel level = Minecraft.getInstance().level;
+        WorldClient level = Minecraft.getMinecraft().theWorld;
 
         if (level == null)
             return;
 
-        renderAnimatedTextureFromCenter(matrix, centerX, centerY, texWidth, texHeight, patternWidth, patternHeight, scale, animation, level.getGameTime());
+        renderAnimatedTextureFromCenter(matrix, centerX, centerY, texWidth, texHeight, patternWidth, patternHeight, scale, animation, level.getTotalWorldTime());
     }
 
     public static void renderAnimatedTextureFromCenter(PoseStack matrix, float centerX, float centerY, float texWidth, float texHeight, float patternWidth, float patternHeight, float scale, AnimationData animation, long ticks) {
@@ -58,8 +57,6 @@ public class RenderUtils {
 
     public static void renderTextureFromCenter(PoseStack matrix, float centerX, float centerY, float texOffX, float texOffY, float texWidth, float texHeight, float width, float height, float scale) {
         BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
 
         matrix.pushPose();
 
@@ -87,7 +84,8 @@ public class RenderUtils {
     }
 
     public static void renderFlatBeam(GuiGraphics guiGraphics, float partialTicks, float length, float width, int startColor, int endColor) {
-        var builder = guiGraphics.bufferSource().getBuffer(RenderType.dragonRays());
+        var buffers = it.hurts.sskirillss.relics.client.compat.model.MultiBufferSource.immediate();
+        var builder = buffers.getBuffer(RenderType.dragonRays());
         var matrix4f = guiGraphics.pose().last().pose();
 
         int startRed = (startColor >> 16) & 0xFF;
@@ -107,5 +105,7 @@ public class RenderUtils {
         builder.addVertex(matrix4f, 0F, 0F, 0F).setColor(startRed, startGreen, startBlue, startAlpha);
         builder.addVertex(matrix4f, -width / 2F, length, 0F).setColor(endRed, endGreen, endBlue, endAlpha);
         builder.addVertex(matrix4f, width / 2F, length, 0F).setColor(endRed, endGreen, endBlue, endAlpha);
+
+        buffers.endBatch();
     }
 }

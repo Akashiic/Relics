@@ -3,8 +3,8 @@ package it.hurts.sskirillss.relics.api.events.relic;
 import it.hurts.sskirillss.relics.api.events.relic.base.RelicEvent;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import lombok.Getter;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,7 +16,12 @@ public class GatherRelicTemplateCacheKeyEvent extends RelicEvent {
     private final List<Entry> entries = new ArrayList<>();
     private boolean cacheable = true;
 
-    public GatherRelicTemplateCacheKeyEvent(LivingEntity bearer, ItemStack stack, IRelicItem relic) {
+    /** Required by the 1.7.10 Forge event bus (listener list bootstrap). */
+    public GatherRelicTemplateCacheKeyEvent() {
+        this(null, null, null);
+    }
+
+    public GatherRelicTemplateCacheKeyEvent(EntityLivingBase bearer, ItemStack stack, IRelicItem relic) {
         super(bearer, stack);
 
         this.relic = relic;

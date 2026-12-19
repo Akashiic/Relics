@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets.base;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -10,15 +11,14 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.SoundManager;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +54,7 @@ public abstract class AbstractPlateWidget extends AbstractDescriptionWidget impl
     public final void renderWidget(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
         var poseStack = guiGraphics.pose();
 
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         poseStack.pushPose();
 
@@ -79,9 +79,9 @@ public abstract class AbstractPlateWidget extends AbstractDescriptionWidget impl
 
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
-        var value = Component.literal(this.getValue(screen.getStack())).withStyle(ChatFormatting.BOLD);
+        var value = Component.literal(this.getValue(screen.getStack())).withStyle(EnumChatFormatting.BOLD);
 
-        guiGraphics.drawString(minecraft.font, value, 20, 7, 0xffe278, true);
+        guiGraphics.drawString(Font.get(), value, 20, 7, 0xffe278, true);
 
         this.renderContent(guiGraphics, pMouseX, pMouseY, pPartialTick);
 
@@ -99,11 +99,11 @@ public abstract class AbstractPlateWidget extends AbstractDescriptionWidget impl
     }
 
     public double getWobbleX(float partialTick) {
-        return Math.sin((minecraft.player.tickCount + partialTick + icon.length() * WOBBLE_PHASE) * WOBBLE_SPEED);
+        return Math.sin((minecraft.thePlayer.ticksExisted + partialTick + icon.length() * WOBBLE_PHASE) * WOBBLE_SPEED);
     }
 
     public double getWobbleY(float partialTick) {
-        return Math.cos((minecraft.player.tickCount + partialTick + icon.length() * WOBBLE_PHASE) * WOBBLE_SPEED) * WOBBLE_Y_SCALE;
+        return Math.cos((minecraft.thePlayer.ticksExisted + partialTick + icon.length() * WOBBLE_PHASE) * WOBBLE_SPEED) * WOBBLE_Y_SCALE;
     }
 
     public void pulse(float strength) {
@@ -119,7 +119,7 @@ public abstract class AbstractPlateWidget extends AbstractDescriptionWidget impl
     public void renderIcon(GuiGraphics guiGraphics, int x, int y, int mouseX, int mouseY, float partialTick) {
         var poseStack = guiGraphics.pose();
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/icons/" + icon + ".png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/icons/" + icon + ".png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .pos(x, y)
                 .end();
@@ -133,7 +133,7 @@ public abstract class AbstractPlateWidget extends AbstractDescriptionWidget impl
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         var poseStack = guiGraphics.pose();
 
-        var tooltip = new ArrayList<FormattedCharSequence>();
+        var tooltip = new ArrayList<Component>();
 
         var maxWidth = 150;
         var renderWidth = 0;
@@ -144,12 +144,12 @@ public abstract class AbstractPlateWidget extends AbstractDescriptionWidget impl
             return;
 
         for (var entry : entries) {
-            int entryWidth = (minecraft.font.width(entry) / 2);
+            int entryWidth = (Font.get().width(entry) / 2);
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 2, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         poseStack.pushPose();
@@ -162,8 +162,8 @@ public abstract class AbstractPlateWidget extends AbstractDescriptionWidget impl
 
         var yOff = 0;
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }

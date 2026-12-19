@@ -1,16 +1,16 @@
 package it.hurts.sskirillss.relics.api.relics;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import it.hurts.sskirillss.relics.utils.ItemUtils;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 
 import javax.annotation.Nullable;
 
 public interface IDocsEntry {
     @Nullable
-    default String getURI(LivingEntity entity, ItemStack stack) {
-        var key = BuiltInRegistries.ITEM.getKey(stack.getItem());
+    default String getURI(EntityLivingBase entity, ItemStack stack) {
+        var key = ItemUtils.getId(stack.getItem());
 
-        return "https://shatterbyte.com/docs/mods/" + key.getNamespace() + "/relics/" + key.getPath() + "/";
+        return "https://shatterbyte.com/docs/mods/" + key.getResourceDomain() + "/relics/" + key.getResourcePath() + "/";
     }
 }

@@ -1,11 +1,17 @@
 package it.hurts.sskirillss.relics.client.astral;
 
+import it.hurts.sskirillss.relics.client.compat.Font;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
 
+import java.util.ArrayList;
+
+/**
+ * The aimed entry's tooltip, drawn next to it on the HUD.
+ */
 public class AstralTooltip {
-    private static final Minecraft MC = Minecraft.getInstance();
+    private static final Minecraft MC = Minecraft.getMinecraft();
 
     public static String format(int amount) {
         if (amount >= 1_000_000_000)
@@ -23,18 +29,24 @@ public class AstralTooltip {
         return String.valueOf(amount);
     }
 
+    @SuppressWarnings("unchecked")
     public static void render(GuiGraphics graphics) {
         var strength = AstralSpace.getLabelStrength();
         var stack = AstralSpace.getLabelStack();
 
-        if (!AstralSpace.isActive() || MC.player == null || MC.screen != null || MC.options.hideGui || stack.isEmpty() || strength <= 0.02F)
+        if (!AstralSpace.isActive() || MC.thePlayer == null || MC.currentScreen != null || MC.gameSettings.hideGUI || stack == null || strength <= 0.02F)
             return;
+
+        var lines = new ArrayList<Component>();
+
+        for (var line : (java.util.List<String>) stack.getTooltip(MC.thePlayer, MC.gameSettings.advancedItemTooltips))
+            lines.add(Component.literal(line));
 
         var ease = strength * strength * (3F - 2F * strength);
         var scale = 0.5F + 0.25F * ease;
         var x = AstralSpace.getLabelX();
         var y = AstralSpace.getLabelY();
-        var width = Screen.getTooltipFromItem(MC, stack).stream().mapToInt(MC.font::width).max().orElse(0);
+        var width = lines.stream().mapToInt(line -> Font.get().width(line)).max().orElse(0);
         var gap = AstralSpace.getLabelRadius() / scale + 6F;
         var right = x + (gap + 12 + width) * scale < graphics.guiWidth() - 4;
         var pose = graphics.pose();
@@ -43,7 +55,7 @@ public class AstralTooltip {
         pose.translate(x + (right ? gap : -(gap + 24 + width)) * scale, y, 0F);
         pose.scale(scale, scale, 1F);
 
-        graphics.renderTooltip(MC.font, stack, 0, 0);
+        graphics.renderComponentTooltip(Font.get(), lines, 0, 0);
 
         pose.popPose();
     }

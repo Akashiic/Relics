@@ -1,9 +1,8 @@
 package it.hurts.sskirillss.relics.utils;
 
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import cpw.mods.fml.common.gameevent.TickEvent;
 
 import java.util.ArrayList;
 import java.util.Deque;
@@ -24,7 +23,10 @@ public class ServerScheduler {
     }
 
     @SubscribeEvent
-    public static void serverTick(ServerTickEvent.Pre e) {
+    public static void serverTick(TickEvent.ServerTickEvent e) {
+        if (e.phase != TickEvent.Phase.START)
+            return;
+
         while (!allTasksQueue.isEmpty()) {
             var task = allTasksQueue.removeFirst();
 
@@ -34,8 +36,10 @@ public class ServerScheduler {
         allTasks.removeIf(ScheduledTask::tick);
     }
 
-    @SubscribeEvent
-    public static void reset(ServerStoppedEvent e) {
+    /**
+     * Called from {@code Relics#serverStopped}.
+     */
+    public static void reset() {
         allTasks.clear();
         allTasksQueue.clear();
     }

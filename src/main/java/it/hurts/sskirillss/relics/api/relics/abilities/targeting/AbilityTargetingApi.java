@@ -1,8 +1,8 @@
 package it.hurts.sskirillss.relics.api.relics.abilities.targeting;
 
 import it.hurts.sskirillss.relics.Relics;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.Entity;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

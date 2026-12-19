@@ -1,8 +1,10 @@
 package it.hurts.sskirillss.relics.client.screen.description.general.widgets;
 
+import it.hurts.sskirillss.relics.utils.mc.LinkUtils;
+import it.hurts.sskirillss.relics.client.compat.Font;
 import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import it.hurts.sskirillss.relics.client.compat.RenderSystem;
+import it.hurts.sskirillss.relics.client.compat.PoseStack;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
@@ -11,13 +13,12 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
 import lombok.Getter;
-import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.Util;
+import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
+import net.minecraft.util.ResourceLocation;
 
 import java.util.List;
 
@@ -35,12 +36,12 @@ public class DiscordWidget extends AbstractDescriptionWidget implements IHoverab
 
     @Override
     public void onPress() {
-        Util.getPlatform().openUri(DISCORD_URL);
+        LinkUtils.open(DISCORD_URL);
     }
 
     @Override
     public void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        var player = minecraft.player;
+        var player = minecraft.thePlayer;
 
         if (player == null)
             return;
@@ -49,20 +50,20 @@ public class DiscordWidget extends AbstractDescriptionWidget implements IHoverab
 
         poseStack.pushPose();
 
-        var color = (float) (1.05F + (Math.sin((player.tickCount + partialTick) * 0.2F) * 0.1F));
+        var color = (float) (1.05F + (Math.sin((player.ticksExisted + partialTick) * 0.2F) * 0.1F));
 
         if (isHovered())
             color += 0.15F;
 
-        poseStack.translate(this.getX() + Math.cos((player.tickCount + partialTick) * 0.075F), this.getY() + Math.sin((player.tickCount + partialTick) * 0.075F) * 0.5F, 100);
+        poseStack.translate(this.getX() + Math.cos((player.ticksExisted + partialTick) * 0.075F), this.getY() + Math.sin((player.ticksExisted + partialTick) * 0.075F) * 0.5F, 100);
 
-        GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/discord.png"), poseStack)
+        GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/discord.png"), poseStack)
                 .anchor(SpriteAnchor.TOP_LEFT)
                 .color(color, color, color, 1F)
                 .end();
 
         if (this.isHovered())
-            GUIRenderer.begin(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "textures/gui/description/general/discord_outline.png"), poseStack)
+            GUIRenderer.begin(new ResourceLocation(Relics.MODID, "textures/gui/description/general/discord_outline.png"), poseStack)
                     .anchor(SpriteAnchor.TOP_LEFT)
                     .pos(-1, -1)
                     .end();
@@ -76,24 +77,24 @@ public class DiscordWidget extends AbstractDescriptionWidget implements IHoverab
     public void onHovered(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         var poseStack = guiGraphics.pose();
 
-        List<FormattedCharSequence> tooltip = Lists.newArrayList();
+        List<Component> tooltip = Lists.newArrayList();
 
         var maxWidth = 150;
         var renderWidth = 0;
 
         List<MutableComponent> entries = Lists.newArrayList(
-                Component.translatable("relics.description.researching.general.discord.title").withStyle(ChatFormatting.BOLD, ChatFormatting.UNDERLINE),
+                Component.translatable("relics.description.researching.general.discord.title").withStyle(EnumChatFormatting.BOLD, EnumChatFormatting.UNDERLINE),
                 Component.literal(" "),
                 Component.translatable("relics.description.researching.general.discord.description")
         );
 
         for (var entry : entries) {
-            int entryWidth = (minecraft.font.width(entry) / 2);
+            int entryWidth = (Font.get().width(entry) / 2);
 
             if (entryWidth > renderWidth)
                 renderWidth = Math.min(entryWidth + 2, maxWidth);
 
-            tooltip.addAll(minecraft.font.split(entry, maxWidth * 2));
+            tooltip.addAll(Font.get().split(entry, maxWidth * 2));
         }
 
         poseStack.pushPose();
@@ -105,8 +106,8 @@ public class DiscordWidget extends AbstractDescriptionWidget implements IHoverab
 
         var yOff = 0;
 
-        for (FormattedCharSequence entry : tooltip) {
-            guiGraphics.drawString(minecraft.font, entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
+        for (Component entry : tooltip) {
+            guiGraphics.drawString(Font.get(), entry, ((mouseX - renderWidth / 2) + 1) * 2, ((mouseY + yOff + 9) * 2), DescriptionUtils.TEXT_COLOR, false);
 
             yOff += 5;
         }

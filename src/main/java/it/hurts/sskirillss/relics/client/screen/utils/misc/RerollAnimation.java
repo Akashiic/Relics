@@ -2,7 +2,7 @@ package it.hurts.sskirillss.relics.client.screen.utils.misc;
 
 import it.hurts.sskirillss.relics.api.relics.data.AbilityData;
 import lombok.Getter;
-import net.minecraft.util.Mth;
+import it.hurts.sskirillss.relics.utils.mc.Mth;
 
 public class RerollAnimation {
     public static final int DURATION = 12;

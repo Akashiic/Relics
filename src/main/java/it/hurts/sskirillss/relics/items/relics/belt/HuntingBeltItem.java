@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.items.relics.belt;
 
+import net.minecraft.entity.EntityList;
+import it.hurts.sskirillss.relics.utils.WorldUtils;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -28,17 +30,17 @@ import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.RelicStacks;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.IEntityOwnable;
+import it.hurts.sskirillss.relics.init.RelicsAttributes;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import cpw.mods.fml.common.eventhandler.EventPriority;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
+import it.hurts.sskirillss.relics.api.events.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 
 import java.util.ArrayList;
 
@@ -131,7 +133,7 @@ public class HuntingBeltItem extends WearableRelicItem {
     }
 
     @Override
-    public RelicSlotModifier getSlotModifiers(LivingEntity entity, ItemStack stack) {
+    public RelicSlotModifier getSlotModifiers(EntityLivingBase entity, ItemStack stack) {
         return RelicSlotModifier.builder()
                 .modifier("charm", (int) Math.round(getRelicData(entity, stack).getAbilitiesData().getAbilityData("slots").getStatData("amount").getValue()))
                 .build();
@@ -143,10 +145,10 @@ public class HuntingBeltItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingDamage(LivingDamageEvent.Pre event) {
-            if (!(event.getSource().getEntity() instanceof OwnableEntity ownable))
+            if (!(event.getSource().getEntity() instanceof IEntityOwnable ownable))
                 return;
 
-            if (!(ownable.getOwner() instanceof LivingEntity owner))
+            if (!(ownable.getOwner() instanceof EntityLivingBase owner))
                 return;
 
             var stacks = RelicStackingUtils.stacks(owner, RelicsItems.HUNTING_BELT.get(), "pack")
@@ -155,7 +157,7 @@ public class HuntingBeltItem extends WearableRelicItem {
             var totalModifier = stacks.sum("damage_modifier");
 
             if (stacks.any("relentless"))
-                event.getEntity().invulnerableTime = 0;
+                event.getEntity().hurtResistantTime = 0;
 
             if (totalModifier <= 0D)
                 return;
@@ -167,7 +169,7 @@ public class HuntingBeltItem extends WearableRelicItem {
         public static void onLivingDamageOwner(LivingDamageEvent.Pre event) {
             var entity = event.getEntity();
 
-            if (!(entity instanceof Player player))
+            if (!(entity instanceof EntityPlayer player))
                 return;
 
             var original = event.getNewDamage();
@@ -182,9 +184,9 @@ public class HuntingBeltItem extends WearableRelicItem {
 
             var maxRadius = Math.max(0D, leaderBelts.max("pet_radius"));
 
-            var nearbyPets = player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(maxRadius),
-                    target -> target instanceof OwnableEntity ownable && ownable.getOwner() != null
-                            && ownable.getOwner().getUUID().equals(player.getUUID()));
+            var nearbyPets = WorldUtils.getEntitiesOfClass(player.worldObj, EntityLivingBase.class, player.boundingBox.expand(maxRadius, maxRadius, maxRadius),
+                    target -> target instanceof IEntityOwnable ownable && ownable.getOwner() != null
+                            && ownable.getOwner().getUniqueID().equals(player.getUniqueID()));
 
             if (nearbyPets.isEmpty())
                 return;
@@ -195,7 +197,7 @@ public class HuntingBeltItem extends WearableRelicItem {
             for (var entry : leaderBelts) {
                 var radius = entry.stat("pet_radius");
                 var resistancePerPet = entry.stat("resistance_per_pet");
-                var petsInRange = nearbyPets.stream().filter(pet -> pet.distanceToSqr(player) <= radius * radius).count();
+                var petsInRange = nearbyPets.stream().filter(pet -> pet.getDistanceSqToEntity(player) <= radius * radius).count();
 
                 var reduction = Math.min(petsInRange, 5L) * resistancePerPet;
                 var clamped = Math.clamp(reduction, 0D, 0.9D);
@@ -229,10 +231,10 @@ public class HuntingBeltItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingDamage(LivingDamageEvent.Post event) {
-            if (!(event.getSource().getEntity() instanceof OwnableEntity ownable))
+            if (!(event.getSource().getEntity() instanceof IEntityOwnable ownable))
                 return;
 
-            if (!(ownable.getOwner() instanceof LivingEntity owner))
+            if (!(ownable.getOwner() instanceof EntityLivingBase owner))
                 return;
 
             var damage = event.getNewDamage();
@@ -252,13 +254,13 @@ public class HuntingBeltItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onLivingDeath(LivingDeathEvent event) {
-            var entity = event.getEntity();
+            var entity = event.entityLiving;
 
-            if (entity.level().isClientSide())
+            if (entity.worldObj.isRemote)
                 return;
 
-            if (entity instanceof OwnableEntity ownable && ownable.getOwner() instanceof LivingEntity owner
-                    && !RelicsConfigs.RELICS_CONFIG.getHuntingBeltRevivalEntitiesBlacklist().contains(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString())) {
+            if (entity instanceof IEntityOwnable ownable && ownable.getOwner() instanceof EntityLivingBase owner
+                    && !RelicsConfigs.RELICS_CONFIG.getHuntingBeltRevivalEntitiesBlacklist().contains(EntityList.getEntityString(entity))) {
                 var revivalBelts = RelicStackingUtils.stacks(owner, RelicsItems.HUNTING_BELT.get(), "pack").withRank("revival");
 
                 if (!revivalBelts.isEmpty()) {
@@ -269,11 +271,10 @@ public class HuntingBeltItem extends WearableRelicItem {
 
                     var boneStack = new ItemStack(RelicsItems.PET_BONE.get());
 
-                    boneStack.set(RelicsDataComponents.PET_BONE_DATA.get(),
-                            PetBoneItem.PetBoneData.fromEntity(entity, owner.getUUID(), requiredHealth));
+                    RelicsDataComponents.PET_BONE_DATA.set(boneStack, PetBoneItem.PetBoneData.fromEntity(entity, owner.getUniqueID(), requiredHealth));
 
-                    entity.spawnAtLocation(boneStack);
-                    entity.getPersistentData().putBoolean(BONE_DROP_TAG, true);
+                    EntityUtils.spawnAtLocation(entity, boneStack);
+                    EntityUtils.persistentData(entity).setBoolean(BONE_DROP_TAG, true);
 
                     for (var entry : revivalBelts) {
                         entry.addExperience("bone_drop", 1);
@@ -282,38 +283,51 @@ public class HuntingBeltItem extends WearableRelicItem {
                 }
             }
 
-            if (!(event.getSource().getEntity() instanceof Player player))
+            if (!(event.source.getEntity() instanceof EntityPlayer player))
                 return;
 
-            if (entity instanceof Player)
+            if (entity instanceof EntityPlayer)
                 return;
 
             for (var stack : EntityUtils.findItemsInInventory(player, RelicsItems.PET_BONE.get())) {
-                var data = stack.getOrDefault(RelicsDataComponents.PET_BONE_DATA.get(), PetBoneItem.PetBoneData.EMPTY);
+                var data = RelicsDataComponents.PET_BONE_DATA.getOrDefault(stack, PetBoneItem.PetBoneData.EMPTY);
 
-                if (!data.isValid() || !player.getUUID().equals(data.owner()) || data.collectedHealth() >= data.requiredHealth())
+                if (!data.isValid() || !player.getUniqueID().equals(data.owner()) || data.collectedHealth() >= data.requiredHealth())
                     continue;
 
                 var gained = entity.getMaxHealth();
                 var updated = Math.min(data.requiredHealth(), data.collectedHealth() + gained);
 
-                stack.set(RelicsDataComponents.PET_BONE_DATA.get(), data.withCollectedHealth(updated));
+                RelicsDataComponents.PET_BONE_DATA.set(stack, data.withCollectedHealth(updated));
             }
         }
 
-        @SubscribeEvent
+        // A pet that leaves a bone to be revived drops nothing, or it could be killed and revived for loot again and
+        // again. Other mods add drops of their own during this event (Witching Gadgets' pelts in the list, Blood
+        // Arsenal's wolf hide straight into the world): drops are captured from the first handler on, so both land in
+        // the list, and the list is cleared after the last one.
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public static void onLivingDropsStart(LivingDropsEvent event) {
+            var entity = event.entityLiving;
+
+            if (EntityUtils.persistentData(entity).getBoolean(BONE_DROP_TAG))
+                entity.captureDrops = true;
+        }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
         public static void onLivingDrops(LivingDropsEvent event) {
-            var entity = event.getEntity();
+            var entity = event.entityLiving;
 
-            if (entity.getPersistentData().getBoolean(BONE_DROP_TAG)) {
-                event.getDrops().clear();
+            if (EntityUtils.persistentData(entity).getBoolean(BONE_DROP_TAG)) {
+                entity.captureDrops = false;
+                event.drops.clear();
 
-                entity.getPersistentData().remove(BONE_DROP_TAG);
+                EntityUtils.persistentData(entity).removeTag(BONE_DROP_TAG);
             }
         }
 
-        private static double getReviveHealthRequirement(RelicStacks.Entry entry, LivingEntity pet) {
-            var attribute = pet.getAttribute(Attributes.MAX_HEALTH);
+        private static double getReviveHealthRequirement(RelicStacks.Entry entry, EntityLivingBase pet) {
+            var attribute = RelicsAttributes.instance(pet, RelicsAttributes.MAX_HEALTH);
             var baseHealth = attribute != null ? attribute.getBaseValue() : pet.getMaxHealth();
             var modifier = entry.stat("revival_cost");
 

@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.network.packets.leveling;
 
+import it.hurts.sskirillss.relics.utils.mc.ChatUtils;
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
@@ -7,16 +8,16 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ByIdMap;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
+import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
+import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.util.ResourceLocation;
+import it.hurts.sskirillss.relics.utils.mc.ByIdMap;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import it.hurts.sskirillss.relics.network.IPayloadContext;
 
 import java.util.function.IntFunction;
 
@@ -32,7 +33,7 @@ public class PacketRelicTweak implements CustomPacketPayload {
         this(container, slot, operation, false);
     }
 
-    public static final Type<PacketRelicTweak> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Relics.MODID, "ability_tweak"));
+    public static final Type<PacketRelicTweak> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "ability_tweak"));
 
     public static final StreamCodec<ByteBuf, PacketRelicTweak> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.INT, PacketRelicTweak::getContainer,
@@ -49,9 +50,9 @@ public class PacketRelicTweak implements CustomPacketPayload {
 
     public void handle(IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            Player player = ctx.player();
+            EntityPlayer player = ctx.player();
 
-            if (player.containerMenu.containerId != container) {
+            if (player.openContainer.windowId != container) {
                 causeError(player);
 
                 return;
@@ -70,7 +71,7 @@ public class PacketRelicTweak implements CustomPacketPayload {
             }) return;
 
             try {
-                player.containerMenu.getSlot(slot).set(stack);
+                player.openContainer.getSlot(slot).putStack(stack);
             } catch (Exception e) {
                 e.printStackTrace();
 
@@ -79,10 +80,10 @@ public class PacketRelicTweak implements CustomPacketPayload {
         });
     }
 
-    private static void causeError(Player player) {
-        player.displayClientMessage(Component.translatable("info.relics.researching.wrong_container").withStyle(ChatFormatting.RED), false);
+    private static void causeError(EntityPlayer player) {
+        ChatUtils.send(player, Component.translatable("info.relics.researching.wrong_container").withStyle(EnumChatFormatting.RED), false);
 
-        player.closeContainer();
+        player.closeScreen();
     }
 
     @Getter
