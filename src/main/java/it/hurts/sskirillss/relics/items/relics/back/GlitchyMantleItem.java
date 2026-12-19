@@ -389,6 +389,11 @@ public class GlitchyMantleItem extends WearableRelicItem {
         if (level.isRemote)
             return;
 
+        // Air that holds a player up is still air to the server's own fly check (World#checkBlockCollision looks at
+        // materials), which kicks after 80 ticks of floating: tell it the player is standing.
+        if (entity instanceof EntityPlayerMP player && player.playerNetServerHandler != null && this.canCollideWithAirLike(entity, stack))
+            player.playerNetServerHandler.floatingTickCount = 0;
+
         var gameTime = level.getTotalWorldTime();
 
         if (glitchEnabled && belowState.isAir() && this.canCollideWithAirLike(entity, stack) && this.getLastAirTick(stack) != gameTime) {
