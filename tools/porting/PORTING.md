@@ -227,9 +227,27 @@ client-only method reached through a subclass (the illusion's `setRotationYawHea
 found `getItemInUseDuration` in the Clot of Time's server cooldown (now `EntityUtils.getItemInUseDuration`); the
 other hits are in client-only callers.
 
-Not played yet: Ghostly and Midnight Mantles' abilities, Hunting
-Belt, Experience Disperser, Sphere, Chef Hat, Piglin Mask, Shield, Clot of Time's rewind, Rider Flute with a mount,
-Ring of Sins, Pet Bone.
+* Ghostly Mantle: walking leaves a fog (three clouds within six blocks); a zombie in it got tremor and lost about
+  4 health a second until it died. A 100-damage hit left 1 health, with immortality and flight (space flies). Under
+  Angelica the fog clouds drew the whole particle sheet: Angelica batches particles through a capturing tessellator
+  and replays the quads it can't read with the last texture; a normal set on the quad makes it let them through as
+  drawn (`RelicsParticleFX`), to be checked in game. The death it cancels now goes first (`HIGHEST`): OpenBlocks
+  had stored a post-mortem inventory for it. The gaze is still to be checked.
+* Midnight Mantle: at night (time 18000) the attack speed goes up by 2.5 (full moon) and darkness gives the vanishing
+  effect. The constellation and the starfall are still to be checked.
+* Experience Disperser: three 50-point orbs gave 72 experience to a fresh Springy Boot worn with it (the player's
+  share).
+* Hunting Belt: a tamed wolf near the wearer takes 10% off a hit (5 to 4.5); the wolf's bites hit four times as
+  hard (two bites, 25.8 damage on a zombie); a wolf that dies drops a Pet Bone (20 health to collect, an empty bar).
+  It also dropped two wolf pelts from Witching Gadgets, which would let a pet be killed for pelts and revived again
+  and again: the belt now clears the pet's drops at the lowest priority, after other mods add theirs (to be checked
+  in game). Collecting the bone's health by killing mobs and reviving the wolf are still to be checked.
+
+Testing notes: Bukkit's `give` gives 64 of an item whatever its stack size (`minecraft:give` gives one); the server's
+clear-lag plugin removes summoned mobs within a minute; its zombies kill an unarmoured player in seconds.
+
+Not played yet: Sphere, Chef Hat, Piglin Mask, Shield, Clot of Time's rewind, Rider Flute with a mount, Ring of Sins,
+the Pet Bone's revival.
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
