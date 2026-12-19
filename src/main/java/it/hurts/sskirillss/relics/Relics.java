@@ -8,7 +8,9 @@ import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLLoadCompleteEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.event.FMLServerStoppedEvent;
+import it.hurts.sskirillss.relics.commands.RelicsCommand;
 import it.hurts.sskirillss.relics.compat.gtnhlib.GTNHLibTeamsTargetingProvider;
 import it.hurts.sskirillss.relics.compat.minecraft.MinecraftTargetingProvider;
 import it.hurts.sskirillss.relics.handlers.CacheHandler;
@@ -97,6 +99,11 @@ public class Relics {
     public void loadComplete(FMLLoadCompleteEvent event) {
         // Some mods write their potions into taken slots during init: check that every Relics effect kept its own.
         RelicsMobEffects.verifyAfterLoad();
+    }
+
+    @Mod.EventHandler
+    public void serverStarting(FMLServerStartingEvent event) {
+        event.registerServerCommand(new RelicsCommand());
     }
 
     @Mod.EventHandler
