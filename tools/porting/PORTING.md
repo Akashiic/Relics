@@ -181,7 +181,8 @@ image's lines, which go right under the name (where NeoForge puts the image); th
 ChromaticTooltips turns into a component (`TooltipRegistry.addLineConverter`) and the tooltip Relics draws reserves.
 The Cut Glass Boot's flask (fluid textures, animated, under `flask.png`) and the Rider Flute's mount list
 (`[health/max ❤] - name`, the heart flashing while a stored mount heals) use it. The flask was seen in game on
-2026-12-01 (empty, and with water and lava, animated); the flute with stored mounts is still to be checked.
+2026-12-01 (empty, and with water and lava, animated); the flute's list with a stored horse (`[15.5/53 ❤] - Horse`)
+on 2026-12-19.
 
 Client hooks shared by several relics: `ContainerSlotClickEvent` is fired on the client before a click is sent
 (`PlayerControllerSlotClickMixin`) and on the server in `Container#slotClick` (`ContainerSlotClickMixin`); the
@@ -232,9 +233,13 @@ other hits are in client-only callers.
   Angelica the fog clouds drew the whole particle sheet: Angelica batches particles through a capturing tessellator
   and replays the quads it can't read with the last texture; a normal set on the quad makes it let them through as
   drawn (`RelicsParticleFX`), to be checked in game. The death it cancels now goes first (`HIGHEST`): OpenBlocks
-  had stored a post-mortem inventory for it. The gaze is still to be checked.
+  had stored a post-mortem inventory for it. Gaze: hits on a 200-health zombie laid up to 13 charges, which took 3
+  off its hits and added 7 to the player's; the zombie got tremor. After the fix, a screenshot of the fog under
+  Angelica at night showed grey clouds and no sheet (a single look: to be checked again on a GPU).
 * Midnight Mantle: at night (time 18000) the attack speed goes up by 2.5 (full moon) and darkness gives the vanishing
-  effect. The constellation and the starfall are still to be checked.
+  effect. Eight cow hits taken at night each left a star (eight stars); a pig summoned on one set it off (about 150
+  damage, a stun of 30 ticks). Hitting a 200-health zombie brought the starfall down on it: a 14.4-damage shockwave
+  on one target, one bounce, the zombie stunned for 10 ticks.
 * Experience Disperser: three 50-point orbs gave 72 experience to a fresh Springy Boot worn with it (the player's
   share).
 * Hunting Belt: a tamed wolf near the wearer takes 10% off a hit (5 to 4.5); the wolf's bites hit four times as
@@ -245,7 +250,9 @@ other hits are in client-only callers.
   one; four wolves killed after that dropped only their bone. A bone filled by killing zombies (20 of 20) revived
   the wolf, tamed, with 20 health.
 * Shield of Retaliation: a 6-damage hit taken while raising it was blocked whole (one block, 6 damage blocked); a
-  hit on a shield not raised in time took 75% more (4 to 7). Projectile capture and the stun are still to be checked.
+  hit on a shield not raised in time took 75% more (4 to 7). An arrow shot at the raised shield was caught and sent back
+  (one projectile reflected). A zombie hit just after raising it was blocked (3.5 damage) and stunned for 10 ticks,
+  with the cows in front of the shield.
 * Sphere of Self Sacrifice: a sacrifice costs 6.6 magic damage (6 in TEOF, which lowers magic damage elsewhere) and
   heals 13.2 over 10 seconds; salvation cut a 15-damage hit to 6.6; crouching and using it with two charges sent two
   projectiles at a cow (13.2 damage). Those projectiles' statistics were lost at first: after a right click with an
@@ -261,19 +268,25 @@ other hits are in client-only callers.
   TEOF a hit pigman's pack stays calm even without the mask (DragonAPI's aggro events), so it changes nothing there.
 
 * Clot of Time: after a walk of ten blocks, holding it took the player back along the path to where it began.
-  Invulnerability and the health rewind are still to be checked.
+  With 8 health left after the walk, the rewind brought it back to the 20 it had on the path (12 restored), and a
+  5-damage hit taken during the rewind took nothing (invulnerability).
 * Rider Flute: a tamed horse was stored by clicking it, and also by using the flute while riding it; using it again
-  brought the horse back with its health (53). Regeneration and resistance of a stored mount are still to be
-  checked.
+  brought the horse back with its health (53). A horse stored with 5 health healed to 11.5 in about 13 seconds
+  (regeneration); ridden, a 10-damage hit on the horse took 5 and a 10-damage hit on the rider took 5 (resistance,
+  half at the maximum level).
 * Ring of the Seven Deadly Sins, at the maximum level: after standing still, a 100-damage hit did nothing (sloth); a
   punch from two blocks above a 300-health zombie counted pride, envy and wrath (a damage window); with hunger low
   every attribute was 2% lower (gluttony); two cows fed wheat gave six calves at once one time and one calf the next
-  (lust's extra offspring is random). Greed is still to be checked.
+  (lust's extra offspring is random). Greed: ten cows killed with a sword dropped 131 leather and beef (about 14 a
+  cow, a looting level near 13) and one dropped nothing (nullified_tables 1); ten diamond ores broken gave 59
+  diamonds (fortune).
 
 Testing notes: Bukkit's `give` gives 64 of an item whatever its stack size (`minecraft:give` gives one); the server's
 clear-lag plugin removes summoned mobs within a minute; its zombies kill an unarmoured player in seconds. `NoAI` does not exist in 1.7.10: a summoned mob always moves and attacks.
 
-Every relic has now been played at least once; what is left is listed as "still to be checked" above.
+Every relic has now been played at least once, and every ability above has been seen working in TEOF. What is
+left to be checked is written as such above (the Ghostly fog on a GPU, the screens' synergy page, upgrades, rerolls
+and resets, the tooltip with ChromaticTooltips).
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
@@ -285,5 +298,5 @@ Every relic has now been played at least once; what is left is listed as "still 
 * Effects: ids moved from the old 1100+ to 225-234 by themselves (TEOF masks effect ids above 255); a client with
   other ids is synced on login; anti-regeneration and bleeding show on the client with icon and translated name.
 
-Still to be checked in game: the Chef Hat's ability (meatball drops, eating, healing), the worn hat model
-(renderer not ported yet), everything in the pending list.
+Still to be checked in game: the worn hat model (renderer not ported yet), everything in the pending list. The Chef
+Hat's ability was seen working on 2026-12-19 (above).
