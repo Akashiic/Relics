@@ -258,7 +258,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
         for (GuiEventListener listener : this.children()) {
             if (listener instanceof AbstractButton button && button.isHovered()
                     && button instanceof IHoverableWidget widget) {
-                guiGraphics.pose().translate(0, 0, 100);
+                guiGraphics.pose().translate(0, 0, 200); // above the logo and the plates (z 100), which drew over it
 
                 widget.onHovered(guiGraphics, pMouseX, pMouseY);
             }
@@ -267,7 +267,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
 
     @Override
     public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers) {
-        if (Minecraft.getMinecraft().gameSettings.keyBindInventory.getKeyCode() == pKeyCode) {
+        if (Minecraft.getMinecraft().gameSettings.keyBindInventory.getKeyCode() == pScanCode) { // the LWJGL key (the GLFW one is pKeyCode)
             this.onClose();
 
             return true;
