@@ -527,7 +527,7 @@ public class ClotOfTimeItem extends RelicItem {
                 }
 
                 if (usingThisStack && cursor >= 0D)
-                    relic.setCooldown(stack, Math.max(relic.getCooldown(stack), Math.max(1, player.getItemInUseDuration())));
+                    relic.setCooldown(stack, Math.max(relic.getCooldown(stack), Math.max(1, EntityUtils.getItemInUseDuration(player))));
 
                 if (!usingThisStack && cursor >= 0D) {
                     setRewindCursor(stack, -1D);

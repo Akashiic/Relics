@@ -418,7 +418,6 @@ public class GlitchyMantleItem extends WearableRelicItem {
                 copy.setFlawless(this.getRelicData(entity, stack).isVisuallyFlawless());
                 copy.setStack(stack);
                 copy.setLocationAndAngles(spawnPos.x(), spawnPos.y(), spawnPos.z(), entity.rotationYaw, entity.rotationPitch);
-                copy.setRotationYawHead(entity.getRotationYawHead());
                 copy.setSnapshotXRot(entity.rotationPitch);
 
                 if (WorldUtils.getEntitiesOfClass(level, GlitchyIllusionEntity.class, copy.boundingBox.expand(0.05D, 0.05D, 0.05D)).isEmpty()) {

@@ -150,7 +150,6 @@ public class GlitchyIllusionEntity extends ModernEntity {
         var headPitch = (float) -(Mth.atan2(dy, horizontalDistance) * (180F / Math.PI));
 
         this.setYRot(rotation);
-        this.setRotationYawHead(rotation);
         this.setXRot(headPitch);
         this.entityData().set(ECHO_ATTACK_TICKS, ECHO_ATTACK_DURATION);
         this.entityData().set(ECHO_ATTACK_ITEM, stack.copy());

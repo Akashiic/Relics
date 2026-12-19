@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.items;
 
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
 import it.hurts.sskirillss.relics.init.RelicsCreativeTabs;
 import it.hurts.sskirillss.relics.items.compat.InteractionHand;
 import it.hurts.sskirillss.relics.items.compat.InteractionResultHolder;
@@ -88,6 +90,7 @@ public class ItemBase extends Item {
     }
 
     @Override
+    @SideOnly(Side.CLIENT)
     public boolean hasEffect(ItemStack stack, int pass) {
         return isFoil(stack) || super.hasEffect(stack, pass);
     }

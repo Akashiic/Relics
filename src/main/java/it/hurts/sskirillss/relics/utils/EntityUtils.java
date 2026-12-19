@@ -31,6 +31,13 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class EntityUtils {
+    /**
+     * {@code EntityPlayer#getItemInUseDuration} on both sides: the vanilla method is client-only in 1.7.10.
+     */
+    public static int getItemInUseDuration(EntityPlayer player) {
+        return player.isUsingItem() ? player.itemInUse.getMaxItemUseDuration() - player.itemInUseCount : 0;
+    }
+
     public static void moveTowardsPosition(Entity entity, Vec3 targetPos, double speed) {
         Vec3 motion = targetPos.subtract(Vec3.position(entity)).normalize().scale(speed);
 
