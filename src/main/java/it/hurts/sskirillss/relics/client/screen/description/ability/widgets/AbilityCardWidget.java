@@ -15,6 +15,7 @@ import it.hurts.sskirillss.relics.octolib.util.OctoColor;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.abilities.AbilityTemplate;
+import it.hurts.sskirillss.relics.api.relics.wip.WipFeatures;
 import it.hurts.sskirillss.relics.api.relics.description.DescriptionSubcategories;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
@@ -365,6 +366,19 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
             }
         }
 
+        if (WipFeatures.isWip(stack, ability)) {
+            // Works-in-progress (a system they need is missing on 1.7.10) get a red mark in the card's top right corner.
+            poseStack.pushPose();
+
+            poseStack.scale(0.5F, 0.5F, 0.5F);
+
+            var wip = Component.translatable("relics.wip.label").withStyle(EnumChatFormatting.BOLD);
+
+            guiGraphics.drawString(Font.get(), wip, (width / 2 - 2) * 2 - Font.get().width(wip), (-(height / 2) + 3) * 2, 0xFF5555, true);
+
+            poseStack.popPose();
+        }
+
         {
             if (canBeLeveledUp) {
                 MutableComponent title = Component.literal(canUse ? String.valueOf(level) : "?").withStyle(EnumChatFormatting.BOLD);
@@ -677,6 +691,14 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
                     entries.add(Component.literal("").append(Component.translatable("relics.description.researching.relic.card.ready_to_upgrade")));
                 }
             }
+        }
+
+        var wipReason = WipFeatures.getReason(stack, ability);
+
+        if (wipReason != null) {
+            entries.add(Component.literal(" "));
+
+            entries.add(Component.translatable("relics.wip.tooltip", Component.translatable(wipReason)).withColor(DescriptionUtils.NEGATIVE_COLOR(true)));
         }
 
         for (MutableComponent entry : entries) {

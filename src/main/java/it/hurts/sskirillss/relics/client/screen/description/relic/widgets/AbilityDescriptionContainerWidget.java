@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.screen.description.relic.widgets;
 
+import it.hurts.sskirillss.relics.api.relics.wip.WipFeatures;
 import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
@@ -152,6 +153,15 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
             for (var line : rawLines)
                 if (line.isJustify())
                     line.setRawLine(line.getRawLine().withStyle(DISABLED_STYLE));
+
+        // Readable even while the ability is locked: the player should know before spending anything on it.
+        var wipReason = WipFeatures.getReason(stack, ability);
+
+        if (wipReason != null) {
+            rawLines.add(new TextJustificator.LineEntry(Component.literal(""), false));
+            rawLines.add(new TextJustificator.LineEntry(Component.literal("⚠ ").append(Component.translatable("relics.wip.tooltip", Component.translatable(wipReason)))
+                    .withStyle(EnumChatFormatting.BOLD).withColor(DescriptionUtils.NEGATIVE_COLOR(false)), false));
+        }
 
         return new DescriptionData(rawLines, dynamicComponents);
     }
