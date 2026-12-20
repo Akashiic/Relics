@@ -549,3 +549,7 @@ key.relics.active_abilities_list=主动能力菜单
 relics.wip.label=WIP
 relics.wip.tooltip=开发中：%s
 relics.wip.reason.dynamic_slots=需要在运行时添加额外的饰品栏位，Baubles Expanded 目前尚不支持（暂时无效果）。
+relics.wip.tooltip.partial=部分开发中：%s
+relics.wip.reason.attack_cooldown=攻击速度无效：1.7.10 没有攻击冷却。
+relics.wip.reason.loot_tables=不影响箱子和钓鱼的战利品：1.7.10 没有战利品表。
+relics.wip.reason.off_hand=1.7.10 没有副手：只能用主手使用和放入挎包。

@@ -561,3 +561,7 @@ key.relics.active_abilities_list=Меню активных способност�
 relics.wip.label=WIP
 relics.wip.tooltip=В разработке: %s
 relics.wip.reason.dynamic_slots=требуются дополнительные слоты Baubles во время игры, которые Baubles Expanded пока не поддерживает (пока без эффекта).
+relics.wip.tooltip.partial=Частично в разработке: %s
+relics.wip.reason.attack_cooldown=скорость атаки не действует: в 1.7.10 нет перезарядки атаки.
+relics.wip.reason.loot_tables=добыча из сундуков и рыбалки не затрагивается: в 1.7.10 нет таблиц добычи.
+relics.wip.reason.off_hand=в 1.7.10 нет второй руки: сумка используется и пополняется только из основной руки.

@@ -155,12 +155,12 @@ public class AbilityDescriptionContainerWidget extends DescriptionContainerWidge
                     line.setRawLine(line.getRawLine().withStyle(DISABLED_STYLE));
 
         // Readable even while the ability is locked: the player should know before spending anything on it.
-        var wipReason = WipFeatures.getReason(stack, ability);
+        var wipEntry = WipFeatures.get(stack, ability);
 
-        if (wipReason != null) {
+        if (wipEntry != null) {
             rawLines.add(new TextJustificator.LineEntry(Component.literal(""), false));
-            rawLines.add(new TextJustificator.LineEntry(Component.literal("⚠ ").append(Component.translatable("relics.wip.tooltip", Component.translatable(wipReason)))
-                    .withStyle(EnumChatFormatting.BOLD).withColor(DescriptionUtils.NEGATIVE_COLOR(false)), false));
+            rawLines.add(new TextJustificator.LineEntry(Component.literal("⚠ ").append(Component.translatable(WipFeatures.getTooltipKey(wipEntry), Component.translatable(wipEntry.reasonKey())))
+                    .withStyle(EnumChatFormatting.BOLD).withColor(wipEntry.partial() ? DescriptionUtils.NEUTRAL_COLOR(false) : DescriptionUtils.NEGATIVE_COLOR(false)), false));
         }
 
         return new DescriptionData(rawLines, dynamicComponents);

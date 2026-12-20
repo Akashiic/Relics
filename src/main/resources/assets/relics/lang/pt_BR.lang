@@ -565,3 +565,7 @@ relics.message.astral_satchel.contents_too_large=A bolsa não aguenta tantos dad
 relics.wip.label=WIP
 relics.wip.tooltip=Em desenvolvimento: %s
 relics.wip.reason.dynamic_slots=precisa de slots extras do Baubles criados em tempo de jogo, que o Baubles Expanded ainda não suporta (sem efeito por enquanto).
+relics.wip.tooltip.partial=Parcialmente em desenvolvimento: %s
+relics.wip.reason.attack_cooldown=a velocidade de ataque não tem efeito: o 1.7.10 não tem recarga de ataque.
+relics.wip.reason.loot_tables=o loot de baús e de pesca não é afetado: o 1.7.10 não tem loot tables.
+relics.wip.reason.off_hand=o 1.7.10 não tem segunda mão: a bolsa só é usada e abastecida pela mão principal.

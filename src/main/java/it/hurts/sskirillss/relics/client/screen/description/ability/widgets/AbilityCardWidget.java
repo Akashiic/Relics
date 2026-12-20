@@ -366,15 +366,18 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
             }
         }
 
-        if (WipFeatures.isWip(stack, ability)) {
-            // Works-in-progress (a system they need is missing on 1.7.10) get a red mark in the card's top right corner.
+        var wipEntry = WipFeatures.get(stack, ability);
+
+        if (wipEntry != null) {
+            // Works-in-progress (a system they need is missing on 1.7.10) get a mark in the card's top right corner:
+            // red when the ability does nothing yet, orange when only a part of it does nothing.
             poseStack.pushPose();
 
             poseStack.scale(0.5F, 0.5F, 0.5F);
 
             var wip = Component.translatable("relics.wip.label").withStyle(EnumChatFormatting.BOLD);
 
-            guiGraphics.drawString(Font.get(), wip, (width / 2 - 2) * 2 - Font.get().width(wip), (-(height / 2) + 3) * 2, 0xFF5555, true);
+            guiGraphics.drawString(Font.get(), wip, (width / 2 - 2) * 2 - Font.get().width(wip), (-(height / 2) + 3) * 2, wipEntry.partial() ? 0xFFAA00 : 0xFF5555, true);
 
             poseStack.popPose();
         }
@@ -693,12 +696,13 @@ public class AbilityCardWidget extends AbstractDescriptionWidget implements IHov
             }
         }
 
-        var wipReason = WipFeatures.getReason(stack, ability);
+        var wipEntry = WipFeatures.get(stack, ability);
 
-        if (wipReason != null) {
+        if (wipEntry != null) {
             entries.add(Component.literal(" "));
 
-            entries.add(Component.translatable("relics.wip.tooltip", Component.translatable(wipReason)).withColor(DescriptionUtils.NEGATIVE_COLOR(true)));
+            entries.add(Component.translatable(WipFeatures.getTooltipKey(wipEntry), Component.translatable(wipEntry.reasonKey()))
+                    .withColor(wipEntry.partial() ? DescriptionUtils.NEUTRAL_COLOR(true) : DescriptionUtils.NEGATIVE_COLOR(true)));
         }
 
         for (MutableComponent entry : entries) {

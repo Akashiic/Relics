@@ -14,9 +14,21 @@ public final class LinkUtils {
 
     public static void open(URI uri) {
         try {
-            if (Desktop.isDesktopSupported())
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
                 Desktop.getDesktop().browse(uri);
+
+                return;
+            }
         } catch (Exception e) {
+            Relics.LOGGER.warn("Could not open {} through java.awt.Desktop", uri, e);
+        }
+
+        // Many Linux desktops have no AWT Desktop support: the Discord and documentation buttons did nothing there.
+        // LWJGL's own opener (xdg-open and the usual browsers) is what the modern client relies on as well.
+        try {
+            if (!org.lwjgl.Sys.openURL(uri.toString()))
+                Relics.LOGGER.warn("Could not open {}", uri);
+        } catch (Throwable e) {
             Relics.LOGGER.warn("Could not open {}", uri, e);
         }
     }

@@ -358,3 +358,7 @@ key.relics.research_relic=İmlecin altındaki kalıntıyı araştırın
 relics.wip.label=WIP
 relics.wip.tooltip=Geliştirme aşamasında: %s
 relics.wip.reason.dynamic_slots=oyun sırasında eklenen ek Baubles yuvaları gerekiyor; Baubles Expanded bunu henüz desteklemiyor (şimdilik etkisi yok).
+relics.wip.tooltip.partial=Kısmen geliştirme aşamasında: %s
+relics.wip.reason.attack_cooldown=saldırı hızının etkisi yok: 1.7.10 sürümünde saldırı bekleme süresi yok.
+relics.wip.reason.loot_tables=sandık ve balıkçılık ganimeti etkilenmez: 1.7.10 sürümünde ganimet tabloları yok.
+relics.wip.reason.off_hand=1.7.10 sürümünde ikinci el yok: çanta yalnızca ana elden kullanılır ve doldurulur.

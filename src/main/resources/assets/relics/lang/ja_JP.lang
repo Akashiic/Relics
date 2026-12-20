@@ -549,3 +549,7 @@ key.relics.active_abilities_list=アビリティ切り替えメニュー
 relics.wip.label=WIP
 relics.wip.tooltip=開発中: %s
 relics.wip.reason.dynamic_slots=実行時に Baubles のスロットを追加する必要がありますが、Baubles Expanded はまだ対応していません（現在は効果なし）。
+relics.wip.tooltip.partial=一部開発中: %s
+relics.wip.reason.attack_cooldown=攻撃速度は効果がありません: 1.7.10 には攻撃クールダウンがありません。
+relics.wip.reason.loot_tables=チェストと釣りの戦利品には影響しません: 1.7.10 にはルートテーブルがありません。
+relics.wip.reason.off_hand=1.7.10 にはオフハンドがありません: サッチェルはメインハンドでのみ使用・収納できます。

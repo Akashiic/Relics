@@ -565,3 +565,7 @@ relics.message.astral_satchel.full=The subspace is full
 relics.wip.label=WIP
 relics.wip.tooltip=Work in progress: %s
 relics.wip.reason.dynamic_slots=needs extra Baubles slots added at runtime, which Baubles Expanded does not support yet (no effect for now).
+relics.wip.tooltip.partial=Partly in progress: %s
+relics.wip.reason.attack_cooldown=attack speed has no effect: 1.7.10 has no attack cooldown.
+relics.wip.reason.loot_tables=chest and fishing loot is not affected: 1.7.10 has no loot tables.
+relics.wip.reason.off_hand=no off hand in 1.7.10: the satchel is only used and filled from the main hand.
