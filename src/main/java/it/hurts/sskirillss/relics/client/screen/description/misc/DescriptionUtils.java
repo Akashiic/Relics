@@ -7,6 +7,7 @@ import net.minecraft.util.ResourceLocation;
 import it.hurts.sskirillss.relics.utils.mc.Mth;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -84,9 +85,10 @@ public class DescriptionUtils {
         if (slot < 0 || slot >= menu.inventorySlots.size())
             return null;
 
-        var stack = menu.getSlot(slot).getStack();
+        // An empty slot holds null in 1.7.10.
+        var stack = ((Slot) menu.inventorySlots.get(slot)).getStack();
 
-        if (!(stack.getItem() instanceof IRelicItem))
+        if (stack == null || !(stack.getItem() instanceof IRelicItem))
             return null;
 
         return stack;

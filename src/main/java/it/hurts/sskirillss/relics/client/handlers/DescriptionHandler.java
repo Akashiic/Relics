@@ -69,8 +69,13 @@ public class DescriptionHandler {
 
         if (hoveredSlot != null) {
             if (screen.inventorySlots == menu) {
-                slot = hoveredSlot;
-                id = hoveredSlot.slotNumber;
+                // The slot's place in the list, not its slotNumber: mods that add slots (Backhand) can leave them apart.
+                var index = menu.inventorySlots.indexOf(hoveredSlot);
+
+                if (index >= 0) {
+                    slot = hoveredSlot;
+                    id = index;
+                }
             } else {
                 // The creative screen shows wrappers of the player's slots: the same inventory and index.
                 for (int i = 0; i < menu.inventorySlots.size(); i++) {
