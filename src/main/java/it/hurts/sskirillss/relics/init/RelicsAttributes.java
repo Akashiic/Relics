@@ -9,6 +9,7 @@ import net.minecraft.entity.ai.attributes.RangedAttribute;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.event.entity.living.LivingEvent;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -82,7 +83,9 @@ public final class RelicsAttributes {
     }
 
     public static class Events {
-        private final Map<EntityLivingBase, Float> appliedStep = new WeakHashMap<>();
+        // Fired on the client and the integrated server's threads at once in singleplayer: an unsynchronized WeakHashMap
+        // written from both can corrupt its buckets (lost entries, or a get that never returns).
+        private final Map<EntityLivingBase, Float> appliedStep = Collections.synchronizedMap(new WeakHashMap<>());
 
         @SubscribeEvent
         public void onLivingUpdate(LivingEvent.LivingUpdateEvent event) {

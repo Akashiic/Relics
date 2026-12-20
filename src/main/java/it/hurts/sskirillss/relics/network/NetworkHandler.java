@@ -113,9 +113,19 @@ public final class NetworkHandler {
      * Modern {@code sendToPlayersTrackingChunk}: everyone close enough to see the chunk.
      */
     public static <MSG extends CustomPacketPayload> void sendToClientsTrackingChunk(MSG message, net.minecraft.world.WorldServer world, it.hurts.sskirillss.relics.utils.mc.ChunkPos chunk) {
-        int range = net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().getViewDistance() * 16 + 16;
+        // A column, not a sphere: sendToAllAround measures in 3D from y 128, which left out players deep underground or
+        // high up who still had the chunk loaded.
+        int view = net.minecraft.server.MinecraftServer.getServer().getConfigurationManager().getViewDistance() + 1;
 
-        sendToAllAround(message, world.provider.dimensionId, chunk.getMiddleBlockX(), 128D, chunk.getMiddleBlockZ(), Math.max(range, 64));
+        for (var entry : world.playerEntities) {
+            if (!(entry instanceof EntityPlayerMP player))
+                continue;
+
+            if (Math.abs(((int) Math.floor(player.posX) >> 4) - chunk.x()) > view || Math.abs(((int) Math.floor(player.posZ) >> 4) - chunk.z()) > view)
+                continue;
+
+            channel.sendTo(encode(message), player);
+        }
     }
 
     public static <MSG extends CustomPacketPayload> void sendToAllAround(MSG message, int dimension, double x, double y, double z, double range) {

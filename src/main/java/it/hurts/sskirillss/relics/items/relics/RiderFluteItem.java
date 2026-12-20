@@ -434,6 +434,9 @@ public class RiderFluteItem extends RelicItem implements TooltipImages.Provider 
         data.removeTag("Pos");
         data.removeTag("Motion");
         data.removeTag("Rotation");
+        // 1.7.10 saves the dimension too: a mount stored in the Nether and called in the Overworld kept "-1" (the Pet
+        // Bone had the same bug).
+        data.removeTag("Dimension");
 
         horse.readFromNBT(data);
 

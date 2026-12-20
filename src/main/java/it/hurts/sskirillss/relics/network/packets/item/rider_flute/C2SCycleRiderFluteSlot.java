@@ -34,6 +34,7 @@ public class C2SCycleRiderFluteSlot implements CustomPacketPayload {
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
+            // WIP(off hand): upstream also cycles a flute held in the off hand.
             for (var stack : java.util.Collections.singletonList(player.getHeldItem())) {
                 if (!(stack != null && stack.getItem() instanceof RiderFluteItem item))
                     continue;

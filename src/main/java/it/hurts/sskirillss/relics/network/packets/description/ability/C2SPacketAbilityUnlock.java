@@ -58,7 +58,14 @@ public class C2SPacketAbilityUnlock implements CustomPacketPayload, IRelicValida
                 return;
             }
 
-            relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getLockData().setUnlocks(unlocks);
+            var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability);
+
+            // The client sends the count it wants: take one step only, and only while the lock may be broken (upstream set
+            // the value as sent, so a crafted packet unlocked an ability below its level in one go).
+            if (abilityData.getTemplate() == null || !abilityData.mayUnlock() || unlocks <= abilityData.getLockData().getUnlocks())
+                return;
+
+            abilityData.getLockData().addUnlocks(1);
 
             try {
                 player.openContainer.getSlot(slot).putStack(stack);

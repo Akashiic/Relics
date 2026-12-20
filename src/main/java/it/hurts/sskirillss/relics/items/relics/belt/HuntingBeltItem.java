@@ -132,6 +132,8 @@ public class HuntingBeltItem extends WearableRelicItem {
                 .build();
     }
 
+    // WIP(dynamic bauble slots): the "slots" ability (Arsenal Expansion) has no effect yet. Baubles Expanded fixes
+    // its slots at startup and nothing reads these modifiers; it needs slots that can be added to one player at run time.
     @Override
     public RelicSlotModifier getSlotModifiers(EntityLivingBase entity, ItemStack stack) {
         return RelicSlotModifier.builder()
