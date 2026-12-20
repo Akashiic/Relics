@@ -57,7 +57,8 @@ public class DescriptionHandler {
         if (!(mc.currentScreen instanceof GuiContainer screen))
             return;
 
-        var hoveredSlot = slotUnderMouse(mc, screen);
+        // Upstream: the Astral Satchel storage window covers the slots under it.
+        var hoveredSlot = it.hurts.sskirillss.relics.client.astral.AstralStorageOverlay.isMouseOver() ? null : slotUnderMouse(mc, screen);
         var menu = DescriptionUtils.getContainerMenu(player);
 
         // The slot's place in the container: an inventory index repeats across inventories (hotbar 0, Baubles 0).

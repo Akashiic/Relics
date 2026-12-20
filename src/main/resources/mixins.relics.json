@@ -37,7 +37,9 @@
     "client.RendererLivingEntityMixin",
     "client.RenderItemRelicMixin",
     "client.GuiScreenRelicTooltipMixin",
-    "client.ScaledResolutionAutoScaleMixin"
+    "client.ScaledResolutionAutoScaleMixin",
+    "client.GuiScreenAccessor",
+    "client.GuiScreenAstralStorageMixin"
   ],
   "server": [],
   "injectors": {
