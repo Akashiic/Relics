@@ -7,6 +7,8 @@ public record OctoColor(float r, float g, float b, float a) {
     public static final OctoColor WHITE = new OctoColor(1F, 1F, 1F, 1F);
     public static final OctoColor BLACK = new OctoColor(0F, 0F, 0F, 1F);
     public static final OctoColor TRANSPARENT = new OctoColor(1F, 1F, 1F, 0F);
+    public static final OctoColor RED = new OctoColor(1F, 0F, 0F, 1F);
+    public static final OctoColor BLUE = new OctoColor(0F, 0F, 1F, 1F);
 
     public OctoColor(int argb) {
         this((argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);

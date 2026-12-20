@@ -90,6 +90,11 @@ public class RelicsDataComponents {
 
     public static final DataComponentType<List<RiderFluteItem.HorseSlotData>> RIDER_FLUTE_SLOTS = construct("rider_flute/slots", Codec.list(RiderFluteItem.HorseSlotData.CODEC));
     public static final DataComponentType<List<it.hurts.sskirillss.relics.items.AstralSatchelItem.Entry>> ASTRAL_SATCHEL_ENTRIES = construct("astral_satchel/entries", Codec.list(it.hurts.sskirillss.relics.items.AstralSatchelItem.Entry.CODEC));
+    public static final DataComponentType<it.hurts.sskirillss.relics.items.AstralSatchelItem.WindowScale> ASTRAL_SATCHEL_WINDOW_SCALE = construct("astral_satchel/window_scale", it.hurts.sskirillss.relics.items.AstralSatchelItem.WindowScale.CODEC);
+    public static final DataComponentType<Map<net.minecraft.item.Item, it.hurts.sskirillss.relics.items.AstralSatchelItem.Withdrawal>> ASTRAL_SATCHEL_WITHDRAWALS = construct("astral_satchel/withdrawals", it.hurts.sskirillss.relics.items.AstralSatchelItem.Withdrawal.MAP_CODEC);
+    public static final DataComponentType<Vec3> ASTRAL_SATCHEL_RETURN_POSITION = construct("astral_satchel/return_position", Vec3.CODEC);
+    public static final DataComponentType<Integer> ASTRAL_SATCHEL_COOLDOWN = construct("astral_satchel/cooldown", Codec.INT);
+    public static final DataComponentType<Integer> ASTRAL_SATCHEL_COOLDOWN_DURATION = construct("astral_satchel/cooldown_duration", Codec.INT);
     public static final DataComponentType<Integer> RIDER_FLUTE_SELECTED_SLOT_INDEX = construct("rider_flute/selected_slot_index", Codec.INT);
 
     public static final DataComponentType<Integer> GLITCHY_MANTLE_STAND_TICKS = construct("glitchy_mantle/stand_ticks", Codec.INT);

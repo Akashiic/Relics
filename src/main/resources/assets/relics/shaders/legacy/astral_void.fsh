@@ -7,6 +7,8 @@ uniform sampler2D Sampler0;
 uniform float Coverage;
 uniform float Time;
 uniform float Aspect;
+uniform vec3 RimStart;
+uniform vec3 RimEnd;
 
 varying vec2 texCoord0;
 
@@ -64,7 +66,7 @@ void main() {
     vec2 sampleUv = clamp(texCoord0 + (warp - 0.5) * 0.06 * edge, 0.001, 0.999);
     vec3 scene = texture2D(Sampler0, sampleUv).rgb;
 
-    vec3 rimColor = mix(vec3(0.55, 0.35, 1.0), vec3(0.3, 0.8, 1.0), warp.x);
+    vec3 rimColor = mix(RimStart, RimEnd, warp.x);
     vec3 color = scene + rimColor * rim * 0.8;
 
     gl_FragColor = vec4(min(color, vec3(1.0)), max(cover, rim));

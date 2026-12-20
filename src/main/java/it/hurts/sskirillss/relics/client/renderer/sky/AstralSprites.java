@@ -23,6 +23,9 @@ public class AstralSprites {
             new ResourceLocation(Relics.MODID, "textures/sky/star_5.png")
     };
 
+    /** For drawing straight under the current GL matrices (1.7.10 keeps the camera on the fixed-function stack). */
+    public static final Matrix4f IDENTITY = new Matrix4f();
+
     public static SkyBuffer begin(ResourceLocation texture) {
         return SkyBuffer.begin(texture);
     }
