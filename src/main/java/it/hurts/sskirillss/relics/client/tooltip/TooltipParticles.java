@@ -4,7 +4,6 @@ import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.utils.mc.Mth;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.Tessellator;
-import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.opengl.GL11;
@@ -40,7 +39,8 @@ public final class TooltipParticles {
 
     private static final Map<ResourceLocation, Optional<BufferedImage>> FRAMES = new HashMap<>();
     private static final Map<ResourceLocation, Integer> FRAME_TEXTURES = new HashMap<>();
-    private static final List<Particle> PARTICLES = new ArrayList<>();
+    /** One emitter per frame texture (upstream 0.12.14), dropped once its tooltip is gone for 250 ms. */
+    private static final Map<ResourceLocation, Emitter> EMITTERS = new HashMap<>();
     private static final Random RANDOM = new Random();
 
     private static final long SPAWN_INTERVAL = 80L;
@@ -59,50 +59,55 @@ public final class TooltipParticles {
     private static final float DRIFT_SPEED = 2F;
     private static final float FADE_IN = 0.15F;
     private static final float FADE_OUT_START = 0.35F;
-    private static final float ALPHA = 0.85F;
+    /** Upstream divides the tooltip's alpha by its default, 191/255; 1.7.10 tooltips do not fade, so it is 1. */
+    private static final float ALPHA = 255F / 191F;
 
-    private static Item lastItem;
-    private static long lastSpawn;
-    private static long lastRender;
+    private static final class Emitter {
+        private final List<Particle> particles = new ArrayList<>();
+
+        private long lastSpawn;
+        private long lastRender;
+    }
 
     private TooltipParticles() {
     }
 
     public static void render(ItemStack stack, ResourceLocation frame, int frameOffset, int x, int y, int width, int height, int topColor, int bottomColor) {
         var now = Minecraft.getSystemTime();
-        var item = stack.getItem();
         var image = FRAMES.computeIfAbsent(frame, TooltipParticles::loadFrame).orElse(null);
 
-        if (lastItem != item || now - lastRender > RESET_DELAY) {
-            PARTICLES.clear();
+        EMITTERS.values().removeIf(emitter -> now - emitter.lastRender > RESET_DELAY);
 
-            lastItem = item;
-            lastSpawn = now;
+        var emitter = EMITTERS.computeIfAbsent(frame, key -> new Emitter());
+        var particles = emitter.particles;
+
+        if (emitter.lastRender == 0L) {
+            emitter.lastSpawn = now;
 
             for (var cycle = 0; cycle < (LIFETIME + LIFETIME_RANGE / 2) / SPAWN_INTERVAL; cycle++) {
                 var count = getSpawnCount(width);
 
                 for (var i = 0; i < count; i++) {
-                    prewarm(now, -1F, image, frameOffset, topColor, width);
-                    prewarm(now, 1F, image, frameOffset, bottomColor, width);
+                    prewarm(particles, now, -1F, image, frameOffset, topColor, width);
+                    prewarm(particles, now, 1F, image, frameOffset, bottomColor, width);
                 }
             }
         }
 
-        lastRender = now;
+        emitter.lastRender = now;
 
-        if (now - lastSpawn >= SPAWN_INTERVAL) {
-            lastSpawn = now;
+        if (now - emitter.lastSpawn >= SPAWN_INTERVAL) {
+            emitter.lastSpawn = now;
 
             var count = getSpawnCount(width);
 
             for (var i = 0; i < count; i++) {
-                PARTICLES.add(create(now, -1F, image, frameOffset, topColor, width));
-                PARTICLES.add(create(now, 1F, image, frameOffset, bottomColor, width));
+                particles.add(create(now, -1F, image, frameOffset, topColor, width));
+                particles.add(create(now, 1F, image, frameOffset, bottomColor, width));
             }
         }
 
-        PARTICLES.removeIf(particle -> now - particle.spawnTime >= particle.lifetime);
+        particles.removeIf(particle -> now - particle.spawnTime >= particle.lifetime);
 
         Minecraft.getMinecraft().getTextureManager().bindTexture(PIXEL);
 
@@ -114,7 +119,7 @@ public final class TooltipParticles {
 
         tessellator.startDrawingQuads();
 
-        for (var particle : PARTICLES) {
+        for (var particle : particles) {
             var age = now - particle.spawnTime;
             var progress = age / (float) particle.lifetime;
 
@@ -125,7 +130,7 @@ public final class TooltipParticles {
             var posX = x + (int) (width * particle.offset) + Mth.sin(particle.phase + age / 1000F * DRIFT_SPEED) * DRIFT * fadeIn;
             var posY = (particle.direction < 0F ? y - TOP_EDGE_OFFSET : y + height + BOTTOM_EDGE_OFFSET) + particle.direction * particle.distance * progress;
 
-            tessellator.setColorRGBA_F(particle.red, particle.green, particle.blue, ALPHA * visibility);
+            tessellator.setColorRGBA_F(particle.red, particle.green, particle.blue, Math.min(1F, ALPHA * visibility));
             tessellator.addVertexWithUV(posX, posY + 1, 0D, 0D, 1D);
             tessellator.addVertexWithUV(posX + 1, posY + 1, 0D, 1D, 1D);
             tessellator.addVertexWithUV(posX + 1, posY, 0D, 1D, 0D);
@@ -148,6 +153,7 @@ public final class TooltipParticles {
     }
 
     static void clearFrameCache() {
+        EMITTERS.clear();
         FRAMES.clear();
 
         for (var id : FRAME_TEXTURES.values())
@@ -212,12 +218,12 @@ public final class TooltipParticles {
         return (int) expected + (RANDOM.nextFloat() < expected - (int) expected ? 1 : 0);
     }
 
-    private static void prewarm(long now, float direction, BufferedImage image, int frameOffset, int borderColor, int width) {
+    private static void prewarm(List<Particle> particles, long now, float direction, BufferedImage image, int frameOffset, int borderColor, int width) {
         var particle = create(now, direction, image, frameOffset, borderColor, width);
 
         particle.spawnTime = now - (long) (RANDOM.nextFloat() * particle.lifetime);
 
-        PARTICLES.add(particle);
+        particles.add(particle);
     }
 
     private static Particle create(long now, float direction, BufferedImage image, int frameOffset, int borderColor, int width) {
@@ -235,9 +241,15 @@ public final class TooltipParticles {
 
         var color = sampleFrame(image, frameOffset, width, (int) (width * offset), direction < 0F, borderColor);
 
-        particle.red = (color >> 16 & 255) / 255F;
-        particle.green = (color >> 8 & 255) / 255F;
-        particle.blue = (color & 255) / 255F;
+        // Upstream 0.12.14: brightened to full so dark frame pixels still read as their hue.
+        var red = color >> 16 & 255;
+        var green = color >> 8 & 255;
+        var blue = color & 255;
+        var peak = Math.max(1F, Math.max(red, Math.max(green, blue)));
+
+        particle.red = red / peak;
+        particle.green = green / peak;
+        particle.blue = blue / peak;
 
         return particle;
     }
