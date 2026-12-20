@@ -301,6 +301,50 @@ Every relic has now been played at least once, and every ability above has been 
 left to be checked is written as such above (the Ghostly fog on a GPU, the tooltip without ChromaticTooltips, the
 pending list).
 
+## Audit against upstream (2026-12-20)
+
+Four read-only audits compared the port with upstream 1.21.1: the relics (two halves), the screens and tooltip, and
+the core (data, packets, mixins, Baubles). What they found and what was done:
+
+* Screens:
+  * Upstream's automatic GUI scale was missing, so the description screens came out at the video settings' scale
+    (small at 1920x1080 with scale 2). Now done in `ScaledResolutionAutoScaleMixin`.
+  * The relic on the relic page's big card slid out of its frame: 1.7.10's `RenderItem` adds 50 to its depth, and
+    the card's Y swing turned that into a sideways slide.
+  * Flawless beams were drawn behind the slot.
+  * The action buttons crashed with the research key bound to a mouse button.
+* Relics:
+  * Recipes added: meatball smelting, golden tooth to gold.
+  * The Piglin Mask had no loot source (no bastions); it now comes from nether fortress chests.
+  * Greed deleted a killed player's inventory (`PlayerDropsEvent` is a `LivingDropsEvent`).
+  * Gluttony scaled Relics' gravity: the blacklist keeps modern ids.
+  * The Glitchy Mantle multiplied the fall distance instead of the damage.
+  * The Ghostly fog's air drain did not add up across clouds.
+  * Projectiles hit Glitchy illusions.
+  * The moon and necklaces jittered on the local player.
+  * Holding use in the astral space did not repeat.
+  * A revived pet kept its old dimension.
+* Core:
+  * Relics' effects were not sent to other clients (vanishing, stun and glitch as others see them).
+  * Stun and paralysis did not stop mobs on the server.
+  * Client packets trusted their values: research hint amount (free experience), research links (research
+    skipped), ability modes, and the targeting string length (a 2 GB allocation).
+  * Description packets with an empty slot threw.
+  * Research and targeting could be lost on login, respawn and dimension change (now sent again 10 ticks later).
+
+Left as they are:
+* Quick-store into the satchel: the stack briefly swaps on the client before the server's resync puts it back.
+* Effect ids moved to the server's are not restored on disconnect: a singleplayer world opened afterwards in the same
+  session reads saved Relics effects under the server's ids. With the pack's matching configs the ids are the same.
+* The Golden Tooth feeds the first worn Piglin Mask only (upstream loops over all of them, giving the teeth once per
+  mask).
+* The Piglin Mask barter looks at the nearest player only.
+* Greed does not empty chest or fishing loot, which upstream's loot modifier does.
+* Mob equipment drops are emptied by Greed with the rest, where upstream keeps them.
+
+To be checked in game: the automatic scale on a real 1080p screen, the effect sync seen by a second player, stun on
+mobs, the astral hold.
+
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
 * Relic tooltip frame drawn at full resolution (2026-12-01; it had come out at a quarter of it through the texture
