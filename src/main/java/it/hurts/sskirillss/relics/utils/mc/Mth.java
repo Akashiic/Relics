@@ -179,6 +179,10 @@ public final class Mth {
         return value < limit ? clamp(value + step, value, limit) : clamp(value - step, limit, value);
     }
 
+    public static float randomBetween(java.util.Random random, float min, float max) {
+        return min + random.nextFloat() * (max - min);
+    }
+
     public static double atan2(double y, double x) {
         return Math.atan2(y, x);
     }

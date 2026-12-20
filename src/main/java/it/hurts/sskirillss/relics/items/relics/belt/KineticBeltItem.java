@@ -9,7 +9,9 @@ import it.hurts.sskirillss.relics.api.relics.abilities.AbilitiesTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.AbilityTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourceTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourcesTemplate;
+import it.hurts.sskirillss.relics.api.relics.abilities.stats.AbilityStatStackingTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.stats.AbilityStatTemplate;
+import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatStackingType;
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.AbilityTargetingTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.targeting.SelectorType;
 import it.hurts.sskirillss.relics.api.relics.synergies.SynergyTemplate;
@@ -18,24 +20,22 @@ import it.hurts.sskirillss.relics.api.relics.synergies.conditions.RelicCondition
 import it.hurts.sskirillss.relics.api.relics.synergies.stats.SynergyStatTemplate;
 import it.hurts.sskirillss.relics.entities.ChainedElectricityEntity;
 import it.hurts.sskirillss.relics.init.RelicsDataComponents;
+import it.hurts.sskirillss.relics.init.RelicsEntities;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
 import it.hurts.sskirillss.relics.init.RelicsScalingModels;
-import it.hurts.sskirillss.relics.items.relics.base.WearableRelicItem;
-import it.hurts.sskirillss.relics.items.relics.base.data.RelicSlotModifier;
 import it.hurts.sskirillss.relics.items.relics.base.data.leveling.LevelingTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.loot.LootTemplate;
 import it.hurts.sskirillss.relics.items.relics.base.data.loot.misc.LootEntries;
 import it.hurts.sskirillss.relics.items.relics.base.data.research.ResearchTemplate;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
-import it.hurts.sskirillss.relics.network.packets.item.jellyfish_necklace.C2SChainedElectricityPacket;
 import it.hurts.sskirillss.relics.network.packets.item.kinetic_belt.C2SSetActive;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.ParticleUtils;
-import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
 import it.hurts.sskirillss.relics.utils.RelicStacks;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.EntityLivingBase;
 import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
 import it.hurts.sskirillss.relics.init.RelicsAttributes;
@@ -53,19 +53,20 @@ import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.awt.*;
 
-public class KineticBeltItem extends WearableRelicItem {
+public class KineticBeltItem extends SlotBeltItem {
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
         return RelicTemplate.builder()
                 .abilities(AbilitiesTemplate.builder()
                         .ability(AbilityTemplate.builder("slots")
-                                .requiredPoints(2)
-                                .initialMaxLevel(5)
-                                .maxLevelRankModifier(0.1)
+                                .levelWeight(2)
+                                .levelContribution(5)
+                                .levelContributionRankModifier(0.1)
                                 .stat(AbilityStatTemplate.builder("amount")
+                                        .stacking(StatStackingType.ADDITIVE)
                                         .initialValue(1D, 2D)
                                         .targetValue(RelicsScalingModels.ADDITIVE.get(), 12D)
-                                        .formatValue(value -> (int) (MathUtils.round(value, 0)))
+                                        .rounding(Math::round)
                                         .build())
                                 .research(ResearchTemplate.builder()
                                         .star(0, 11, 2).star(1, 5, 6).star(2, 17, 6).star(3, 2, 10).star(4, 20, 10).star(5, 11, 11).star(6, 2, 17).star(7, 7, 17).star(8, 15, 17).star(9, 20, 17).star(10, 2, 24).star(11, 20, 24).star(12, 11, 25)
@@ -81,17 +82,26 @@ public class KineticBeltItem extends WearableRelicItem {
                                         .selector(SelectorType.HARMFUL)
                                         .build())
                                 .stat(AbilityStatTemplate.builder("efficiency")
+                                        .stacking(AbilityStatStackingTemplate.builder(StatStackingType.MIXED)
+                                                .condition(ability -> !ability.getMode().equals("disabled"))
+                                                .build())
                                         .initialValue(0.25D, 0.35D)
                                         .thresholdValue(0D, 1D)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 1.00048D)
                                         .formatValue(value -> (int) MathUtils.round(value * 100, 0))
                                         .build())
                                 .stat(AbilityStatTemplate.builder("damage")
+                                        .stacking(AbilityStatStackingTemplate.builder(StatStackingType.ADDITIVE)
+                                                .condition(ability -> ability.getRankModifierData("strike").isEnabled() && !ability.getMode().equals("disabled"))
+                                                .build())
                                         .initialValue(0.1D, 0.25D)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 2.49963D)
                                         .formatValue(value -> (int) MathUtils.round(value * 100, 0))
                                         .build())
                                 .stat(AbilityStatTemplate.builder("resistance")
+                                        .stacking(AbilityStatStackingTemplate.builder(StatStackingType.ADDITIVE)
+                                                .condition(ability -> ability.getRankModifierData("resistance").isEnabled() && !ability.getMode().equals("disabled"))
+                                                .build())
                                         .initialValue(0.05D, 0.15D)
                                         .thresholdValue(0D, 0.75D)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 0.75008D)
@@ -137,12 +147,14 @@ public class KineticBeltItem extends WearableRelicItem {
                                         .selector(SelectorType.HARMFUL)
                                         .build())
                                 .stat(SynergyStatTemplate.builder("damage")
+                                        .stacking(StatStackingType.ADDITIVE)
                                         .thresholdValue(1, 5)
-                                        .formatValue(value -> value)
+                                        .formatValue(Double::floatValue)
                                         .build())
                                 .stat(SynergyStatTemplate.builder("lifetime")
+                                        .stacking(StatStackingType.BEST)
                                         .thresholdValue(2, 10)
-                                        .formatValue(value -> value)
+                                        .rounding(Math::floor)
                                         .build())
                                 .condition(RelicConditionTemplate.builder(RelicsItems.KINETIC_BELT::get)
                                         .container(RelicsRelicContainers.BAUBLES.get())
@@ -183,33 +195,48 @@ public class KineticBeltItem extends WearableRelicItem {
         return RelicsDataComponents.KINETIC_BELT_LANDED.getOrDefault(stack, false);
     }
 
-    private ChainedElectricityEntity getLastElectricityEntity(EntityLivingBase owner, ItemStack stack) {
-        var entityId = RelicsDataComponents.KINETIC_BELT_LAST_ELECTRICITY_ID.getOrDefault(stack, -1);
+    private void spawnElectricity(EntityPlayerMP player, ItemStack stack, Vec3 position) {
+        var relic = this.getRelicData(player, stack);
+        var synergy = relic.getAbilitiesData().getSynergyData("electricity");
 
-        if (entityId < 0)
-            return null;
+        if (synergy == null)
+            return;
 
-        var raw = owner.worldObj.getEntityByID(entityId);
+        var pairing = synergy.getPairing(this::isActive);
 
-        if (raw instanceof ChainedElectricityEntity electricity && electricity.isAlive())
-            return electricity;
+        if (pairing.kits().isEmpty() || pairing.kits().getFirst().stack() != stack)
+            return;
 
-        this.setLastElectricityEntityId(stack, -1);
+        var level = player.worldObj;
+        var tick = level.getTotalWorldTime();
+        var previousId = RelicsDataComponents.KINETIC_BELT_LAST_ELECTRICITY_ID.getOrDefault(stack, -1);
+        var previous = level.getEntityByID(previousId) instanceof ChainedElectricityEntity segment && segment.isAlive()
+                && segment.getOwner() == player && segment.getStack() == stack && segment.getLastTrailTick() >= tick - 1 ? segment : null;
+        var distance = previous == null ? Double.MAX_VALUE : previous.distanceToSqr(position);
 
-        return null;
-    }
+        if (previous != null && (previous.getLastTrailTick() == tick || distance < 1D)) {
+            previous.setLastTrailTick(tick);
+            return;
+        }
 
-    private void setLastElectricityEntityId(ItemStack stack, int entityId) {
-        RelicsDataComponents.KINETIC_BELT_LAST_ELECTRICITY_ID.set(stack, entityId);
-    }
+        var kit = pairing.kits().getFirst();
+        var damage = synergy.getStatData("damage");
+        var lifetime = synergy.getStatData("lifetime");
+        var electricity = new ChainedElectricityEntity(RelicsEntities.KINETIC_ELECTRICITY.get(), level);
 
-    // WIP(dynamic bauble slots): the "slots" ability (Arsenal Expansion) has no effect yet. Baubles Expanded fixes
-    // its slots at startup and nothing reads these modifiers; it needs slots that can be added to one player at run time.
-    @Override
-    public RelicSlotModifier getSlotModifiers(EntityLivingBase entity, ItemStack stack) {
-        return RelicSlotModifier.builder()
-                .modifier("charm", (int) Math.round(getRelicData(entity, stack).getAbilitiesData().getAbilityData("slots").getStatData("amount").getValue()))
-                .build();
+        electricity.setLifetime(Math.max(1, (int) lifetime.getStacking(pairing).total().orElseGet(() -> lifetime.getValue(kit))));
+        electricity.setDamage(Math.max(0F, (float) damage.getStacking(pairing).total().orElseGet(() -> damage.getValue(kit))));
+        electricity.setFlawless(relic.isVisuallyFlawless());
+        electricity.setPos(position);
+        electricity.setOwner(player);
+        electricity.setStack(stack);
+        electricity.setLastTrailTick(tick);
+
+        if (previous != null && distance <= 100D)
+            electricity.setPreviousEntity(previous);
+
+        if (level.spawnEntityInWorld(electricity))
+            RelicsDataComponents.KINETIC_BELT_LAST_ELECTRICITY_ID.set(stack, electricity.getId());
     }
 
     @Override
@@ -220,20 +247,14 @@ public class KineticBeltItem extends WearableRelicItem {
         var level = entity.worldObj;
         var gravityAttributeId = EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.GRAVITY, "gliding");
 
-        if (!this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").canPlayerUse(entity) || this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getMode().equals("disabled")) {
+        if (!this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").isAvailable() || this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getMode().equals("disabled")) {
             EntityUtils.removeAttribute(entity, RelicsAttributes.GRAVITY, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
-
-            if (!level.isRemote)
-                this.setLastElectricityEntityId(stack, -1);
 
             return;
         }
         var random = level.rand;
         var isActive = this.isActive(stack);
         var isLanded = this.isLanded(stack);
-
-        if (!level.isRemote && !isActive)
-            this.setLastElectricityEntityId(stack, -1);
 
         var onGround = entity.onGround;
 
@@ -272,8 +293,7 @@ public class KineticBeltItem extends WearableRelicItem {
                 this.getRelicData(entity, stack).getLevelingData().addExperience("gliding", "gliding", 1);
             }
 
-            if (!hasAttribute)
-                EntityUtils.applyAttribute(entity, RelicsAttributes.GRAVITY, (float) -Math.min(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getStatData("efficiency").getValue(), 0.9F), RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
+            EntityUtils.resetAttribute(entity, RelicsAttributes.GRAVITY, (float) -Math.min(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("gliding").getStatData("efficiency").getStackedValue(), 0.9F), RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, gravityAttributeId);
 
             // Last tick's feet: 1.7.10 client players keep posY at the eyes, so the same offset is taken off.
             var prevPosition = new Vec3(entity.lastTickPosX, entity.lastTickPosY - (entity.posY - entity.boundingBox.minY), entity.lastTickPosZ);
@@ -297,21 +317,8 @@ public class KineticBeltItem extends WearableRelicItem {
             var speedBackOffset = backOffset + Math.min(horizontalDistance * 0.5D, 1.4D);
             var electricitySpawnPosition = prevPosition.add(laggedMovementDelta).subtract(forward.scale(speedBackOffset));
 
-            if (level.isRemote && this.getRelicData(entity, stack).getAbilitiesData().getSynergyData("electricity").isUnlocked()
-                    && this.getRelicData(entity, stack).getAbilitiesData().getSynergyData("electricity").getMode().equals("enabled")) {
-                var synergy = this.getRelicData(entity, stack).getAbilitiesData().getSynergyData("electricity");
-
-                NetworkHandler.sendToServer(new C2SChainedElectricityPacket(
-                        electricitySpawnPosition.x,
-                        electricitySpawnPosition.y + entity.height / 2F - 0.15F,
-                        electricitySpawnPosition.z,
-                        (float) synergy.getStatData("damage").getValue(),
-                        (int) synergy.getStatData("lifetime").getValue(),
-                        this.getRelicData(entity, stack).isVisuallyFlawless(),
-                        slotContext.identifier(),
-                        slotContext.index()
-                ));
-            }
+            if (entity instanceof EntityPlayerMP player)
+                this.spawnElectricity(player, stack, electricitySpawnPosition.add(0D, entity.height / 2F - 0.15F, 0D));
 
             for (var i = 0; i <= spawnCount; i++) {
                 var t = spawnCount == 0 ? 0 : (double) i / spawnCount;
@@ -339,7 +346,7 @@ public class KineticBeltItem extends WearableRelicItem {
     @EventBusSubscriber
     public static class CommonEvents {
         private static RelicStacks getGlidingStacks(EntityLivingBase entity) {
-            return RelicStackingUtils.stacks(entity, RelicsItems.KINETIC_BELT.get(), "gliding", RelicStacks.modeIsNot("disabled"));
+            return RelicStacks.of(entity, RelicsItems.KINETIC_BELT.get(), "gliding", RelicStacks.modeIsNot("disabled"));
         }
 
         @SubscribeEvent
@@ -369,7 +376,7 @@ public class KineticBeltItem extends WearableRelicItem {
                     if (!TargetingUtils.canHarm(source, event.getEntity(), entry.stack(), "gliding"))
                         continue;
 
-                    var additional = original * entry.stat("damage");
+                    var additional = original * entry.stackedStat("damage");
 
                     entry.addExperience("strike", additional);
                     entry.addMetric("damage", additional);
@@ -386,7 +393,7 @@ public class KineticBeltItem extends WearableRelicItem {
                 if (!((KineticBeltItem) entry.relic()).isActive(entry.stack()))
                     continue;
 
-                var additional = original * entry.stat("resistance");
+                var additional = original * entry.stackedStat("resistance");
 
                 entry.addExperience("resistance", additional);
                 entry.addMetric("resistance", additional);

@@ -13,11 +13,13 @@ import it.hurts.sskirillss.relics.api.relics.abilities.AbilityTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourceTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourcesTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.stats.AbilityStatTemplate;
+import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatStackingType;
 import it.hurts.sskirillss.relics.dev.chromatic_aberration.ChromaticAberration;
 import it.hurts.sskirillss.relics.dev.chromatic_aberration.ChromaticAberrationManager;
 import it.hurts.sskirillss.relics.dev.shake.Shake;
 import it.hurts.sskirillss.relics.dev.shake.ShakeManager;
 import it.hurts.sskirillss.relics.init.RelicsDataComponents;
+import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
 import it.hurts.sskirillss.relics.init.RelicsScalingModels;
 import it.hurts.sskirillss.relics.items.relics.base.RelicItem;
 import it.hurts.sskirillss.relics.items.relics.base.data.leveling.LevelingTemplate;
@@ -29,6 +31,7 @@ import it.hurts.sskirillss.relics.network.packets.S2CSetEntityMotion;
 import it.hurts.sskirillss.relics.utils.FlawlessUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.ParticleUtils;
+import it.hurts.sskirillss.relics.utils.RelicStacks;
 import it.hurts.sskirillss.relics.utils.ServerScheduler;
 import it.hurts.sskirillss.relics.utils.mc.BlockPos;
 import net.minecraft.world.WorldServer;
@@ -51,10 +54,10 @@ import cpw.mods.fml.relauncher.SideOnly;
 import java.util.List;
 import net.minecraft.world.World;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
+import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import net.minecraftforge.event.entity.living.LivingFallEvent;
-import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.awt.*;
 
@@ -67,18 +70,22 @@ public class ChorusStaffItem extends RelicItem {
                                 .rankModifier(1, "flicker")
                                 .rankModifier(3, "safe_fall")
                                 .rankModifier(5, "ascent")
-                                .initialMaxLevel(10)
+                                .levelContribution(10)
                                 .stat(AbilityStatTemplate.builder("distance")
+                                        .activeContainers(RelicsRelicContainers.HANDS.get())
+                                        .stacking(StatStackingType.PARALLEL)
                                         .initialValue(10D, 15D)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 30D)
                                         .formatValue(value -> (int) MathUtils.round(value, 0))
                                         .build())
                                 .stat(AbilityStatTemplate.builder("max_charge")
+                                        .stacking(StatStackingType.PARALLEL)
                                         .initialValue(3D, 5D)
                                         .targetValue(RelicsScalingModels.ADDITIVE.get(), 40D)
-                                        .formatValue(value -> (int) MathUtils.round(value, 0))
+                                        .rounding(Math::round)
                                         .build())
                                 .stat(AbilityStatTemplate.builder("cooldown")
+                                        .stacking(StatStackingType.PARALLEL)
                                         .initialValue(30D, 15D)
                                         .thresholdValue(1D, Double.MAX_VALUE)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 5D)
@@ -149,11 +156,18 @@ public class ChorusStaffItem extends RelicItem {
         return RelicsDataComponents.CHORUS_STAFF_SAFE_FALL.getOrDefault(stack, false);
     }
 
+    private static RelicStacks getArmedStaffs(EntityPlayer player) {
+        return RelicStacks.lookup(player, stack -> stack != null && stack.getItem() instanceof ChorusStaffItem, "blink").located()
+                .filter(entry -> ((ChorusStaffItem) entry.relic()).shouldSafeFall(entry.stack()));
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(World level, EntityPlayer player, InteractionHand hand) {
         var stack = player.getHeldItem();
 
-        if (!this.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").canPlayerUse(player))
+        var ability = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink");
+
+        if (!ability.getStatData("distance").isAvailable())
             return InteractionResultHolder.pass(stack);
 
         var radius = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").getStatData("distance").getValue();
@@ -282,8 +296,12 @@ public class ChorusStaffItem extends RelicItem {
                 this.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").getStatisticData().getMetricData("blinks_amount").addValue(1);
                 this.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").getStatisticData().getMetricData("distance_traveled").addValue(from.distanceTo(to));
 
-                if (this.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").getRankModifierData("safe_fall").isEnabled())
+                if (this.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").getRankModifierData("safe_fall").isEnabled()) {
+                    for (var entry : getArmedStaffs(player))
+                        ((ChorusStaffItem) entry.relic()).setSafeFall(entry.stack(), false);
+
                     this.setSafeFall(stack, true);
+                }
 
                 if (this.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").getRankModifierData("flicker").isEnabled()) {
                     for (var mob : WorldUtils.getEntitiesOfClass(level, EntityLiving.class, player.boundingBox.expand(32D, 32D, 32D))) {
@@ -336,7 +354,12 @@ public class ChorusStaffItem extends RelicItem {
     public void onUpdate(ItemStack stack, World level, Entity entity, int slotId, boolean isSelected) {
         super.onUpdate(stack, level, entity, slotId, isSelected);
 
-        if (level.isRemote || !(entity instanceof EntityLivingBase livingEntity) || livingEntity.ticksExisted % ((int) this.getRelicData(livingEntity, stack).getAbilitiesData().getAbilityData("blink").getStatData("cooldown").getValue() * 20) != 0
+        if (level.isRemote || !(entity instanceof EntityLivingBase livingEntity))
+            return;
+
+        var cooldown = this.getRelicData(livingEntity, stack).getAbilitiesData().getAbilityData("blink").getStatData("cooldown");
+
+        if (!cooldown.isInActiveContainer() || livingEntity.ticksExisted % ((int) cooldown.getValue() * 20) != 0
                 || this.getCharge(livingEntity, stack) >= this.getMaxCharge(livingEntity, stack))
             return;
 
@@ -374,28 +397,25 @@ public class ChorusStaffItem extends RelicItem {
 
     @EventBusSubscriber
     public static class CommonEvents {
-        @SubscribeEvent
+        @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
         public static void onLivingFall(LivingFallEvent event) {
             if (!(event.entityLiving instanceof EntityPlayer player))
                 return;
 
-            var inventory = player.inventory;
+            var staffs = getArmedStaffs(player);
+            var source = staffs.withRank("safe_fall").getController();
 
-            for (int i = 0; i < inventory.getSizeInventory(); i++) {
-                var stack = inventory.getStackInSlot(i);
+            for (var entry : staffs)
+                ((ChorusStaffItem) entry.relic()).setSafeFall(entry.stack(), false);
 
-                if (stack != null && stack.getItem() instanceof ChorusStaffItem relic) {
-                    if (!relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").getRankModifierData("safe_fall").isEnabled() || !relic.shouldSafeFall(stack))
-                        continue;
+            if (source == null || event.isCanceled() || event.distance <= 0F)
+                return;
 
-                    relic.setSafeFall(stack, false);
+            event.distance = 0F; // 1.7.10's LivingFallEvent has no damage multiplier
 
-                    relic.getRelicData(player, stack).getLevelingData().addExperience("blink", "blink", 1);
-
-                    relic.getRelicData(player, stack).getAbilitiesData().getAbilityData("blink").getStatisticData().getMetricData("safe_falls").addValue(1);
-
-                    event.distance = 0F;
-                }
+            if (!player.worldObj.isRemote) {
+                source.addExperience("safe_fall", 1);
+                source.addMetric("safe_falls", 1);
             }
         }
     }

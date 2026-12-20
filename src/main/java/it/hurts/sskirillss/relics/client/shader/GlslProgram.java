@@ -109,6 +109,14 @@ public final class GlslProgram {
         GL20.glUniform2f(uniform(name), x, y);
     }
 
+    public void set(String name, float[] values) {
+        var buffer = org.lwjgl.BufferUtils.createFloatBuffer(values.length);
+
+        buffer.put(values).flip();
+
+        GL20.glUniform1(uniform(name), buffer);
+    }
+
     public void set(String name, int value) {
         GL20.glUniform1i(uniform(name), value);
     }

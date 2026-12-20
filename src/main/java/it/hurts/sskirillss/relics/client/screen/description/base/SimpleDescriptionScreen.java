@@ -2,6 +2,7 @@ package it.hurts.sskirillss.relics.client.screen.description.base;
 
 import it.hurts.sskirillss.relics.client.screen.base.IAutoScaledScreen;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
+import it.hurts.sskirillss.relics.utils.ItemUtils;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
 import it.hurts.sskirillss.relics.client.compat.Screen;
@@ -39,20 +40,38 @@ public class SimpleDescriptionScreen extends Screen implements IAutoScaledScreen
         var player = Minecraft.getMinecraft().thePlayer;
 
         if (player != null) {
-            this.stack = DescriptionUtils.gatherRelicStack(player, this.slot);
+            var live = getLiveStack(player);
+
+            this.stack = getDisplayedStack(live);
 
             if (this.screen instanceof DescriptionScreen subScreen)
-                subScreen.stack = DescriptionUtils.gatherRelicStack(player, this.slot);
+                subScreen.stack = live;
 
-            if (this.stack == null) {
-                var root = this.screen;
-
-                while (root instanceof SimpleDescriptionScreen description)
-                    root = description.screen;
-
-                Minecraft.getMinecraft().displayGuiScreen(root);
-            }
+            if (ItemUtils.isEmpty(this.stack))
+                Minecraft.getMinecraft().displayGuiScreen(getReturnScreen());
         }
+    }
+
+    protected ItemStack getLiveStack(EntityPlayer player) {
+        if (player == null || DescriptionUtils.getContainerMenu(player).windowId != container)
+            return null;
+
+        var live = DescriptionUtils.gatherRelicStack(player, slot);
+
+        return live != null && stack != null && live.getItem() == stack.getItem() ? live : null;
+    }
+
+    protected net.minecraft.client.gui.GuiScreen getReturnScreen() {
+        var root = this.screen;
+
+        while (root instanceof SimpleDescriptionScreen description)
+            root = description.screen;
+
+        return root;
+    }
+
+    protected ItemStack getDisplayedStack(ItemStack live) {
+        return live;
     }
 
     @Override

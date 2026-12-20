@@ -5,6 +5,8 @@ import it.hurts.sskirillss.relics.init.RelicsAttributes;
 import baubles.api.BaublesApi;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.api.relic_containers.RelicContainer;
+import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
 import it.hurts.sskirillss.relics.items.relics.base.data.RelicAttributeModifier;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import net.minecraft.entity.Entity;
@@ -29,6 +31,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 
 public class EntityUtils {
     /**
@@ -368,30 +371,10 @@ public class EntityUtils {
     }
 
     public static List<ItemStack> getEquippedRelics(EntityLivingBase entity) {
-        List<ItemStack> items = new ArrayList<>();
+        if (!(entity instanceof EntityPlayer))
+            return new ArrayList<>();
 
-        if (!(entity instanceof EntityPlayer player))
-            return items;
-
-        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            ItemStack stack = player.inventory.getStackInSlot(i);
-
-            if (stack != null && stack.getItem() instanceof IRelicItem)
-                items.add(stack);
-        }
-
-        var baubles = BaublesApi.getBaubles(player);
-
-        if (baubles != null) {
-            for (int i = 0; i < baubles.getSizeInventory(); i++) {
-                ItemStack stack = baubles.getStackInSlot(i);
-
-                if (stack != null && stack.getItem() instanceof IRelicItem)
-                    items.add(stack);
-            }
-        }
-
-        return items;
+        return new ArrayList<>(RelicContainer.find(entity, List.of(RelicsRelicContainers.INVENTORY.get(), RelicsRelicContainers.BAUBLES.get()), stack -> true));
     }
 
     @SuppressWarnings("unchecked")

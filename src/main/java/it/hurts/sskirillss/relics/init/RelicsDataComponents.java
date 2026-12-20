@@ -36,6 +36,7 @@ public class RelicsDataComponents {
     public static final DataComponentType<Map<String, CutGlassBootItem.FluidEntry>> CUT_GLASS_BOOT_FLUIDS = construct("cut_glass_boot/fluids", Codec.unboundedMap(Codec.STRING, CutGlassBootItem.FluidEntry.CODEC));
     public static final DataComponentType<Integer> CUT_GLASS_BOOT_SELECTED_FLUID_INDEX = construct("cut_glass_boot/selected_fluid_index", Codec.INT);
     public static final DataComponentType<Float> CUT_GLASS_BOOT_SPEED_BLEND = construct("cut_glass_boot/speed_blend", Codec.FLOAT);
+    public static final DataComponentType<Double> CUT_GLASS_BOOT_SPEED_BONUS = construct("cut_glass_boot/speed_bonus", Codec.DOUBLE);
 
     public static final DataComponentType<Integer> PIGLIN_MASK_STACKS = construct("piglin_mask/stacks", Codec.INT);
     public static final DataComponentType<Integer> PIGLIN_MASK_DURATION = construct("piglin_mask/duration", Codec.INT);
@@ -81,6 +82,7 @@ public class RelicsDataComponents {
     public static final DataComponentType<List<ShieldOfRetaliationItem.CapturedProjectileData>> SHIELD_OF_RETALIATION_CAPTURED_PROJECTILES = construct("shield_of_retaliation/captured_projectiles", Codec.list(ShieldOfRetaliationItem.CapturedProjectileData.CODEC));
     // 1.7.10 has no item cooldowns: the world time until which the shield cannot be raised again.
     public static final DataComponentType<Long> SHIELD_OF_RETALIATION_COOLDOWN_UNTIL = construct("shield_of_retaliation/cooldown_until", Codec.LONG);
+    public static final DataComponentType<Integer> SHIELD_OF_RETALIATION_COOLDOWN_DURATION = construct("shield_of_retaliation/cooldown_duration", Codec.INT);
 
     public static final DataComponentType<RingOfTheSevenDeadlySinsItem.SlothData> RING_OF_THE_SEVEN_DEADLY_SINS_SLOTH = construct("ring_of_the_seven_deadly_sins/sloth", RingOfTheSevenDeadlySinsItem.SlothData.CODEC);
     public static final DataComponentType<RingOfTheSevenDeadlySinsItem.WrathData> RING_OF_THE_SEVEN_DEADLY_SINS_WRATH = construct("ring_of_the_seven_deadly_sins/wrath", RingOfTheSevenDeadlySinsItem.WrathData.CODEC);
@@ -92,6 +94,7 @@ public class RelicsDataComponents {
 
     public static final DataComponentType<Integer> GLITCHY_MANTLE_STAND_TICKS = construct("glitchy_mantle/stand_ticks", Codec.INT);
     public static final DataComponentType<Boolean> GLITCHY_MANTLE_FORCED_FALL = construct("glitchy_mantle/forced_fall", Codec.BOOL);
+    public static final DataComponentType<Boolean> GLITCHY_MANTLE_FORCED_FALL_PENDING = construct("glitchy_mantle/forced_fall_pending", Codec.BOOL);
     public static final DataComponentType<Double> GLITCHY_MANTLE_FORCED_FALL_START_Y = construct("glitchy_mantle/forced_fall_start_y", Codec.DOUBLE);
     public static final DataComponentType<Integer> GLITCHY_MANTLE_PHASE_TICKS = construct("glitchy_mantle/phase_ticks", Codec.INT);
     public static final DataComponentType<Long> GLITCHY_MANTLE_LAST_AIR_TICK = construct("glitchy_mantle/last_air_tick", Codec.LONG);

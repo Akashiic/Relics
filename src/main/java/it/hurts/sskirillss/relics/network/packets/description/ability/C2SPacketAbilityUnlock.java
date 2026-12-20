@@ -4,34 +4,22 @@ import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
-import it.hurts.sskirillss.relics.network.packets.description.IRelicValidator;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import net.minecraft.util.EnumChatFormatting;
-import it.hurts.sskirillss.relics.utils.mc.Component;
 import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
 import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
 import it.hurts.sskirillss.relics.network.CustomPacketPayload;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemStack;
 import it.hurts.sskirillss.relics.network.IPayloadContext;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
 
-@Data
-@AllArgsConstructor
-public class C2SPacketAbilityUnlock implements CustomPacketPayload, IRelicValidator {
-    private final int container;
-    private final int slot;
-    private final String ability;
-    private final int unlocks;
-
-    public static final CustomPacketPayload.Type<C2SPacketAbilityUnlock> TYPE = new CustomPacketPayload.Type<>(new ResourceLocation(Relics.MODID, "ability_unlock"));
+public record C2SPacketAbilityUnlock(int container, int slot, Item item, String ability) implements CustomPacketPayload {
+    public static final Type<C2SPacketAbilityUnlock> TYPE = new Type<>(new ResourceLocation(Relics.MODID, "ability_unlock"));
 
     public static final StreamCodec<ByteBuf, C2SPacketAbilityUnlock> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.INT, C2SPacketAbilityUnlock::getContainer,
-            ByteBufCodecs.INT, C2SPacketAbilityUnlock::getSlot,
-            ByteBufCodecs.STRING_UTF8, C2SPacketAbilityUnlock::getAbility,
-            ByteBufCodecs.INT, C2SPacketAbilityUnlock::getUnlocks,
+            ByteBufCodecs.VAR_INT, C2SPacketAbilityUnlock::container,
+            ByteBufCodecs.VAR_INT, C2SPacketAbilityUnlock::slot,
+            ByteBufCodecs.ITEM, C2SPacketAbilityUnlock::item,
+            ByteBufCodecs.STRING_UTF8, C2SPacketAbilityUnlock::ability,
             C2SPacketAbilityUnlock::new
     );
 
@@ -42,38 +30,16 @@ public class C2SPacketAbilityUnlock implements CustomPacketPayload, IRelicValida
 
     public void handle(IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            var player = ctx.player();
+            var player = (EntityPlayerMP) ctx.player();
+            var source = DescriptionUtils.getActionSlot(player, container, slot);
 
-            if (player.openContainer.windowId != container) {
-                this.causeError(player);
-
-                return;
-            }
-
-            var stack = DescriptionUtils.gatherRelicStack(player, slot);
-
-            if (stack == null || !(stack.getItem() instanceof IRelicItem relic)) {
-                this.causeError(player);
-
-                return;
-            }
-
-            var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability);
-
-            // The client sends the count it wants: take one step only, and only while the lock may be broken (upstream set
-            // the value as sent, so a crafted packet unlocked an ability below its level in one go).
-            if (abilityData.getTemplate() == null || !abilityData.mayUnlock() || unlocks <= abilityData.getLockData().getUnlocks())
+            if (source == null || source.getStack().getItem() != item || !(item instanceof IRelicItem relic))
                 return;
 
-            abilityData.getLockData().addUnlocks(1);
+            var data = relic.getRelicData(player, source.getStack()).getAbilitiesData().getAbilityData(ability);
 
-            try {
-                player.openContainer.getSlot(slot).putStack(stack);
-            } catch (Exception e) {
-                e.printStackTrace();
-
-                this.causeError(player);
-            }
+            if (data != null && data.mayUnlock())
+                data.getResearchData().setLockOpen(true);
         });
     }
 }

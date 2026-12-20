@@ -15,11 +15,10 @@ import org.lwjgl.opengl.GL11;
 
 /**
  * What a relic shows in an inventory slot (upstream's {@code GuiGraphicsMixin#renderItemDecorations} and
- * {@code #renderItem}): a bobbing arrow when an ability can be upgraded, a drifting magnifier when one can be
- * researched or unlocked, and turning beams behind a visually flawless relic.
+ * {@code #renderItem}): a drifting magnifier when an ability can be researched or unlocked, and turning beams behind
+ * a visually flawless relic. Since 0.12.14 abilities are no longer upgraded one by one, so there is no upgrade arrow.
  */
 public final class RelicSlotDecorations {
-    private static final ResourceLocation UPGRADE_TEXTURE = new ResourceLocation(Relics.MODID, "textures/gui/item_state/upgrade.png");
     private static final ResourceLocation RESEARCH_TEXTURE = new ResourceLocation(Relics.MODID, "textures/gui/item_state/research.png");
 
     private static final Minecraft MC = Minecraft.getMinecraft();
@@ -39,9 +38,6 @@ public final class RelicSlotDecorations {
         var time = (stack.getItem().hashCode() / 1000F) + player.ticksExisted + partialTicks;
         var color = (float) (1F + Math.sin(time * 0.45F) * 0.1F);
 
-        var renderedUpgradeIcon = false;
-        var renderedResearchIcon = false;
-
         var relicData = relic.getRelicData(player, stack);
 
         GL11.glDisable(GL11.GL_LIGHTING);
@@ -52,25 +48,7 @@ public final class RelicSlotDecorations {
         for (var ability : relicData.getTemplate().getAbilities().getAbilities().values()) {
             var abilityData = relicData.getAbilitiesData().getAbilityData(ability.getId());
 
-            if (!renderedUpgradeIcon && abilityData.mayUpgrade()) {
-                poseStack.pushPose();
-
-                poseStack.translate(x + 9, y - 2, 200);
-                poseStack.translate(4.5F, 4.5F, 0);
-                poseStack.mulPose(Axis.ZP.rotation((float) (Math.sin(time * 0.35F) * 0.15F)));
-                poseStack.translate(-4.5F, -4.5F, 0);
-
-                GUIRenderer.begin(UPGRADE_TEXTURE, poseStack)
-                        .color(Math.min(color, 1F), Math.min(color, 1F), Math.min(color, 1F), 1F)
-                        .anchor(SpriteAnchor.TOP_LEFT)
-                        .end();
-
-                poseStack.popPose();
-
-                renderedUpgradeIcon = true;
-            }
-
-            if (!renderedResearchIcon && (abilityData.mayResearch() || abilityData.mayUnlock())) {
+            if (abilityData.mayResearch() || abilityData.mayUnlock()) {
                 poseStack.pushPose();
 
                 poseStack.translate(x + 9, y + 9, 200);
@@ -83,7 +61,7 @@ public final class RelicSlotDecorations {
 
                 poseStack.popPose();
 
-                renderedResearchIcon = true;
+                break;
             }
         }
 

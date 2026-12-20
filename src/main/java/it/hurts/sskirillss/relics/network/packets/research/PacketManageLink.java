@@ -19,7 +19,6 @@ import it.hurts.sskirillss.relics.network.CustomPacketPayload;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.entity.player.EntityPlayerMP;
 import it.hurts.sskirillss.relics.utils.mc.ByIdMap;
-import java.util.Random;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import it.hurts.sskirillss.relics.network.IPayloadContext;
@@ -74,28 +73,25 @@ public class PacketManageLink implements CustomPacketPayload {
                 return;
             }
 
-            Random random = player.getRNG();
+            var data = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability);
+            if (data == null || !data.mayResearch())
+                return;
+
+            var research = data.getResearchData();
+            var random = player.getRNG();
 
             switch (operation) {
                 case ADD -> {
-                    relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().addLink(from, to);
+                    research.addLink(from, to);
 
-                    if (relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().isComplete()) {
-                        relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().setResearched(true);
+                    if (research.isComplete()) {
+                        research.setResearched(true);
 
                         player.playerNetServerHandler.sendPacket(new S29PacketSoundEffect(RelicsSounds.FINISH_RESEARCH.getName(), player.posX, player.posY, player.posZ, 0.75F, 1F));
                     } else
                         player.playerNetServerHandler.sendPacket(new S29PacketSoundEffect(RelicsSounds.CONNECT_STARS.getName(), player.posX, player.posY, player.posZ, 0.75F, 0.75F + random.nextFloat() * 0.5F));
                 }
-                case REMOVE -> relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().removeLink(from, to);
-            }
-
-            try {
-                player.openContainer.getSlot(slot).putStack(stack);
-            } catch (Exception e) {
-                e.printStackTrace();
-
-                causeError(player);
+                case REMOVE -> research.removeLink(from, to);
             }
         });
     }

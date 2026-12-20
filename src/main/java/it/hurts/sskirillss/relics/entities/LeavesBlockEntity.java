@@ -191,6 +191,8 @@ public class LeavesBlockEntity extends ModernThrowableProjectile implements ITar
     public void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
         tag.setTag("block_state", NbtUtils.writeBlockState(this.getBlockState()));
         tag.setFloat("damage", this.getDamage());
         tag.setFloat("paralysis", this.getParalysis());
@@ -201,6 +203,7 @@ public class LeavesBlockEntity extends ModernThrowableProjectile implements ITar
     public void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
         this.setBlockState(NbtUtils.readBlockState(tag.getCompoundTag("block_state")));
         this.setDamage(tag.getFloat("damage"));
         this.setParalysis(tag.getFloat("paralysis"));

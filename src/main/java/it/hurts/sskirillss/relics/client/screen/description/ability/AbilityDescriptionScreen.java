@@ -20,6 +20,9 @@ import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtil
 import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.AbilityDescriptionContainerWidget;
 import it.hurts.sskirillss.relics.client.screen.utils.ScreenUtils;
 import it.hurts.sskirillss.relics.client.screen.utils.SelectionSlide;
+import it.hurts.sskirillss.relics.client.screen.utils.misc.StrikeProgress;
+import it.hurts.sskirillss.relics.network.NetworkHandler;
+import it.hurts.sskirillss.relics.network.packets.description.ability.C2SPacketAbilityUnlock;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
@@ -39,9 +42,14 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 @SideOnly(Side.CLIENT)
 public class AbilityDescriptionScreen extends DescriptionScreen implements ITabbedDescriptionScreen, IPagedDescriptionScreen {
+    public static final int REQUIRED_LOCK_HITS = 5;
+    private final Map<String, StrikeProgress> lockStrikes = new HashMap<>();
+
     @Getter
     @Setter
     private int page;
@@ -58,11 +66,7 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
     private final SelectionSlide modeSlide = new SelectionSlide();
 
     @Getter
-    private UpgradeAbilityActionWidget upgradeButton;
-    @Getter
     private RerollAbilityActionWidget rerollButton;
-    @Getter
-    private ResetAbilityActionWidget resetButton;
 
     public AbilityDescriptionScreen(EntityPlayer player, int container, int slot, net.minecraft.client.gui.GuiScreen screen) {
         super(player, container, slot, screen);
@@ -76,6 +80,44 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
 
             this.setPage(abilities.indexOf(getSelectedAbility()) / 4);
         }
+    }
+
+    @Override
+    public void removed() {
+        lockStrikes.clear();
+
+        super.removed();
+    }
+
+    public int getLockHits(String ability) {
+        var progress = lockStrikes.get(ability);
+        return progress == null ? 0 : StrikeProgress.remainingHits(progress.hits(), minecraft.theWorld.getTotalWorldTime() - progress.lastHit());
+    }
+
+    public void strikeLock(AbilityCardWidget card) {
+        var ability = card.getAbility();
+        var hits = getLockHits(ability) + 1;
+
+        if (hits > REQUIRED_LOCK_HITS)
+            return;
+
+        lockStrikes.put(ability, new StrikeProgress(hits, minecraft.theWorld.getTotalWorldTime()));
+        card.playLockStrike(hits);
+
+        if (hits == REQUIRED_LOCK_HITS)
+            NetworkHandler.sendToServer(new C2SPacketAbilityUnlock(container, slot, stack.getItem(), ability));
+    }
+
+    public void onResearchSync() {
+        if (!(stack != null && stack.getItem() instanceof IRelicItem relic))
+            return;
+
+        var abilities = relic.getRelicData(minecraft.thePlayer, stack).getAbilitiesData();
+        lockStrikes.keySet().removeIf(id -> {
+            var ability = abilities.getAbilityData(id);
+            return ability == null || ability.getResearchData().isLockOpen();
+        });
+        rebuildWidgets();
     }
 
     @Override
@@ -142,12 +184,11 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
             }
         }
 
-        this.initActionButtons();
+        rerollButton = abilityData.mayReroll() ? addRenderableWidget(new RerollAbilityActionWidget(x + 289, y + 84, this)) : null;
 
         var researchTemplate = abilityData.getTemplate().getResearchTemplate();
-        var researchData = abilityData.getResearchData();
 
-        if (!researchTemplate.getStars().isEmpty() && researchData.isResearched())
+        if (!researchTemplate.getStars().isEmpty() && abilityData.isUnlocked())
             this.addRenderableWidget(new AbilityResearchWidget(x + 68, y + 64, this));
 
         var container = subcategory.getContainerWidget(this);
@@ -163,21 +204,6 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
             this.addRenderableWidget(new AbilityToggleWidget(x + AbilityToggleWidget.TOGGLE_X, y + AbilityToggleWidget.TOGGLE_Y, this));
 
         this.initModeButtons();
-    }
-
-    public void initActionButtons() {
-        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
-            return;
-
-        var ability = this.getSelectedAbility();
-        var player = minecraft.thePlayer;
-
-        if (relic.getRelicData(player, this.stack).getAbilitiesData().getAbilityData(ability).isUpgradeEnabled())
-            this.upgradeButton = this.addRenderableWidget(new UpgradeAbilityActionWidget(x + 289, y + 63, this));
-        if (relic.getRelicData(player, this.stack).getAbilitiesData().getAbilityData(ability).isRerollEnabled())
-            this.rerollButton = this.addRenderableWidget(new RerollAbilityActionWidget(x + 289, y + 84, this));
-        if (relic.getRelicData(player, this.stack).getAbilitiesData().getAbilityData(ability).isResetEnabled())
-            this.resetButton = this.addRenderableWidget(new ResetAbilityActionWidget(x + 289, y + 105, this));
     }
 
     public void initModeButtons() {
@@ -253,14 +279,24 @@ public class AbilityDescriptionScreen extends DescriptionScreen implements ITabb
 
     @Override
     public void render(GuiGraphics guiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
+        var live = getLiveStack(minecraft.thePlayer);
+
+        if (live == null)
+            return;
+
+        this.stack = live;
+
         super.render(guiGraphics, pMouseX, pMouseY, pPartialTick);
 
         for (GuiEventListener listener : this.children()) {
             if (listener instanceof AbstractButton button && button.isHovered()
                     && button instanceof IHoverableWidget widget) {
+                guiGraphics.pose().pushPose();
                 guiGraphics.pose().translate(0, 0, 200); // above the logo and the plates (z 100), which drew over it
 
                 widget.onHovered(guiGraphics, pMouseX, pMouseY);
+
+                guiGraphics.pose().popPose();
             }
         }
     }

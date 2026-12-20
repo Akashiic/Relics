@@ -7,7 +7,7 @@ import it.hurts.sskirillss.relics.entities.compat.ModernEntity;
 import it.hurts.sskirillss.relics.octolib.particle.trail.EntityTrailProvider;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.items.relics.head.PiglinMaskItem;
-import it.hurts.sskirillss.relics.utils.EntityUtils;
+import it.hurts.sskirillss.relics.utils.RelicStacks;
 import it.hurts.sskirillss.relics.utils.mc.BlockPos;
 import net.minecraft.nbt.NBTTagCompound;
 import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
@@ -51,7 +51,7 @@ public class GoldenToothEntity extends ModernEntity {
     }
 
     private List<ItemStack> getSuitableRelics(EntityLivingBase entity) {
-        return EntityUtils.findEquippedCurios(entity, RelicsItems.PIGLIN_MASK.get());
+        return RelicStacks.lookup(entity, RelicsItems.PIGLIN_MASK.get(), "looting").located().getStacks();
     }
 
     @Override

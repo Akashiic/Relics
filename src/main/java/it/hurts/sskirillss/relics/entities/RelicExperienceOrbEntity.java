@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.entities;
 
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.api.relic_containers.RelicContainer;
 import it.hurts.sskirillss.relics.entities.compat.EntityDataAccessor;
 import it.hurts.sskirillss.relics.entities.compat.EntityDataSerializers;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
@@ -18,7 +19,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -57,14 +57,8 @@ public class RelicExperienceOrbEntity extends ModernEntity {
     }
 
     private static List<ItemStack> gatherRelics(EntityPlayer player) {
-        var relics = new ArrayList<ItemStack>();
-
-        for (var source : RelicsRegistries.RELIC_CONTAINER_REGISTRY)
-            for (var stack : source.gatherRelics().apply(player))
-                if (stack != null && stack.getItem() instanceof IRelicItem)
-                    relics.add(stack);
-
-        return relics;
+        // find() lists a stack once even when several containers hold it (a held relic is also in the inventory).
+        return RelicContainer.find(player, RelicsRegistries.RELIC_CONTAINER_REGISTRY, stack -> stack != null && stack.getItem() instanceof IRelicItem);
     }
 
     private static List<ItemStack> getUpgradeableRelics(EntityPlayer player) {

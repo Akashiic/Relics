@@ -42,6 +42,12 @@ public class ElectricSparkEntity extends ModernThrowableProjectile implements IT
     @Getter
     @Setter
     private ItemStack stack = null;
+    @Setter
+    @Nullable
+    private ItemStack damageStack;
+    @Setter
+    @Nullable
+    private ItemStack bounceStack;
 
     private Set<String> bouncedTargets = new HashSet<>();
 
@@ -105,7 +111,8 @@ public class ElectricSparkEntity extends ModernThrowableProjectile implements IT
 
     public List<EntityLivingBase> locateNearestTargets() {
         return EntityUtils.gatherPotentialTargets(this, EntityLivingBase.class, this.getDistance())
-                .filter(entity -> (lastTarget == null || !lastTarget.getUniqueID().toString().equals(entity.getUniqueID().toString()))
+                .filter(entity -> !this.ownedBy(entity)
+                        && (lastTarget == null || !lastTarget.getUniqueID().toString().equals(entity.getUniqueID().toString()))
                         && TargetingUtils.canHarm(this.getOwner(), entity, this.getStack(), "shock")
                         && !this.blacklistedTargets.contains(entity.getUniqueID().toString())
                         && !this.bouncedTargets.contains(entity.getUniqueID().toString()))
@@ -121,7 +128,7 @@ public class ElectricSparkEntity extends ModernThrowableProjectile implements IT
         var distance = this.getDistance();
 
         if (currentTarget != null) {
-            if (this.position().distanceTo(Vec3.position(currentTarget)) >= distance || (currentTarget.getHealth() <= 0F))
+            if (this.ownedBy(currentTarget) || this.position().distanceTo(Vec3.position(currentTarget)) >= distance || (currentTarget.getHealth() <= 0F))
                 currentTarget = null;
         } else if (!level.isRemote) {
             var selectedTarget = (EntityLivingBase) null;
@@ -190,13 +197,19 @@ public class ElectricSparkEntity extends ModernThrowableProjectile implements IT
                 this.setTarget(null);
                 this.setBounces(this.getBounces() - 1);
 
-                if (!level.isRemote) {
-                    if (stack != null && stack.getItem() instanceof JellyfishNecklaceItem relic && owner instanceof EntityLivingBase entity) {
-                        relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("arcs_bounces").addValue(1);
+                if (!level.isRemote && owner instanceof EntityLivingBase entity) {
+                    var damageStack = this.damageStack != null ? this.damageStack : this.stack;
 
-                        relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("arcs_damage").addValue(damage);
+                    if (damageStack != null && damageStack.getItem() instanceof JellyfishNecklaceItem relic)
+                        relic.getRelicData(entity, damageStack).getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("arcs_damage").addValue(damage);
 
-                        relic.getRelicData(entity, stack).getLevelingData().addExperience("shock", "arcs_bouncing", 1);
+                    var bounceStack = this.bounceStack != null ? this.bounceStack : this.stack;
+
+                    if (bounceStack != null && bounceStack.getItem() instanceof JellyfishNecklaceItem relic) {
+                        var relicData = relic.getRelicData(entity, bounceStack);
+
+                        relicData.getAbilitiesData().getAbilityData("shock").getStatisticData().getMetricData("arcs_bounces").addValue(1);
+                        relicData.getLevelingData().addExperience("shock", "arcs_bouncing", 1);
                     }
                 }
             } else {
@@ -235,6 +248,15 @@ public class ElectricSparkEntity extends ModernThrowableProjectile implements IT
     public void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
+
+        if (this.damageStack != null)
+            tag.setTag("damage_stack", this.damageStack.writeToNBT(new NBTTagCompound()));
+
+        if (this.bounceStack != null)
+            tag.setTag("bounce_stack", this.bounceStack.writeToNBT(new NBTTagCompound()));
+
         tag.setInteger("bounces", this.getBounces());
         tag.setFloat("damage", this.getDamage());
         tag.setFloat("distance", this.getDistance());
@@ -246,6 +268,9 @@ public class ElectricSparkEntity extends ModernThrowableProjectile implements IT
     public void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
+        this.damageStack = tag.hasKey("damage_stack") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("damage_stack")) : null;
+        this.bounceStack = tag.hasKey("bounce_stack") ? ItemStack.loadItemStackFromNBT(tag.getCompoundTag("bounce_stack")) : null;
         this.setBounces(tag.getInteger("bounces"));
         this.setDamage(tag.getFloat("damage"));
         this.setDistance(tag.getFloat("distance"));

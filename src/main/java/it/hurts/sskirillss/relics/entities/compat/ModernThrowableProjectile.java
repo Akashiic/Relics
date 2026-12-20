@@ -89,6 +89,13 @@ public abstract class ModernThrowableProjectile extends EntityThrowable implemen
         this.ownerNetworkId = owner == null ? -1 : owner.getEntityId();
     }
 
+    /**
+     * Modern {@code Projectile#ownedBy}: whether {@code entity} threw this.
+     */
+    public boolean ownedBy(Entity entity) {
+        return entity != null && (ownerId != null ? ownerId.equals(entity.getUniqueID()) : entity == cachedOwner);
+    }
+
     public Entity getOwner() {
         if (cachedOwner != null && !cachedOwner.isDead)
             return cachedOwner;

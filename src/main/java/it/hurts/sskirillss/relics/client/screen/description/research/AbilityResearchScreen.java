@@ -14,13 +14,11 @@ import it.hurts.sskirillss.relics.client.compat.VertexFormat;
 import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
-import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
 import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionTextures;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
 import it.hurts.sskirillss.relics.client.screen.description.misc.TextJustificator;
-import it.hurts.sskirillss.relics.client.screen.description.relic.RelicDescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.research.misc.BurnPoint;
 import it.hurts.sskirillss.relics.client.screen.description.research.misc.RevealMask;
 import it.hurts.sskirillss.relics.client.screen.description.research.particles.ResearchParticleData;
@@ -158,10 +156,10 @@ public class AbilityResearchScreen extends DescriptionScreen {
 
     @Override
     public void tick() {
-        if (!(stack.getItem() instanceof IRelicItem relic))
-            return;
-
         super.tick();
+
+        if (!(stack != null && stack.getItem() instanceof IRelicItem relic))
+            return;
 
         var abilityData = relic.getRelicData(minecraft.thePlayer, stack).getAbilitiesData().getAbilityData(ability);
         var template = abilityData.getTemplate();

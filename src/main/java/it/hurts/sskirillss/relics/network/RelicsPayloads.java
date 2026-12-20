@@ -14,9 +14,11 @@ import it.hurts.sskirillss.relics.network.packets.description.synergy.C2SChangeS
 import it.hurts.sskirillss.relics.network.packets.description.synergy.C2SChangeSynergyRankModifier;
 import it.hurts.sskirillss.relics.network.packets.research.PacketManageLink;
 import it.hurts.sskirillss.relics.network.packets.research.PacketResearchHint;
-import it.hurts.sskirillss.relics.network.packets.leveling.FixLevelingPoints;
-import it.hurts.sskirillss.relics.network.packets.leveling.PacketRelicTweak;
-import it.hurts.sskirillss.relics.network.packets.leveling.PacketAbilityTweak;
+import it.hurts.sskirillss.relics.network.packets.leveling.C2SDismantleRelic;
+import it.hurts.sskirillss.relics.network.packets.leveling.C2SRankupRelic;
+import it.hurts.sskirillss.relics.network.packets.leveling.C2SRerollAbility;
+import it.hurts.sskirillss.relics.network.packets.leveling.S2CDismantleResult;
+import it.hurts.sskirillss.relics.network.packets.leveling.S2CSyncRankPoints;
 import it.hurts.sskirillss.relics.network.packets.targeting.C2SChangeAbilityTargetingOption;
 import it.hurts.sskirillss.relics.network.packets.item.roller_skate.C2SCreateSpark;
 import it.hurts.sskirillss.relics.network.packets.item.springy_boot.S2CBounceFromSurface;
@@ -24,7 +26,6 @@ import it.hurts.sskirillss.relics.network.packets.item.cut_glass_boot.C2SCycleFl
 import it.hurts.sskirillss.relics.network.packets.item.rider_flute.C2SCycleRiderFluteSlot;
 import it.hurts.sskirillss.relics.network.packets.item.shield_of_retaliation.C2SShieldOfRetaliationRelease;
 import it.hurts.sskirillss.relics.network.packets.item.kinetic_belt.C2SSetActive;
-import it.hurts.sskirillss.relics.network.packets.item.jellyfish_necklace.C2SChainedElectricityPacket;
 import it.hurts.sskirillss.relics.network.packets.S2CSpawnParticle;
 import it.hurts.sskirillss.relics.network.packets.sync.S2CSyncEntityTargetPacket;
 
@@ -53,9 +54,11 @@ public final class RelicsPayloads {
         NetworkHandler.playToServer(C2SChangeSynergyRankModifier.TYPE, C2SChangeSynergyRankModifier.STREAM_CODEC, C2SChangeSynergyRankModifier::handle);
         NetworkHandler.playToServer(PacketManageLink.TYPE, PacketManageLink.STREAM_CODEC, PacketManageLink::handle);
         NetworkHandler.playToServer(PacketResearchHint.TYPE, PacketResearchHint.STREAM_CODEC, PacketResearchHint::handle);
-        NetworkHandler.playToServer(FixLevelingPoints.TYPE, FixLevelingPoints.STREAM_CODEC, FixLevelingPoints::handle);
-        NetworkHandler.playToServer(PacketRelicTweak.TYPE, PacketRelicTweak.STREAM_CODEC, PacketRelicTweak::handle);
-        NetworkHandler.playToServer(PacketAbilityTweak.TYPE, PacketAbilityTweak.STREAM_CODEC, PacketAbilityTweak::handle);
+        NetworkHandler.playToServer(C2SRerollAbility.TYPE, C2SRerollAbility.STREAM_CODEC, C2SRerollAbility::handle);
+        NetworkHandler.playToServer(C2SRankupRelic.TYPE, C2SRankupRelic.STREAM_CODEC, C2SRankupRelic::handle);
+        NetworkHandler.playToServer(C2SDismantleRelic.TYPE, C2SDismantleRelic.STREAM_CODEC, C2SDismantleRelic::handle);
+        NetworkHandler.playToClient(S2CDismantleResult.TYPE, S2CDismantleResult.STREAM_CODEC, S2CDismantleResult::handle);
+        NetworkHandler.playToClient(S2CSyncRankPoints.TYPE, S2CSyncRankPoints.STREAM_CODEC, S2CSyncRankPoints::handle);
         NetworkHandler.playToServer(C2SChangeAbilityTargetingOption.TYPE, C2SChangeAbilityTargetingOption.STREAM_CODEC, C2SChangeAbilityTargetingOption::handle);
         NetworkHandler.playToServer(C2SActivateAbility.TYPE, C2SActivateAbility.STREAM_CODEC, C2SActivateAbility::handle);
         NetworkHandler.playToServer(C2SSwitchSynergyMode.TYPE, C2SSwitchSynergyMode.STREAM_CODEC, C2SSwitchSynergyMode::handle);
@@ -70,7 +73,6 @@ public final class RelicsPayloads {
         NetworkHandler.playToClient(ChromaticAberrationPacket.TYPE, ChromaticAberrationPacket.STREAM_CODEC, ChromaticAberrationPacket::handle);
         NetworkHandler.playToServer(C2SCreateSpark.TYPE, C2SCreateSpark.STREAM_CODEC, C2SCreateSpark::handle);
         NetworkHandler.playToServer(C2SSetActive.TYPE, C2SSetActive.STREAM_CODEC, C2SSetActive::handle);
-        NetworkHandler.playToServer(C2SChainedElectricityPacket.TYPE, C2SChainedElectricityPacket.STREAM_CODEC, C2SChainedElectricityPacket::handle);
         NetworkHandler.playToServer(C2SShieldOfRetaliationRelease.TYPE, C2SShieldOfRetaliationRelease.STREAM_CODEC, C2SShieldOfRetaliationRelease::handle);
         NetworkHandler.playToServer(C2SCycleRiderFluteSlot.TYPE, C2SCycleRiderFluteSlot.STREAM_CODEC, C2SCycleRiderFluteSlot::handle);
         NetworkHandler.playToServer(C2SCycleFluid.TYPE, C2SCycleFluid.STREAM_CODEC, C2SCycleFluid::handle);

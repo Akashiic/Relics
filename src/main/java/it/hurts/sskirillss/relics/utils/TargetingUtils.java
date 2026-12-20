@@ -66,7 +66,7 @@ public class TargetingUtils {
 
         var abilityData = relic.getRelicData(source instanceof EntityLivingBase living ? living : target, stack).getAbilitiesData().getAbilityData(ability);
 
-        return canAffect(source, target, abilityData, selectorType);
+        return abilityData != null && canAffect(source, target, abilityData, selectorType);
     }
 
     public static boolean canAffectSynergy(@Nullable Entity source, EntityLivingBase target, ItemStack stack, String synergy, SelectorType selectorType) {
@@ -75,7 +75,7 @@ public class TargetingUtils {
 
         var synergyData = relic.getRelicData(source instanceof EntityLivingBase living ? living : target, stack).getAbilitiesData().getSynergyData(synergy);
 
-        return canAffect(source, target, synergyData, selectorType);
+        return synergyData != null && canAffect(source, target, synergyData, selectorType);
     }
 
     public static boolean canAffect(@Nullable Entity source, EntityLivingBase target, AbilityData abilityData, SelectorType selectorType) {
