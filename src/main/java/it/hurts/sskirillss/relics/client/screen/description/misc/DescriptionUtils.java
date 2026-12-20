@@ -2,17 +2,33 @@ package it.hurts.sskirillss.relics.client.screen.description.misc;
 
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatStacking;
+import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatStackingType;
+import it.hurts.sskirillss.relics.api.relics.data.AbilityStatData;
+import net.minecraft.util.EnumChatFormatting;
+import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
+import it.hurts.sskirillss.relics.client.compat.Screen;
+import it.hurts.sskirillss.relics.utils.mc.Component;
+import it.hurts.sskirillss.relics.utils.mc.Component.MutableComponent;
 import net.minecraft.util.ResourceLocation;
 import it.hurts.sskirillss.relics.utils.mc.Mth;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
+import javax.annotation.Nullable;
 import java.awt.*;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.DoubleFunction;
 
 public class DescriptionUtils {
     public static final int TEXT_COLOR = 0x732f20;
@@ -75,22 +91,195 @@ public class DescriptionUtils {
         guiGraphics.blit(TOOLTIP, x + 8, y + height + 9, width + 2, 3, 11, 4, 1, 3, texWidth, texHeight);
     }
 
+    @SideOnly(Side.CLIENT)
+    public static List<MutableComponent> statTooltip(StatStackingType type, ItemStack stack, StatStacking<?> result, double value, DoubleFunction<String> format, boolean showMatchingTotal) {
+        return statTooltip(type, stack, result, value, format, showMatchingTotal, List.of());
+    }
+
+    @SideOnly(Side.CLIENT)
+    public static List<MutableComponent> statTooltip(StatStackingType type, ItemStack stack, StatStacking<?> result, double value, DoubleFunction<String> format, boolean showMatchingTotal, List<Item> partners) {
+        var selected = result.entries().stream().filter(entry -> entry.stack() == stack).findFirst().orElse(null);
+
+        return statTooltip(type, result, selected, value, format, showMatchingTotal, partners);
+    }
+
+    @SideOnly(Side.CLIENT)
+    public static List<MutableComponent> statTooltip(AbilityStatData stat, DoubleFunction<String> format) {
+        var result = stat.getStacking();
+
+        return statTooltip(stat.getTemplate().getStacking().getType(), result, result.entry(stat).orElse(null), stat.getValue(), format, false, stat.getStackingPartners());
+    }
+
+    @SideOnly(Side.CLIENT)
+    private static List<MutableComponent> statTooltip(StatStackingType type, StatStacking<?> result, @Nullable StatStacking.Entry<?> selected, double value, DoubleFunction<String> format, boolean showMatchingTotal, List<Item> partners) {
+        var key = "relics.description.ability.stat.stacking." + type.name().toLowerCase(Locale.ROOT);
+        var stacking = Component.translatable(key);
+        var shiftDown = Screen.hasShiftDown();
+        var lines = new ArrayList<MutableComponent>();
+
+        if (shiftDown)
+            stacking = Component.translatable("relics.description.ability.stat.stacking.detail", stacking, Component.translatable(key + ".description"));
+
+        lines.add(tooltipLabel("relics.description.ability.stat.stacking").append(stacking));
+
+        if (!partners.isEmpty()) {
+            var names = partners.stream().map(item -> (Component) Component.translatable(item.getUnlocalizedName() + ".name")).sorted(Comparator.comparing(Component::getString)).toList();
+            var label = tooltipLabel("relics.description.ability.stat.stacking_group");
+
+            for (var i = 0; i < names.size(); i++) {
+                if (i > 0)
+                    label.append(", ");
+
+                label.append(names.get(i));
+            }
+
+            lines.add(label);
+        }
+
+        if (type.ranksCopiesByStat()) {
+            if (selected != null) {
+                if (type == StatStackingType.BEST)
+                    lines.add(Component.translatable(key + (result.entries().getFirst() == selected ? ".selected" : ".other")));
+                else
+                    lines.add(tooltipLabel("relics.description.ability.stat.efficiency")
+                            .append(BigDecimal.valueOf(selected.efficiency() * 100D).stripTrailingZeros().toPlainString() + "%"));
+            }
+
+            if (result.entries().size() > 1)
+                result.total().ifPresent(total -> {
+                    var formatted = format.apply(total);
+
+                    if (showMatchingTotal || !formatted.equals(format.apply(value)))
+                        lines.add(tooltipLabel("relics.description.ability.stat.total").append(formatted));
+                });
+        }
+
+        if (!shiftDown || (type.ranksCopiesByStat() && type != StatStackingType.BEST)) {
+            lines.add(Component.literal(" "));
+            lines.add(shiftDown
+                    ? Component.translatable("relics.description.ability.stat.efficiency.description").withStyle(EnumChatFormatting.ITALIC)
+                    : Component.translatable("relics.description.researching.general.extra_info"));
+        }
+
+        return lines;
+    }
+
+    private static MutableComponent tooltipLabel(String key) {
+        return Component.empty().append(Component.translatable(key).withStyle(EnumChatFormatting.BOLD, EnumChatFormatting.UNDERLINE)).append(" ");
+    }
+
+    @SideOnly(Side.CLIENT)
+    public static void drawCardTooltip(GuiGraphics graphics, Font font, List<MutableComponent> entries, int x, int y) {
+        var lines = new ArrayList<Component>();
+        var maxWidth = 150;
+        var width = 0;
+
+        for (var entry : entries) {
+            var entryWidth = font.width(entry) / 2;
+
+            if (entryWidth > width)
+                width = Math.min(entryWidth + 2, maxWidth);
+
+            lines.addAll(font.split(entry, maxWidth * 2));
+        }
+
+        var left = x - width / 2 + 16;
+        var pose = graphics.pose();
+
+        pose.pushPose();
+        pose.translate(0F, 0F, 400);
+
+        drawTooltipBackground(graphics, width, lines.size() * 5, left, y);
+
+        pose.scale(0.5F, 0.5F, 0.5F);
+
+        for (var line : lines) {
+            graphics.drawString(font, line, (left + 10) * 2, (y + 9) * 2, TEXT_COLOR, false);
+            y += 5;
+        }
+
+        pose.popPose();
+    }
+
+    @SideOnly(Side.CLIENT)
+    public static void drawActionTooltip(GuiGraphics graphics, Font font, List<MutableComponent> entries, int x, int mouseY) {
+        var lines = new ArrayList<Component>();
+        var maxWidth = 150;
+        var width = 0;
+
+        for (var entry : entries) {
+            width = Math.max(width, Math.min((font.width(entry) + 4) / 2, maxWidth));
+
+            lines.addAll(font.split(entry, maxWidth * 2));
+        }
+
+        var height = lines.size() * 5;
+        var y = Math.clamp(mouseY - height / 2 - 9, 0, Math.max(0, graphics.guiHeight() - height - 16));
+
+        if (x + width + 18 > graphics.guiWidth())
+            x = Math.max(0, x - width - 22);
+
+        drawTooltipBackground(graphics, width, height, x, y);
+
+        var pose = graphics.pose();
+
+        pose.pushPose();
+        pose.scale(0.5F, 0.5F, 0.5F);
+
+        for (var line : lines) {
+            graphics.drawString(font, line, (x + 10) * 2, (y + 9) * 2, TEXT_COLOR, false);
+
+            y += 5;
+        }
+
+        pose.popPose();
+    }
+
     public static Container getContainerMenu(EntityPlayer player) {
         return player.openContainer != null ? player.openContainer : player.inventoryContainer;
     }
 
     public static ItemStack gatherRelicStack(EntityPlayer player, int slot) {
+        var source = getRelicSlot(getContainerMenu(player), slot);
+
+        return source == null ? null : source.getStack();
+    }
+
+    /**
+     * The slot a description screen action points at, while that screen's container is still the one open on the server.
+     * 1.7.10 has no spectators, inactive or fake slots.
+     */
+    @Nullable
+    public static Slot getActionSlot(EntityPlayer player, int container, int slot) {
         var menu = getContainerMenu(player);
 
-        if (slot < 0 || slot >= menu.inventorySlots.size())
+        if (menu.windowId != container || !menu.canInteractWith(player))
             return null;
 
+        return getRelicSlot(menu, slot);
+    }
+
+    @Nullable
+    public static Slot getRemovableRelicSlot(EntityPlayer player, int container, int slot) {
+        var source = getActionSlot(player, container, slot);
+
+        return source != null && source.canTakeStack(player) ? source : null;
+    }
+
+    @Nullable
+    public static Slot getEditableRelicSlot(EntityPlayer player, int container, int slot) {
+        return getActionSlot(player, container, slot);
+    }
+
+    @Nullable
+    private static Slot getRelicSlot(Container menu, int index) {
+        if (index < 0 || index >= menu.inventorySlots.size())
+            return null;
+
+        var slot = (Slot) menu.inventorySlots.get(index);
         // An empty slot holds null in 1.7.10.
-        var stack = ((Slot) menu.inventorySlots.get(slot)).getStack();
+        var stack = slot.getStack();
 
-        if (stack == null || !(stack.getItem() instanceof IRelicItem))
-            return null;
-
-        return stack;
+        return stack != null && stack.getItem() instanceof IRelicItem ? slot : null;
     }
 }

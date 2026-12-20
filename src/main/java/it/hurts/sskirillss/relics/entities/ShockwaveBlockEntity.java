@@ -153,6 +153,7 @@ public class ShockwaveBlockEntity extends ModernProjectile {
     protected void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
         this.setBlockState(NbtUtils.readBlockState(tag.getCompoundTag("block_state")));
         this.setCenter(NbtUtils.readBlockPos(tag, "center").orElse(BlockPos.ZERO));
         this.setDamage(tag.getFloat("damage"));
@@ -164,6 +165,8 @@ public class ShockwaveBlockEntity extends ModernProjectile {
     protected void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
         tag.setTag("block_state", NbtUtils.writeBlockState(this.getBlockState()));
         tag.setTag("center", NbtUtils.writeBlockPos(this.getCenter()));
         tag.setFloat("damage", this.getDamage());

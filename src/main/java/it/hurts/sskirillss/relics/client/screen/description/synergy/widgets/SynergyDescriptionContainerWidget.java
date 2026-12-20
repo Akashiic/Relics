@@ -3,6 +3,8 @@ package it.hurts.sskirillss.relics.client.screen.description.synergy.widgets;
 import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.api.relics.synergies.stats.SynergyStatTemplate;
+import it.hurts.sskirillss.relics.client.screen.base.IHoverableWidget;
 import it.hurts.sskirillss.relics.client.screen.description.base.DescriptionScreen;
 import it.hurts.sskirillss.relics.client.screen.description.general.widgets.RankModifierToggleWidget;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
@@ -22,9 +24,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
 
-public class SynergyDescriptionContainerWidget extends DescriptionContainerWidget {
+public class SynergyDescriptionContainerWidget extends DescriptionContainerWidget implements IHoverableWidget {
     private static final int VERTICAL_PADDING = 1;
     private static final String RANK_MODIFIER_CONDITION_INDENT = "    ";
+
+    private TextJustificator.StatBox hoveredStat;
 
     public SynergyDescriptionContainerWidget(DescriptionScreen screen) {
         super(screen);
@@ -36,7 +40,9 @@ public class SynergyDescriptionContainerWidget extends DescriptionContainerWidge
         var screen = ((SynergyDescriptionScreen) this.getScreen());
         var stack = screen.getStack();
 
-        if (stack == null || !(stack.getItem() instanceof IRelicItem) || player == null)
+        hoveredStat = null;
+
+        if (stack == null || !(stack != null && stack.getItem() instanceof IRelicItem) || player == null)
             return;
 
         var poseStack = guiGraphics.pose();
@@ -66,11 +72,40 @@ public class SynergyDescriptionContainerWidget extends DescriptionContainerWidge
             poseStack.translate(0, -shiftY, 0);
         }
 
-        TextJustificator.renderJustifiedDescriptionWithStatBoxes(guiGraphics, (this.getX() + 7) * 2, (this.getY() * 2), 320, Font.get(), layout);
+        hoveredStat = TextJustificator.renderJustifiedDescriptionWithStatBoxes(guiGraphics, (getX() + 7) * 2, getY() * 2, 320, Font.get(), layout, mouseX * 2, mouseY * 2 + shiftY);
 
         poseStack.popPose();
 
         GUIScissors.end();
+    }
+
+    @Override
+    public void onHovered(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (hoveredStat == null)
+            return;
+
+        var screen = (SynergyDescriptionScreen) getScreen();
+        var stack = screen.getStack();
+        var synergy = ((IRelicItem) stack.getItem()).getRelicData(minecraft.thePlayer, stack).getAbilitiesData().getSynergyData(screen.getSelectedSynergy());
+        var pairing = synergy.getPairing();
+        var kit = pairing.kit(stack);
+
+        if (kit == null)
+            return;
+
+        var stat = synergy.getStatData(synergy.getTemplate().getStats().keySet().stream().toList().get(hoveredStat.index()));
+        var template = stat.getTemplate();
+        var value = stat.getValue(kit);
+        var lines = DescriptionUtils.statTooltip(template.getStacking().getType(), stack, stat.getStacking(pairing), value,
+                result -> hoveredStat.format(formatValue(template, result)), true);
+
+        DescriptionUtils.drawActionTooltip(graphics, Font.get(), lines, mouseX + 2, mouseY);
+    }
+
+    private static String formatValue(SynergyStatTemplate stat, double value) {
+        var text = stat.getFormatValue().apply(value).toString();
+
+        return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
     }
 
     public record DescriptionData(List<TextJustificator.LineEntry> rawLines, List<MutableComponent> dynamicComponents) {
@@ -91,18 +126,10 @@ public class SynergyDescriptionContainerWidget extends DescriptionContainerWidge
         if (template == null)
             return new DescriptionData(List.of(), List.of());
 
-        var progress = synergyData.getProgress();
-
-        var dynamicComponents = template.getStats().values().stream().map(stat -> {
-            var rawValue = synergyData.getStatData(stat.getId()).getValueForProgress(progress);
-            var txt = stat.getFormatValue().apply(rawValue).toString();
-
-            if (txt.endsWith(".0"))
-                txt = txt.substring(0, txt.length() - 2);
-
-            return Component.literal(txt)
-                    .withStyle(EnumChatFormatting.BOLD);
-        }).toList();
+        var kit = synergyData.getPairing().kit(stack);
+        var dynamicComponents = template.getStats().values().stream().map(stat -> Component.literal(kit == null ? "?"
+                        : formatValue(stat, synergyData.getStatData(stat.getId()).getValue(kit)))
+                .withStyle(EnumChatFormatting.BOLD)).toList();
 
         var itemId = ItemUtils.getId(stack.getItem()).getResourcePath();
         var key = "relics.description." + itemId + ".synergy." + ability + "." + (template.getModes().isEmpty() ? "description" : synergyData.getMode() + ".description");
@@ -159,11 +186,11 @@ public class SynergyDescriptionContainerWidget extends DescriptionContainerWidge
             return List.of();
 
         var synergyData = relic.getRelicData(player, stack).getAbilitiesData().getSynergyData(synergy);
-        var template = synergyData.getTemplate();
 
-        if (template == null)
+        if (synergyData == null || !synergyData.isUnlocked())
             return List.of();
 
+        var template = synergyData.getTemplate();
         var data = this.constructDescriptionData();
         var rankModifiers = template.getRankModifiers().entries().stream().toList();
         var result = new ArrayList<RankModifierToggleWidget.Entry>();

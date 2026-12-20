@@ -402,6 +402,36 @@ as WIP on the description screens (`api/relics/wip/WipFeatures`, from the UI aud
 | Astral Satchel / subspace | holding and quick-storing with it in the off hand | off hand |
 | Rider Flute, Cut Glass Boot | cycling the slot or fluid with it in the off hand | off hand |
 
+## Upstream 0.12.14 (2026-12-20)
+
+The port now follows upstream `1.21.1` at ab74f30 (mod 0.12.14) instead of b6616bd (0.12.11), merged three-way
+with the port as the base. What came in:
+
+* Leveling rework: no more per-ability upgrade or reset. Rank points are kept per relic type on the player
+  (`RelicsAttachments.PLAYER_RANK_POINTS`, `RankHandler`); shattering a relic (dismantle) gives them back, and a rank
+  up costs player experience plus rank points. Ability locks moved from the stack to the player's research
+  (`ResearchComponent.lock_open`).
+* Stat stacking (`StatStacking`, types additive / multiplicative / sequential / best / mixed / parallel) when several
+  copies of a relic are worn, with its texts in the description screen.
+* Relic containers as references (`RelicStackReference`: Baubles, inventory, hands) and the `RelicStacks` lookup.
+* `SlotBeltItem` as the base of the Hunting and Kinetic belts. It computes the slot amount like upstream but stays WIP:
+  Baubles Expanded cannot add slots to one player at run time (see the absent systems table).
+* Upstream fixes (c59e95f, f9ec92a, d69af86, fa6569d) and the relic fracture effect of the dismantle, drawn with a
+  `#version 130` copy of upstream's shader in `shaders/legacy/relic_fracture.*` (no effect without GLSL 1.30).
+* Commands: `/relics player rank_points <set|add|take> <n>` and `/relics player lock <ability|all> <true|false>`;
+  `relic points` and `ability level` are gone with the upgrade system.
+* Texts: the 34 new keys in en_US and ru_RU from upstream, translated by hand to pt_BR; the other languages fall back
+  to English for them.
+
+Saved relics are migrated when a player first holds or wears them (`LegacyRelicDataMigration`, from the relic's
+inventory and Baubles ticks): a fully broken stack lock (5 breaks) opens that ability's lock in the player's research,
+and the obsolete leveling points, ability points and lock keys are removed. The relic's level, experience, rank,
+stats and research are kept. As upstream, spent leveling points and the experience paid for ability upgrades are not
+refunded.
+
+Left for a second change: the Astral Satchel rework (tier 2 storage overlay, glow), the sky renderers and the GUI
+relic aura and tooltip particles.
+
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
 * Relic tooltip frame drawn at full resolution (2026-12-01; it had come out at a quarter of it through the texture

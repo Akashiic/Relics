@@ -49,13 +49,7 @@ public class DescriptionHandler {
 
         ticksCountOld = ticksCount;
 
-        var key = RelicsHotkeys.RESEARCH_RELIC.getKeyCode();
-
-        // Mouse buttons are bound as negative codes in 1.7.10.
-        if (key == 0)
-            return;
-
-        var isResearching = key > 0 ? Keyboard.isKeyDown(key) : Mouse.isButtonDown(key + 100);
+        var isResearching = RelicsHotkeys.isHeld(RelicsHotkeys.RESEARCH_RELIC);
 
         if (ticksCount > 0 && !isResearching)
             ticksCount--;

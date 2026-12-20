@@ -32,6 +32,8 @@ public final class ByteBufCodecs {
     public static final StreamCodec<ByteBuf, Double> DOUBLE = StreamCodec.of(ByteBuf::writeDouble, ByteBuf::readDouble);
     public static final StreamCodec<ByteBuf, String> STRING_UTF8 = StreamCodec.of(ByteBufUtils::writeUTF8String, ByteBufUtils::readUTF8String);
     public static final StreamCodec<ByteBuf, NBTTagCompound> COMPOUND_TAG = StreamCodec.of(ByteBufUtils::writeTag, ByteBufUtils::readTag);
+    public static final StreamCodec<ByteBuf, net.minecraft.item.Item> ITEM = VAR_INT.map(net.minecraft.item.Item::getItemById, net.minecraft.item.Item::getIdFromItem);
+
     public static final StreamCodec<ByteBuf, ItemStack> ITEM_STACK = StreamCodec.of(ByteBufUtils::writeItemStack, ByteBufUtils::readItemStack);
     public static final StreamCodec<ByteBuf, UUID> UUID = StreamCodec.of((buf, value) -> {
         buf.writeLong(value.getMostSignificantBits());

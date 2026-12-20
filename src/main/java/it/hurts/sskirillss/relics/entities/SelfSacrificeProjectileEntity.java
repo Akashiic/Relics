@@ -131,6 +131,8 @@ public class SelfSacrificeProjectileEntity extends ModernThrowableProjectile imp
     public void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
         tag.setFloat("damage", this.getDamage());
         tag.setBoolean("flawless", this.isFlawless());
     }
@@ -139,6 +141,7 @@ public class SelfSacrificeProjectileEntity extends ModernThrowableProjectile imp
     public void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
         this.setDamage(tag.getFloat("damage"));
         this.setFlawless(tag.getBoolean("flawless"));
     }

@@ -12,6 +12,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.EnumChatFormatting;
 
+import it.hurts.sskirillss.relics.api.relics.ResearchComponent;
+import it.hurts.sskirillss.relics.handlers.RankHandler;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -79,13 +82,6 @@ public class RelicsCommand extends CommandBase {
 
                 leveling.setExperience(action(args[2]).apply(leveling.getExperience(), parseInt(sender, args[3])));
             }
-            case "relic points" -> {
-                expect(args, 4);
-
-                var leveling = relicData.getLevelingData();
-
-                leveling.setPoints(action(args[2]).apply(leveling.getPoints(), parseInt(sender, args[3])));
-            }
             case "relic rank" -> {
                 expect(args, 4);
 
@@ -112,22 +108,38 @@ public class RelicsCommand extends CommandBase {
                 var researched = parseBoolean(sender, args[3]);
 
                 for (var ability : abilities(relicData, args[2], true)) {
-                    if (researched) {
+                    if (researched)
                         ability.getResearchData().complete();
-                    } else {
-                        ability.getResearchData().setResearched(false);
-                        ability.getResearchData().setLinks(new HashMap<String, List<Integer>>());
-                    }
+                    else
+                        ability.getResearchData().resetResearch();
                 }
             }
-            case "ability level" -> {
-                expect(args, 5);
+            case "player rank_points" -> {
+                expect(args, 4);
 
-                var action = action(args[2]);
-                var level = parseInt(sender, args[4]);
+                var item = stack.getItem();
+                var points = parseLong(sender, args[3]);
 
-                for (var ability : abilities(relicData, args[3], false))
-                    ability.setLevel(action.apply(ability.getLevel(), level));
+                if (points < 0)
+                    throw usage();
+
+                switch (action(args[2])) {
+                    case SET -> RankHandler.setRankPoints(player, item, points);
+                    case ADD -> RankHandler.addRankPoints(player, item, points);
+                    case TAKE -> RankHandler.addRankPoints(player, item, -points);
+                }
+            }
+            case "player lock" -> {
+                expect(args, 4);
+
+                var locked = parseBoolean(sender, args[3]);
+
+                for (var ability : abilities(relicData, args[2], true)) {
+                    var research = ability.getResearchData();
+
+                    if (research.hasLock())
+                        research.setLockOpen(!locked);
+                }
             }
             case "ability statistic" -> {
                 expect(args, 6);
@@ -196,8 +208,6 @@ public class RelicsCommand extends CommandBase {
         relicData.getTemplate().getAbilities().getAbilities().forEach((abilityId, abilityTemplate) -> {
             var abilityData = abilitiesData.getAbilityData(abilityId);
 
-            abilityData.setLevel(abilityTemplate.getInitialMaxLevel());
-            abilityData.getLockData().setUnlocks(abilityData.getLockData().getMaxUnlocks());
             abilityData.getResearchData().complete();
 
             abilityTemplate.getStats().keySet().forEach(statId -> abilityData.getStatData(statId).setInitialQuality(abilityData.getStatData(statId).getMaxQuality()));
@@ -214,12 +224,7 @@ public class RelicsCommand extends CommandBase {
         relicData.getTemplate().getAbilities().getAbilities().forEach((abilityId, abilityTemplate) -> {
             var abilityData = abilitiesData.getAbilityData(abilityId);
 
-            abilityData.getResearchData().setResearched(false);
-            abilityData.setLevel(0);
-            abilityData.getResearchData().setLinks(new HashMap<String, List<Integer>>());
-
-            if (!abilityData.isEnoughLevel())
-                abilityData.getLockData().setUnlocks(0);
+            abilityData.getResearchData().setComponent(ResearchComponent.EMPTY);
 
             abilityTemplate.getStats().keySet().forEach(statId -> abilityData.getStatData(statId).setInitialQuality(0));
         });
@@ -286,9 +291,9 @@ public class RelicsCommand extends CommandBase {
 
         if (args.length == 2)
             return switch (branch) {
-                case "relic" -> getListOfStringsMatchingLastWord(args, "maximize", "minimize", "level", "experience", "points", "rank", "statistic");
-                case "player" -> getListOfStringsMatchingLastWord(args, "research");
-                case "ability" -> getListOfStringsMatchingLastWord(args, "level", "statistic", "stat", "quality", "randomize");
+                case "relic" -> getListOfStringsMatchingLastWord(args, "maximize", "minimize", "level", "experience", "rank", "statistic");
+                case "player" -> getListOfStringsMatchingLastWord(args, "rank_points", "lock", "research");
+                case "ability" -> getListOfStringsMatchingLastWord(args, "statistic", "stat", "quality", "randomize");
                 default -> null;
             };
 
@@ -303,7 +308,7 @@ public class RelicsCommand extends CommandBase {
                 default -> null;
             };
 
-        if (path.equals("player research"))
+        if (path.equals("player research") || path.equals("player lock"))
             return switch (index) {
                 case 2 -> suggest(args, abilityIds(relicData));
                 case 3 -> getListOfStringsMatchingLastWord(args, "true", "false");
@@ -315,7 +320,6 @@ public class RelicsCommand extends CommandBase {
 
         return switch (path) {
             case "relic statistic" -> index == 3 ? suggest(args, relicData == null ? List.of() : relicData.getStatisticData().getTemplate().getMetrics().keySet()) : null;
-            case "ability level" -> index == 3 ? suggest(args, abilityIds(relicData)) : null;
             case "ability statistic" -> switch (index) {
                 case 3 -> suggest(args, abilityIds(relicData));
                 case 4 -> suggest(args, metricIds(relicData, args[3]));
@@ -393,6 +397,14 @@ public class RelicsCommand extends CommandBase {
     }
 
     /** Upstream's {@code CommandAction}: set the value, or add to or take from the current one. */
+    private static long parseLong(ICommandSender sender, String value) {
+        try {
+            return Long.parseLong(value);
+        } catch (NumberFormatException e) {
+            throw new net.minecraft.command.NumberInvalidException("commands.generic.num.invalid", value);
+        }
+    }
+
     public enum Action {
         SET,
         ADD,

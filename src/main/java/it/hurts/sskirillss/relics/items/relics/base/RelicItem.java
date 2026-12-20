@@ -42,6 +42,7 @@ public abstract class RelicItem extends ItemBase implements IRelicItem, IDocsEnt
         if (world.isRemote || !(entity instanceof EntityLivingBase living))
             return;
 
+        LegacyRelicDataMigration.migrate(this, stack, living);
         RelicInitializer.verify(this, stack);
 
         if (living.ticksExisted % 20 == 0)

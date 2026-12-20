@@ -86,6 +86,7 @@ public abstract class WearableRelicItem extends RelicItem implements IBaubleExpa
         var context = context(stack, entity);
 
         if (!entity.worldObj.isRemote) {
+            LegacyRelicDataMigration.migrate(this, stack, entity);
             RelicInitializer.verify(this, stack);
             applyAttributes(context, stack);
 

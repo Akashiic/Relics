@@ -5,15 +5,13 @@ import it.hurts.sskirillss.relics.utils.WorldUtils;
 import it.hurts.sskirillss.relics.utils.mc.Effects;
 import it.hurts.sskirillss.relics.utils.mc.DamageSources;
 import it.hurts.sskirillss.relics.entities.compat.ModernEntity;
-import it.hurts.sskirillss.relics.init.RelicsMobEffects;
 import it.hurts.sskirillss.relics.init.RelicsItems;
-import it.hurts.sskirillss.relics.items.relics.back.GlitchyMantleItem;
-import it.hurts.sskirillss.relics.items.relics.necklace.JellyfishNecklaceItem;
+import it.hurts.sskirillss.relics.init.RelicsMobEffects;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.S2CSpawnParticle;
-import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.FlawlessUtils;
 import it.hurts.sskirillss.relics.utils.ParticleUtils;
+import it.hurts.sskirillss.relics.utils.RelicStacks;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Getter;
 import lombok.Setter;
@@ -250,7 +248,7 @@ public class GlitchyIllusionEntity extends ModernEntity {
             if (!this.isElectricChainActive())
                 return;
 
-            synergy = new ElectricSynergy(0F, this.isElectricChainFlawless());
+            synergy = new ElectricSynergy(null, 0F, this.isElectricChainFlawless());
         } else {
             synergy = resolveElectricSynergy(owner);
 
@@ -280,45 +278,40 @@ public class GlitchyIllusionEntity extends ModernEntity {
             if (this.worldObj.isRemote)
                 this.spawnElectricChainParticles(start, end, synergy.flawless());
             else
-                this.hurtElectricChainTargets(owner, start, end, synergy.damage(), damagedTargets);
+                this.hurtElectricChainTargets(owner, start, end, synergy, damagedTargets);
         }
     }
 
     @Nullable
     private static ElectricSynergy resolveElectricSynergy(EntityLivingBase owner) {
-        var hasShock = EntityUtils.findEquippedCurios(owner, RelicsItems.JELLYFISH_NECKLACE.get()).stream()
-                .filter(stack -> stack != null && stack.getItem() instanceof JellyfishNecklaceItem relic
-                        && relic.getRelicData(owner, stack).getAbilitiesData().getAbilityData("shock").canPlayerUse(owner))
-                .anyMatch(stack -> {
-                    var relic = (JellyfishNecklaceItem) stack.getItem();
-                    return relic.getRelicData(owner, stack).getAbilitiesData().getAbilityData("shock").getMode().equals("enabled");
-                });
+        var synergy = RelicStacks.of(owner, RelicsItems.GLITCHY_MANTLE.get(), "illusion").getEntries().stream()
+                .map(entry -> entry.relicData().getAbilitiesData().getSynergyData("electricity"))
+                .filter(candidate -> candidate != null)
+                .findFirst().orElse(null);
 
-        if (!hasShock)
+        if (synergy == null)
             return null;
 
-        var damage = 0D;
-        var flawless = false;
+        var pairing = synergy.getPairing();
 
-        for (var stack : EntityUtils.findEquippedCurios(owner, RelicsItems.GLITCHY_MANTLE.get())) {
-            if (!(stack != null && stack.getItem() instanceof GlitchyMantleItem relic))
-                continue;
+        if (pairing.kits().isEmpty())
+            return null;
 
-            var relicData = relic.getRelicData(owner, stack);
-            var illusion = relicData.getAbilitiesData().getAbilityData("illusion");
-            var synergy = relicData.getAbilitiesData().getSynergyData("electricity");
+        var first = pairing.kits().getFirst();
+        var stat = first.synergy().getStatData("damage");
+        var result = stat.getStacking(pairing);
+        var damage = result.total().orElseGet(() -> stat.getValue(first));
 
-            if (!illusion.canPlayerUse(owner) || !illusion.getMode().equals("enabled") || !synergy.isUnlocked() || !synergy.getMode().equals("enabled"))
-                continue;
+        if (damage <= 0D)
+            return null;
 
-            damage = Math.max(damage, synergy.getStatData("damage").getValue());
-            flawless |= relicData.isVisuallyFlawless();
-        }
+        var stack = result.entries().isEmpty() ? first.stack() : result.entries().getFirst().stack();
+        var flawless = pairing.kits().stream().anyMatch(kit -> kit.synergy().getAbilitiesData().getRelicData().isVisuallyFlawless());
 
-        return damage > 0D ? new ElectricSynergy((float) damage, flawless) : null;
+        return new ElectricSynergy(stack, (float) damage, flawless);
     }
 
-    private void hurtElectricChainTargets(EntityLivingBase owner, Vec3 start, Vec3 end, float damage, HashSet<UUID> damagedTargets) {
+    private void hurtElectricChainTargets(EntityLivingBase owner, Vec3 start, Vec3 end, ElectricSynergy synergy, HashSet<UUID> damagedTargets) {
         var radius = 0.35D;
         var segmentBox = AxisAlignedBB.getBoundingBox(
                 Math.min(start.x, end.x) - radius,
@@ -330,11 +323,11 @@ public class GlitchyIllusionEntity extends ModernEntity {
         );
 
         for (var target : WorldUtils.getEntitiesOfClass(this.worldObj, EntityLivingBase.class, segmentBox,
-                entity -> entity != owner && entity.isEntityAlive() && TargetingUtils.canHarmSynergy(owner, entity, this.getStack(), "electricity"))) {
+                entity -> entity != owner && entity.isEntityAlive() && TargetingUtils.canHarmSynergy(owner, entity, synergy.stack(), "electricity"))) {
             if (target.boundingBox.expand(0.1D, 0.1D, 0.1D).calculateIntercept(start.toVanilla(), end.toVanilla()) == null || !damagedTargets.add(target.getUniqueID()))
                 continue;
 
-            TargetingUtils.hurtEnemyBySynergy(target, DamageSources.thrown(this, owner), damage, this.getStack(), "electricity");
+            TargetingUtils.hurtEnemyBySynergy(target, DamageSources.thrown(this, owner), synergy.damage(), synergy.stack(), "electricity");
         }
     }
 
@@ -372,21 +365,14 @@ public class GlitchyIllusionEntity extends ModernEntity {
         if (owner == null)
             return;
 
-        for (var stack : EntityUtils.findEquippedCurios(owner, RelicsItems.GLITCHY_MANTLE.get())) {
-            if (!(stack != null && stack.getItem() instanceof GlitchyMantleItem relic))
-                continue;
+        var mantle = RelicStacks.of(owner, RelicsItems.GLITCHY_MANTLE.get(), "illusion", ability -> ability.getMode().equals("enabled"))
+                .filter(entry -> entry.stack() == this.getStack())
+                .getController();
 
-            var relicData = relic.getRelicData(owner, stack);
-            var ability = relicData.getAbilitiesData().getAbilityData("illusion");
-
-            if (!ability.canPlayerUse(owner) || !ability.getMode().equals("enabled"))
-                continue;
-
-            relicData.getLevelingData().addExperience("illusion", "detonation", 1);
-            ability.getStatisticData().getMetricData(byOwner ? "owner_detonations" : "target_detonations").addValue(1);
-            ability.getStatisticData().getMetricData("stun_duration").addValue(stunnedTargets * (this.getStunDuration() / 20D));
-
-            return;
+        if (mantle != null) {
+            mantle.addExperience("detonation", 1);
+            mantle.addMetric(byOwner ? "owner_detonations" : "target_detonations", 1);
+            mantle.addMetric("stun_duration", stunnedTargets * (this.getStunDuration() / 20D));
         }
     }
 
@@ -530,7 +516,7 @@ public class GlitchyIllusionEntity extends ModernEntity {
         return FlawlessUtils.getColor(this.isFlawless(), color);
     }
 
-    private record ElectricSynergy(float damage, boolean flawless) {
+    private record ElectricSynergy(ItemStack stack, float damage, boolean flawless) {
     }
 
     @Override

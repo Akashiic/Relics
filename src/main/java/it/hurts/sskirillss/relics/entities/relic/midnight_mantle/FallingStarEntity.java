@@ -216,7 +216,7 @@ public class FallingStarEntity extends ModernThrowableProjectile {
 
                     var surfacePos = new BlockPos(entryPos.getX(), groundY, entryPos.getZ());
 
-                    var shockwave = new FallingStarShockwaveBlockEntity(RelicsEntities.SHOCKWAVE_BLOCK.get(), level);
+                    var shockwave = new FallingStarShockwaveBlockEntity(RelicsEntities.FALLING_STAR_SHOCKWAVE_BLOCK.get(), level);
 
                     shockwave.setPos(surfacePos.getX() + 0.5F, surfacePos.getY(), surfacePos.getZ() + 0.5F);
                     shockwave.setBlockState(BlockState.of(level, surfacePos));
@@ -300,6 +300,8 @@ public class FallingStarEntity extends ModernThrowableProjectile {
     public void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
         tag.setFloat("bounce_chance", this.getBounceChance());
         tag.setInteger("radius", this.getRadius());
         tag.setFloat("damage", this.getDamage());
@@ -311,6 +313,7 @@ public class FallingStarEntity extends ModernThrowableProjectile {
     public void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
         this.setBounceChance(tag.getFloat("bounce_chance"));
         this.setRadius(tag.getInteger("radius"));
         this.setDamage(tag.getFloat("damage"));

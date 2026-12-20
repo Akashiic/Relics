@@ -6,7 +6,7 @@ import net.minecraft.item.ItemStack;
 
 public class RadicalScalingModel extends ScalingModel {
     @Override
-    public double evaluate(EntityLivingBase entity, ItemStack stack, double baseValue, double modifier, int iterations) {
+    public double evaluate(EntityLivingBase entity, ItemStack stack, double baseValue, double modifier, double iterations) {
         return baseValue + Math.sqrt(iterations) * modifier;
     }
 

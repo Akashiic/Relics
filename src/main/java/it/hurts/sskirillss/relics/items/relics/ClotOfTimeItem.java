@@ -13,6 +13,7 @@ import it.hurts.sskirillss.relics.api.relics.abilities.AbilityTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourceTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourcesTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.stats.AbilityStatTemplate;
+import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatStackingType;
 import it.hurts.sskirillss.relics.init.RelicsDataComponents;
 import it.hurts.sskirillss.relics.init.RelicsScalingModels;
 import it.hurts.sskirillss.relics.items.relics.base.RelicItem;
@@ -24,6 +25,8 @@ import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.S2CSpawnParticle;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.ParticleUtils;
+import it.hurts.sskirillss.relics.utils.RelicStacks;
+import it.hurts.sskirillss.relics.utils.RenderUtils;
 import net.minecraft.client.Minecraft;
 import it.hurts.sskirillss.relics.utils.mc.BlockPos;
 import net.minecraft.util.ResourceLocation;
@@ -54,7 +57,6 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import it.hurts.sskirillss.relics.api.events.living.LivingIncomingDamageEvent;
 import org.joml.Vector3f;
-import it.hurts.sskirillss.relics.utils.SlotContext;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -70,6 +72,7 @@ public class ClotOfTimeItem extends RelicItem {
                                 .rankModifier(3, "oblivion")
                                 .rankModifier(5, "health_rewind")
                                 .stat(AbilityStatTemplate.builder("time")
+                                        .stacking(StatStackingType.PARALLEL)
                                         .initialValue(3D, 5D)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 30.0075D)
                                         .formatValue(value -> MathUtils.round(value, 1))
@@ -488,20 +491,12 @@ public class ClotOfTimeItem extends RelicItem {
             if (!(event.entityLiving instanceof EntityPlayerMP player) || player.worldObj.isRemote)
                 return;
 
-            var usingSlot = -1;
             var currentDimension = dimensionOf(player.worldObj);
-
-            if (player.isUsingItem() && player.itemInUse.getItem() instanceof ClotOfTimeItem)
-                usingSlot = player.inventory.currentItem;
-
             PathPointData pointToAppend = null;
 
-            for (int i = 0; i < player.inventory.mainInventory.length; i++) {
-                var stack = player.inventory.mainInventory[i];
-
-                if (!(stack != null && stack.getItem() instanceof ClotOfTimeItem relic))
-                    continue;
-
+            for (var entry : RelicStacks.lookup(player, candidate -> candidate != null && candidate.getItem() instanceof ClotOfTimeItem, "rewind").located()) {
+                var stack = entry.stack();
+                var relic = (ClotOfTimeItem) entry.relic();
                 var rememberedTicks = relic.getRememberedTicks(player, stack);
 
                 if (rememberedTicks <= 0) {
@@ -514,7 +509,7 @@ public class ClotOfTimeItem extends RelicItem {
 
                 var cursor = RelicsDataComponents.CLOT_OF_TIME_REWIND_CURSOR.getOrDefault(stack, -1D);
                 var storedPath = RelicsDataComponents.CLOT_OF_TIME_PATH.getOrDefault(stack, List.<PathPointData>of());
-                var usingThisStack = i == usingSlot;
+                var usingThisStack = player.isUsingItem() && player.itemInUse == stack;
                 var justStoppedRewind = false;
 
                 if (usingThisStack) {

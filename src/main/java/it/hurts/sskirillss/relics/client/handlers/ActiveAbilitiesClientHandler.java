@@ -4,7 +4,6 @@ import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.client.compat.SoundManager;
 import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.client.compat.Window;
-import it.hurts.sskirillss.relics.client.compat.InputConstants;
 import it.hurts.sskirillss.relics.client.compat.RenderSystem;
 import it.hurts.sskirillss.relics.client.compat.Axis;
 import it.hurts.sskirillss.relics.octolib.client.animation.Tween;
@@ -12,11 +11,11 @@ import it.hurts.sskirillss.relics.octolib.client.animation.easing.EaseType;
 import it.hurts.sskirillss.relics.octolib.client.animation.easing.TransitionType;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.relic_containers.AbilityReference;
+import it.hurts.sskirillss.relics.api.relic_containers.RelicContainer;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.abilities.activation.AbilityActivationStage;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionTextures;
 import it.hurts.sskirillss.relics.init.RelicsHotkeys;
-import it.hurts.sskirillss.relics.init.RelicsRegistries;
 import it.hurts.sskirillss.relics.init.RelicsSounds;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.network.packets.abilities.C2SActivateAbility;
@@ -39,7 +38,6 @@ import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import it.hurts.sskirillss.relics.client.compat.GLFW;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -467,12 +465,7 @@ public class ActiveAbilitiesClientHandler {
         if (player == null)
             return List.of();
 
-        List<AbilityReference> references = new ArrayList<>();
-
-        for (var container : RelicsRegistries.RELIC_CONTAINER_REGISTRY)
-            references.addAll(container.gatherAbilityReferences().apply(player));
-
-        return references.stream()
+        return RelicContainer.findAbilities(player).stream()
                 .filter(ActiveAbilitiesClientHandler::isUnlockedReference)
                 .toList();
     }
@@ -500,6 +493,11 @@ public class ActiveAbilitiesClientHandler {
     }
 
     public static void sendActivation(AbilityReference reference, AbilityActivationStage stage) {
+        var stackReference = reference.stackReference();
+
+        if (stackReference.getContainer() == null)
+            return;
+
         if (reference.isSynergy()) {
             if (stage == AbilityActivationStage.START)
                 sendSynergyModeSwitch(reference);
@@ -507,16 +505,7 @@ public class ActiveAbilitiesClientHandler {
             return;
         }
 
-        var stackReference = reference.stackReference();
-
-        if (stackReference instanceof InventoryRelicStackReference inventoryReference) {
-            NetworkHandler.sendToServer(new C2SActivateAbility("inventory", inventoryReference.slot(), "", reference.ability(), stage));
-
-            return;
-        }
-
-        if (stackReference instanceof BaublesRelicStackReference baublesReference)
-            NetworkHandler.sendToServer(new C2SActivateAbility(RelicStackResolver.BAUBLES, baublesReference.slot(), "", reference.ability(), stage));
+        NetworkHandler.sendToServer(new C2SActivateAbility(stackReference, reference.ability(), stage));
     }
 
     private static void sendSynergyModeSwitch(AbilityReference reference) {
@@ -543,14 +532,7 @@ public class ActiveAbilitiesClientHandler {
 
         var nextMode = modes.get(Math.floorMod(modes.indexOf(synergyData.getMode()) + 1, modes.size()));
 
-        if (stackReference instanceof InventoryRelicStackReference(int slot)) {
-            NetworkHandler.sendToServer(new C2SSwitchSynergyMode("inventory", slot, "", reference.ability(), nextMode));
-
-            return;
-        }
-
-        if (stackReference instanceof BaublesRelicStackReference(int index))
-            NetworkHandler.sendToServer(new C2SSwitchSynergyMode(RelicStackResolver.BAUBLES, index, "", reference.ability(), nextMode));
+        NetworkHandler.sendToServer(new C2SSwitchSynergyMode(stackReference, reference.ability(), nextMode));
     }
 
     private static List<AbilityReference> getVisibleReferences(List<AbilityReference> references) {

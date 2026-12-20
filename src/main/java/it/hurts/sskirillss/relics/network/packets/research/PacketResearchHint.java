@@ -19,7 +19,6 @@ import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
 import it.hurts.sskirillss.relics.network.CustomPacketPayload;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.entity.player.EntityPlayerMP;
-import java.util.Random;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
@@ -71,37 +70,35 @@ public class PacketResearchHint implements CustomPacketPayload {
                 return;
             }
 
-            Random random = player.getRNG();
+            var data = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability);
+
+            if (data == null || !data.mayResearch())
+                return;
 
             // The amount comes from the client: a negative or huge one made the cost negative and paid the player.
-            var schemaSize = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getTemplate().getResearchTemplate().getLinks().size();
+            var schemaSize = data.getTemplate().getResearchTemplate().getLinks().size();
 
             if (amount < 1 || amount > Math.max(1, schemaSize))
                 return;
 
-            int cost = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().getHintPlayerExperienceCost() * amount;
+            var research = data.getResearchData();
+            var cost = (long) research.getHintPlayerExperienceCost() * amount;
 
-            if (EntityUtils.getPlayerTotalExperience(player) < cost)
+            if (cost > Integer.MAX_VALUE || EntityUtils.getPlayerTotalExperience(player) < cost)
                 return;
 
-            EntityUtils.giveExperiencePoints(player, -cost);
+            EntityUtils.giveExperiencePoints(player, -(int) cost);
 
             research(player, stack, amount);
 
-            if (relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().isComplete()) {
-                relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().setResearched(true);
+            var random = player.getRNG();
+
+            if (research.isComplete()) {
+                research.setResearched(true);
 
                 player.playerNetServerHandler.sendPacket(new S29PacketSoundEffect(RelicsSounds.FINISH_RESEARCH.getName(), player.posX, player.posY, player.posZ, 1F, 1F));
             } else
                 player.playerNetServerHandler.sendPacket(new S29PacketSoundEffect(RelicsSounds.CONNECT_STARS.getName(), player.posX, player.posY, player.posZ, 0.75F, 0.75F + random.nextFloat() * 0.5F));
-
-            try {
-                player.openContainer.getSlot(slot).putStack(stack);
-            } catch (Exception e) {
-                e.printStackTrace();
-
-                causeError(player);
-            }
         });
     }
 

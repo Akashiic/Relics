@@ -6,11 +6,10 @@ import it.hurts.sskirillss.relics.utils.mc.Effects;
 import it.hurts.sskirillss.relics.utils.mc.Particles;
 import it.hurts.sskirillss.relics.utils.mc.DamageSources;
 import it.hurts.sskirillss.relics.entities.compat.ModernEntity;
+import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.client.particles.GhostlyFogParticle;
-import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.init.RelicsMobEffects;
 import it.hurts.sskirillss.relics.items.relics.back.GhostlyMantleItem;
-import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.MathUtils;
 import it.hurts.sskirillss.relics.utils.TargetingUtils;
 import lombok.Getter;
@@ -24,21 +23,15 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.entity.Entity;
 import it.hurts.sskirillss.relics.entities.compat.EntityType;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
-import javax.annotation.Nullable;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
+import javax.annotation.Nullable;
 
 public class GhostlyFogEntity extends ModernEntity {
     public static final int PARTICLE_MIN_LIFETIME = 55;
     public static final int PARTICLE_RANDOM_LIFETIME_BOUND = 35;
-
-    private static final Map<String, Long> LAST_EXPOSURE_TICK = new HashMap<>();
-    private static long lastExposureCleanupTick = Long.MIN_VALUE;
 
     private static final EntityDataAccessor<Integer> OWNER_ID = SynchedEntityData.defineId(GhostlyFogEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> LIFETIME = SynchedEntityData.defineId(GhostlyFogEntity.class, EntityDataSerializers.INT);
@@ -171,17 +164,13 @@ public class GhostlyFogEntity extends ModernEntity {
         }
 
         var owner = this.getOwner();
+        var stack = this.getStack();
         var radius = this.getRadius();
         var gameTime = this.worldObj.getTotalWorldTime();
+        var targets = WorldUtils.getEntitiesOfClass(this.worldObj, EntityLivingBase.class, this.boundingBox.expand(radius, radius, radius),
+                entity -> entity != owner && entity.isEntityAlive() && TargetingUtils.canHarm(owner, entity, stack, "fog"));
 
-        if (lastExposureCleanupTick != gameTime && gameTime % 200L == 0L) {
-            lastExposureCleanupTick = gameTime;
-
-            LAST_EXPOSURE_TICK.values().removeIf(tick -> tick < gameTime - 200L);
-        }
-
-        for (var target : WorldUtils.getEntitiesOfClass(this.worldObj, EntityLivingBase.class, this.boundingBox.expand(radius, radius, radius),
-                entity -> entity != owner && entity.isEntityAlive() && TargetingUtils.canHarm(owner, entity, this.getStack(), "fog"))) {
+        for (var target : targets) {
             EntityUtils.persistentData(target).setFloat(GhostlyMantleItem.FOG_SUFFOCATION_DAMAGE_TAG, this.getSuffocationDamage());
             EntityUtils.persistentData(target).setLong(GhostlyMantleItem.FOG_SUFFOCATION_UNTIL_TAG, this.worldObj.getTotalWorldTime() + 5L);
 
@@ -190,34 +179,14 @@ public class GhostlyFogEntity extends ModernEntity {
             var fogAir = drainFogAir(target, this.getAirDrain(), gameTime);
 
             if (this.getTremorTicks() > 0)
-                TargetingUtils.addHarmfulEffect(target, Effects.instance(RelicsMobEffects.TREMOR, this.getTremorTicks(), 0, false, false), owner, this.getStack(), "fog");
+                TargetingUtils.addHarmfulEffect(target, Effects.instance(RelicsMobEffects.TREMOR, this.getTremorTicks(), 0, false, false), owner, stack, "fog");
 
             if (fogAir <= -20 && this.ticksExisted % 20 == 0)
                 target.attackEntityFrom(DamageSources.inWall(), 1F);
-
-            if (owner == null)
-                continue;
-
-            var key = owner.getUniqueID().toString() + ":" + target.getUniqueID().toString();
-
-            if (LAST_EXPOSURE_TICK.getOrDefault(key, Long.MIN_VALUE) == gameTime)
-                continue;
-
-            LAST_EXPOSURE_TICK.put(key, gameTime);
-
-            for (var stack : EntityUtils.findEquippedCurios(owner, RelicsItems.GHOSTLY_MANTLE.get())) {
-                var relic = (GhostlyMantleItem) stack.getItem();
-                var ability = relic.getRelicData(owner, stack).getAbilitiesData().getAbilityData("fog");
-
-                if (!ability.canPlayerUse(owner))
-                    continue;
-
-                ability.getStatisticData().getMetricData("fog_exposure").addValue(1D / 20D);
-                relic.getRelicData(owner, stack).getLevelingData().addExperience("fog", "fog_exposure", 1D / 20D);
-
-                break;
-            }
         }
+
+        if (owner != null && !targets.isEmpty())
+            GhostlyMantleItem.creditFogExposure(owner, stack, targets);
     }
 
     @Override

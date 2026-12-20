@@ -1,8 +1,10 @@
 package it.hurts.sskirillss.relics.handlers;
 
-import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
+import it.hurts.sskirillss.relics.api.events.relic.PlayerResearchChangedEvent;
+import it.hurts.sskirillss.relics.utils.mc.EventUtils;
 import it.hurts.sskirillss.relics.api.relics.PlayerResearchComponent;
 import it.hurts.sskirillss.relics.init.RelicsAttachments;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
@@ -51,6 +53,7 @@ public class PlayerResearchHandler {
 
     public static void set(EntityPlayerMP player, PlayerResearchComponent component) {
         RelicsAttachments.PLAYER_RESEARCH.set(player, component);
+        EventUtils.post(new PlayerResearchChangedEvent(player));
 
         PlayerResearchHandler.sync(player);
     }

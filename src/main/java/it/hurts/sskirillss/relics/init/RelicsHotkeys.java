@@ -14,6 +14,13 @@ public class RelicsHotkeys {
     public static final KeyMapping ACTIVE_ABILITIES_LIST = new KeyMapping("key.relics.active_abilities_list", Keyboard.KEY_LMENU, CATEGORY);
 
     /**
+     * Upstream reads the key straight from the window (it also works while a screen is open); {@link KeyMapping#isDown} does.
+     */
+    public static boolean isHeld(KeyMapping mapping) {
+        return !mapping.isUnbound() && mapping.isDown();
+    }
+
+    /**
      * Called from the client proxy during init.
      */
     public static void register() {

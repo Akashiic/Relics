@@ -3,7 +3,9 @@ package it.hurts.sskirillss.relics.items.relics.feet;
 import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
+import net.minecraft.util.ResourceLocation;
 import cpw.mods.fml.relauncher.SideOnly;
+import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.events.utility.FluidCollisionEvent;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
 import it.hurts.sskirillss.relics.api.relics.AbilityStatisticTemplate;
@@ -13,9 +15,12 @@ import it.hurts.sskirillss.relics.api.relics.abilities.AbilityTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourceTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.ExperienceSourcesTemplate;
 import it.hurts.sskirillss.relics.api.relics.abilities.stats.AbilityStatTemplate;
+import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatStacking;
+import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatStackingType;
 import it.hurts.sskirillss.relics.init.RelicsAttributes;
 import it.hurts.sskirillss.relics.init.RelicsDataComponents;
 import it.hurts.sskirillss.relics.init.RelicsItems;
+import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
 import it.hurts.sskirillss.relics.init.RelicsScalingModels;
 import it.hurts.sskirillss.relics.items.compat.InteractionHand;
 import it.hurts.sskirillss.relics.items.compat.InteractionResultHolder;
@@ -33,7 +38,7 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.ItemUtils;
 import it.hurts.sskirillss.relics.utils.KnownMovement;
 import it.hurts.sskirillss.relics.utils.MathUtils;
-import it.hurts.sskirillss.relics.utils.RelicStackingUtils;
+import it.hurts.sskirillss.relics.utils.RelicStacks;
 import it.hurts.sskirillss.relics.utils.SlotContext;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
 import it.hurts.sskirillss.relics.utils.mc.fluid.FluidState;
@@ -62,28 +67,36 @@ import it.hurts.sskirillss.relics.api.tooltip.TooltipImages;
 import it.hurts.sskirillss.relics.client.tooltip.FluidFlaskImage;
 import javax.annotation.Nullable;
 import java.util.*;
+import javax.annotation.Nullable;
 
 /**
  * Cut Glass Boot: stores fluids picked up from source blocks, places them back, walks on the fluids it holds and gets
  * faster over them. On 1.7.10 its tank is a Forge {@link IFluidContainerItem}; the stored list is drawn as tooltip text.
  */
 public class CutGlassBootItem extends WearableRelicItem implements IFluidContainerItem, TooltipImages.Provider {
+    private static final ResourceLocation SPEED_ATTRIBUTE = new ResourceLocation(Relics.MODID, "cut_glass_boot_speed");
     @Override
     public RelicTemplate constructDefaultRelicTemplate() {
         return RelicTemplate.builder()
                 .abilities(AbilitiesTemplate.builder()
                         .ability(AbilityTemplate.builder("glass")
                                 .stat(AbilityStatTemplate.builder("capacity")
+                                        .activeContainers(RelicsRelicContainers.HANDS.get())
+                                        .stacking(StatStackingType.PARALLEL)
                                         .initialValue(1D, 5D)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 50D)
-                                        .formatValue(value -> (int) MathUtils.round(value, 0) * 1000)
+                                        .rounding(Math::round)
+                                        .formatValue(value -> value.intValue() * 1000)
                                         .build())
                                 .stat(AbilityStatTemplate.builder("max_fluids")
+                                        .activeContainers(RelicsRelicContainers.HANDS.get())
+                                        .stacking(StatStackingType.PARALLEL)
                                         .initialValue(1D, 2D)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 10D)
-                                        .formatValue(value -> (int) MathUtils.round(value, 0))
+                                        .rounding(Math::round)
                                         .build())
                                 .stat(AbilityStatTemplate.builder("speed")
+                                        .stacking(StatStackingType.MULTIPLICATIVE)
                                         .initialValue(0.01D, 0.05D)
                                         .targetValue(RelicsScalingModels.MULTIPLICATIVE_BASE.get(), 0.1D)
                                         .formatValue(value -> (int) MathUtils.round(value * 100, 0))
@@ -119,84 +132,121 @@ public class CutGlassBootItem extends WearableRelicItem implements IFluidContain
         super.curioTick(slotContext, stack);
 
         var entity = slotContext.entity();
+
+        if (entity.worldObj.isRemote)
+            return;
+
+        var boots = EntityUtils.findEquippedCurios(entity, this);
+
+        if (boots.isEmpty() || boots.get(0) != stack)
+            return;
+
+        // Before 0.12.14 each boot had its own modifier: take off what an older version may have left on the player.
+        EntityUtils.removeAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MOVEMENT_SPEED, "glass"));
+
+        var copies = RelicStacks.lookup(entity, this, "glass");
+        var active = copies.active(ability -> true);
+        var speedCopies = copies.forStat("speed");
         var level = entity.worldObj;
-        var movementSpeedAttributeId = EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MOVEMENT_SPEED, "glass");
-
-        if (!this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").canPlayerUse(entity)) {
-            this.setSpeedBlend(stack, 0F);
-
-            EntityUtils.removeAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, movementSpeedAttributeId);
-
-            return;
-        }
-
-        if (level.isRemote)
-            return;
-
         var state = scanBelow(level, entity);
+        var fluid = state.getFluidKey();
+        var bonuses = new IdentityHashMap<ItemStack, Double>();
+        var walking = false;
+        var previousFluidBlend = 0F;
 
-        var attribute = RelicsAttributes.MOVEMENT_SPEED;
-        var operation = RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+        for (var entry : active) {
+            var boot = entry.stack();
 
-        var targetProgress = 0F;
-        var fluidAmount = 0;
-        var progressBeforeUpdate = this.getSpeedBlend(stack);
+            if (!boots.contains(boot))
+                continue;
 
-        if (state.getType() != Fluids.EMPTY) {
-            var entry = this.getFluidEntries(entity, stack).get(state.getFluidKey());
+            var stored = state.isEmpty() ? null : RelicsDataComponents.CUT_GLASS_BOOT_FLUIDS.getOrDefault(boot, Map.<String, FluidEntry>of()).get(fluid);
 
-            if (entry != null) {
-                targetProgress = 20F;
-                fluidAmount = entry.getAmount();
+            if (stored != null && entity.ticksExisted % 20 == 0) {
+                if (KnownMovement.of(entity).multiply(1, 0, 1).length() > 0)
+                    entry.addExperience("standing", 1);
+
+                entry.addMetric("duration", 1);
             }
+
+            if (!speedCopies.contains(boot))
+                continue;
+
+            var speed = entry.ability().getStatData("speed");
+            var sharedPenalty = sharesWalkingPenalty(speed.getTemplate().getStacking().getType());
+
+            if (stored != null) {
+                bonuses.put(boot, stored.getAmount() / 1000D * speed.getValue());
+
+                walking |= sharedPenalty;
+            } else if (sharedPenalty)
+                previousFluidBlend = Math.max(previousFluidBlend, this.getSpeedBlend(boot));
         }
 
-        if (targetProgress > 0F && entity.ticksExisted % 20 == 0) {
-            if (KnownMovement.of(entity).multiply(1, 0, 1).length() > 0)
-                this.getRelicData(entity, stack).getLevelingData().addExperience("glass", "standing", 1);
+        var rankedCopies = speedCopies.filter(entry -> entry.ability().getStatData("speed").getTemplate().getStacking().getType().ranksCopiesByStat());
+        var ranking = StatStacking.fromParticipants(rankedCopies, "speed");
+        var multiplier = 1D;
+        var perSlotMultiplier = 1D;
+        var longestBlend = 0F;
 
-            this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatisticData().getMetricData("duration").addValue(1);
-        }
+        for (var boot : boots) {
+            var bonus = bonuses.get(boot);
+            var speed = this.getRelicData(entity, boot).getAbilitiesData().getAbilityData("glass").getStatData("speed");
+            var template = speed.getTemplate();
+            var type = template == null ? null : template.getStacking().getType();
+            var sharedPenalty = sharesWalkingPenalty(type);
+            var progress = this.getSpeedBlend(boot);
 
-        var progress = progressBeforeUpdate;
+            if (!active.contains(boot) || !speedCopies.contains(boot) || bonus == null && sharedPenalty && walking)
+                progress = 0F;
+            else if (bonus == null)
+                progress = Math.max(0F, progress - 1F);
+            else
+                progress = Math.min(20F, (sharedPenalty ? Math.max(progress, previousFluidBlend) : progress) + 1F);
 
-        if (progress < targetProgress)
-            progress = Math.min(targetProgress, progress + 1F);
-        else if (progress > targetProgress)
-            progress = Math.max(targetProgress, progress - 1F);
+            this.setSpeedBlend(boot, progress);
 
-        this.setSpeedBlend(stack, progress);
-
-        var maxModifier = (float) (-0.5F + fluidAmount / 1000F * this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatData("speed").getValue());
-
-        if (targetProgress <= 0F && progressBeforeUpdate > 1.0E-4F) {
-            var attributeInstance = RelicsAttributes.instance(entity, attribute);
-
-            if (attributeInstance != null) {
-                var existing = attributeInstance.getModifier(EntityUtils.getAttributeUUID(movementSpeedAttributeId));
-
-                if (existing != null) {
-                    var ratioBeforeUpdate = progressBeforeUpdate / 20F;
-
-                    if (ratioBeforeUpdate > 1.0E-4F)
-                        maxModifier = (float) (existing.getAmount() / ratioBeforeUpdate);
-                }
+            if (progress == 0F) {
+                RelicsDataComponents.CUT_GLASS_BOOT_SPEED_BONUS.remove(boot);
+                continue;
             }
+
+            var efficiency = type == StatStackingType.PARALLEL ? 1D : ranking.efficiency(boot).orElseGet(speed::getStackingEfficiency);
+            var blend = progress / 20F;
+
+            if (bonus == null)
+                bonus = RelicsDataComponents.CUT_GLASS_BOOT_SPEED_BONUS.getOrDefault(boot, 0D);
+            else
+                RelicsDataComponents.CUT_GLASS_BOOT_SPEED_BONUS.set(boot, bonus);
+
+            if (sharedPenalty) {
+                multiplier *= 1D + bonus * efficiency * blend;
+                longestBlend = Math.max(longestBlend, progress);
+            } else
+                perSlotMultiplier *= 1D + (-0.5D + bonus) * efficiency * blend;
         }
 
-        var modifier = maxModifier * (progress / 20F);
+        var modifier = (float) ((multiplier - 0.5D * longestBlend / 20D) * perSlotMultiplier - 1D);
 
-        EntityUtils.resetAttribute(entity, attribute, modifier, operation, movementSpeedAttributeId);
+        if (modifier == 0F)
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, SPEED_ATTRIBUTE);
+        else
+            EntityUtils.resetAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, modifier, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, SPEED_ATTRIBUTE);
+    }
+
+    private static boolean sharesWalkingPenalty(StatStackingType type) {
+        return type == StatStackingType.MULTIPLICATIVE || type == StatStackingType.PARALLEL;
     }
 
     @Override
     public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
         super.onUnequip(slotContext, newStack, stack);
 
-        if (ItemUtils.item(stack) == ItemUtils.item(newStack))
-            return;
+        var entity = slotContext.entity();
 
-        EntityUtils.removeAttribute(slotContext.entity(), RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, RelicsAttributes.MOVEMENT_SPEED, "glass"));
+        // The boot taken off may still be listed while Baubles unequips it.
+        if (ItemUtils.item(stack) != ItemUtils.item(newStack) && EntityUtils.findEquippedCurios(entity, this).stream().allMatch(other -> other == stack))
+            EntityUtils.removeAttribute(entity, RelicsAttributes.MOVEMENT_SPEED, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, SPEED_ATTRIBUTE);
     }
 
     @Override
@@ -242,13 +292,13 @@ public class CutGlassBootItem extends WearableRelicItem implements IFluidContain
         for (var fluid : this.getFluidEntries(entity, stack).values())
             amount += fluid.getAmount();
 
-        var capacity = (int) MathUtils.round(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatData("capacity").getValue(), 0) * 1000;
+        var capacity = (int) this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatData("capacity").getValue() * 1000;
 
         return Math.max(amount, capacity);
     }
 
     public int getMaxFluidEntries(EntityLivingBase entity, ItemStack stack) {
-        var maxFluids = (int) MathUtils.round(this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatData("max_fluids").getValue(), 0);
+        var maxFluids = (int) this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glass").getStatData("max_fluids").getValue();
 
         return Math.max(this.getFluidEntries(entity, stack).size(), maxFluids);
     }
@@ -358,7 +408,9 @@ public class CutGlassBootItem extends WearableRelicItem implements IFluidContain
     public InteractionResultHolder<ItemStack> use(World level, EntityPlayer player, InteractionHand hand) {
         var stack = player.getHeldItem();
 
-        if (!this.getRelicData(player, stack).getAbilitiesData().getAbilityData("glass").canPlayerUse(player))
+        var ability = this.getRelicData(player, stack).getAbilitiesData().getAbilityData("glass");
+
+        if (!ability.getStatData("capacity").isAvailable())
             return InteractionResultHolder.pass(stack);
 
         // Source blocks only, as upstream's ClipContext.Fluid.SOURCE_ONLY (1.7.10's liquid raytrace stops at meta 0).
@@ -618,7 +670,7 @@ public class CutGlassBootItem extends WearableRelicItem implements IFluidContain
 
             var key = FluidState.fluidOf(event.getFluid()).getName();
 
-            for (var entry : RelicStackingUtils.stacks(entity, RelicsItems.CUT_GLASS_BOOT.get(), "glass")) {
+            for (var entry : RelicStacks.of(entity, RelicsItems.CUT_GLASS_BOOT.get(), "glass")) {
                 var fluids = ((CutGlassBootItem) entry.relic()).getFluidEntries(entity, entry.stack());
 
                 if (!fluids.containsKey(key))

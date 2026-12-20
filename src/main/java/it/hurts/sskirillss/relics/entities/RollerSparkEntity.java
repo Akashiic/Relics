@@ -145,6 +145,8 @@ public class RollerSparkEntity extends ModernThrowableProjectile {
     public void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
         tag.setFloat("damage", this.getDamage());
         tag.setFloat("ignite", this.getIgnite());
         tag.setBoolean("flawless", this.isFlawless());
@@ -154,6 +156,7 @@ public class RollerSparkEntity extends ModernThrowableProjectile {
     public void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
         this.setDamage(tag.getFloat("damage"));
         this.setIgnite(tag.getFloat("ignite"));
         this.setFlawless(tag.getBoolean("flawless"));

@@ -351,6 +351,8 @@ public class ReflectiveOrbEntity extends ModernThrowableProjectile {
     protected void addAdditionalSaveData(NBTTagCompound tag) {
         super.addAdditionalSaveData(tag);
 
+        if (this.getStack() != null)
+            tag.setTag("stack", this.getStack().writeToNBT(new NBTTagCompound()));
         tag.setFloat("damage", this.getDamage());
         tag.setBoolean("targeted", this.isTargeted());
         tag.setInteger("lifetime", this.getLifetime());
@@ -364,6 +366,7 @@ public class ReflectiveOrbEntity extends ModernThrowableProjectile {
     protected void readAdditionalSaveData(NBTTagCompound tag) {
         super.readAdditionalSaveData(tag);
 
+        this.setStack(ItemStack.loadItemStackFromNBT(tag.getCompoundTag("stack")));
         this.setDamage(tag.getFloat("damage"));
         this.setTargeted(tag.getBoolean("targeted"));
         this.setLifetime(tag.getInteger("lifetime"));

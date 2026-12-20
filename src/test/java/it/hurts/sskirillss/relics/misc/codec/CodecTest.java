@@ -5,7 +5,6 @@ import it.hurts.sskirillss.relics.api.relics.LevelingComponent;
 import it.hurts.sskirillss.relics.api.relics.OptionsComponent;
 import it.hurts.sskirillss.relics.api.relics.RelicComponent;
 import it.hurts.sskirillss.relics.api.relics.RelicStatisticComponent;
-import it.hurts.sskirillss.relics.api.relics.LockComponent;
 import it.hurts.sskirillss.relics.api.relics.ResearchComponent;
 import it.hurts.sskirillss.relics.api.relics.abilities.AbilitiesComponent;
 import it.hurts.sskirillss.relics.api.relics.abilities.AbilityComponent;
@@ -35,10 +34,8 @@ class CodecTest {
         var ability = AbilityComponent.EMPTY.toBuilder()
                 .stat("damage", stat)
                 .stat("radius", StatComponent.EMPTY)
-                .lock(LockComponent.builder().unlocks(3).build())
                 .mode("burst")
                 .activation(AbilityActivationComponent.builder().cooldown(40).cooldownCap(60).ticking(true).charge(2).build())
-                .points(5)
                 .enabled(false)
                 .build();
 
@@ -47,7 +44,7 @@ class CodecTest {
 
         return RelicComponent.EMPTY.toBuilder()
                 .abilities(AbilitiesComponent.EMPTY.toBuilder().ability("blast", ability).build())
-                .leveling(LevelingComponent.builder().rank(2).level(14).experience(37.5D).points(3).sourceExperience(sources).build())
+                .leveling(LevelingComponent.builder().rank(2).level(14).experience(37.5D).sourceExperience(sources).build())
                 .statistic(RelicStatisticComponent.EMPTY)
                 .options(OptionsComponent.builder().visuallyFlawless(false).build())
                 .build();
@@ -88,7 +85,7 @@ class CodecTest {
 
     @Test
     void missingRequiredFieldFails() {
-        assertThrows(CodecException.class, () -> LockComponent.CODEC.decode(new NBTTagCompound()));
+        assertThrows(CodecException.class, () -> RelicComponent.CODEC.decode(new NBTTagCompound()));
     }
 
     @Test
@@ -96,7 +93,7 @@ class CodecTest {
         var links = new HashMap<String, List<Integer>>();
         links.put("0", List.of(1, 2));
         links.put("3", List.of());
-        var research = new ResearchComponent(links, true);
+        var research = new ResearchComponent(links, true, true);
 
         assertEquals(research, ResearchComponent.CODEC.decode(ResearchComponent.CODEC.encode(research)));
     }
