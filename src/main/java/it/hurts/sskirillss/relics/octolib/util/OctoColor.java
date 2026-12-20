@@ -33,6 +33,10 @@ public record OctoColor(float r, float g, float b, float a) {
         return new OctoColor(from.r + (to.r - from.r) * t, from.g + (to.g - from.g) * t, from.b + (to.b - from.b) * t, from.a + (to.a - from.a) * t);
     }
 
+    public OctoColor lerp(OctoColor to, float t) {
+        return lerp(this, to, t);
+    }
+
     /**
      * Color at {@code t} (0..1) along evenly spaced stops.
      */
