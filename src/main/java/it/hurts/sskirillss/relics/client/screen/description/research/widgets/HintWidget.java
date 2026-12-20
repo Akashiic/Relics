@@ -149,8 +149,9 @@ public class HintWidget extends AbstractDescriptionWidget implements IHoverableW
         int requiredExperience = abilityData.getResearchData().getHintPlayerExperienceCost() * (Screen.hasShiftDown() ? template.getResearchTemplate().getLinks().size() : 1);
         long experience = EntityUtils.getPlayerTotalExperience(minecraft.thePlayer);
 
-        MutableComponent negativeStatus = Component.translatable("relics.description.relic.status.negative");
-        MutableComponent positiveStatus = Component.translatable("relics.description.relic.status.positive");
+        // Upstream reads relics.description.relic.status.*, keys no lang file has (the raw key showed in the hint).
+        MutableComponent negativeStatus = Component.literal("✘").withStyle(EnumChatFormatting.BOLD).withColor(DescriptionUtils.NEGATIVE_COLOR(true));
+        MutableComponent positiveStatus = Component.literal("✔").withStyle(EnumChatFormatting.BOLD).withColor(DescriptionUtils.POSITIVE_COLOR(true));
 
         List<MutableComponent> entries = Lists.newArrayList(
                 Component.translatable("relics.description.researching.research.hint.description").withStyle(EnumChatFormatting.BOLD).withStyle(EnumChatFormatting.UNDERLINE),
