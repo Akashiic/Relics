@@ -68,7 +68,7 @@ public class C2SChangeAbilityTargetingOption implements CustomPacketPayload, IRe
 
             var stack = DescriptionUtils.gatherRelicStack(player, this.getSlot());
 
-            if (!(stack.getItem() instanceof IRelicItem relic)) {
+            if (stack == null || !(stack.getItem() instanceof IRelicItem relic)) {
                 this.causeError(player);
 
                 return;
@@ -126,7 +126,13 @@ public class C2SChangeAbilityTargetingOption implements CustomPacketPayload, IRe
     }
 
     private static String readUtf(ByteBuf buffer) {
-        var bytes = new byte[buffer.readInt()];
+        var length = buffer.readInt();
+
+        // From the client: a length past what the packet holds (up to 2 GB) would be allocated before any check.
+        if (length < 0 || length > Math.min(buffer.readableBytes(), 32767))
+            throw new IllegalArgumentException("Invalid string length " + length);
+
+        var bytes = new byte[length];
 
         buffer.readBytes(bytes);
 

@@ -92,7 +92,7 @@ public final class RelicSlotDecorations {
         GL11.glEnable(GL11.GL_LIGHTING);
     }
 
-    public static void renderFlawlessBeams(ItemStack stack, int x, int y) {
+    public static void renderFlawlessBeams(ItemStack stack, int x, int y, float zLevel) {
         var player = MC.thePlayer;
 
         if (player == null || stack == null || !(stack.getItem() instanceof IRelicItem relic))
@@ -115,7 +115,8 @@ public final class RelicSlotDecorations {
         var time = player.ticksExisted + partialTicks;
 
         poseStack.pushPose();
-        poseStack.translate(x + 8F, y + 8F, -1F);
+        // Just behind the icon, which RenderItem draws at its zLevel + 50 (upstream draws them on the item's plane).
+        poseStack.translate(x + 8F, y + 8F, zLevel + 49F);
         poseStack.scale(16F, 16F, 16F);
 
         var beams = 8;

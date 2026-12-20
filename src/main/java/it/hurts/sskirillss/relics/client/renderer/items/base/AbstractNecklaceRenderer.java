@@ -54,7 +54,7 @@ public abstract class AbstractNecklaceRenderer<T extends EntityLivingBase, M ext
         this.model.getBodyPart().getChild("neck").render(poseStack, vertexConsumer, relic.getRelicData(player, stack).isVisuallyFlawless() ? LightTexture.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY);
 
         var deltaX = Mth.lerp(partialTicks, player.field_71091_bM, player.field_71094_bP) - Mth.lerp(partialTicks, player.prevPosX, player.posX);
-        var deltaY = Mth.lerp(partialTicks, player.field_71096_bN, player.field_71095_bQ) - Mth.lerp(partialTicks, player.prevPosY, player.boundingBox.minY);
+        var deltaY = Mth.lerp(partialTicks, player.field_71096_bN, player.field_71095_bQ) - Mth.lerp(partialTicks, player.prevPosY, player.posY);
         var deltaZ = Mth.lerp(partialTicks, player.field_71097_bO, player.field_71085_bR) - Mth.lerp(partialTicks, player.prevPosZ, player.posZ);
 
         var verticalMotion = Mth.clamp(deltaY * 10F, -6F, 32F);

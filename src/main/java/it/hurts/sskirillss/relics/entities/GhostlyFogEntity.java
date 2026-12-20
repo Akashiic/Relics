@@ -185,8 +185,8 @@ public class GhostlyFogEntity extends ModernEntity {
             EntityUtils.persistentData(target).setFloat(GhostlyMantleItem.FOG_SUFFOCATION_DAMAGE_TAG, this.getSuffocationDamage());
             EntityUtils.persistentData(target).setLong(GhostlyMantleItem.FOG_SUFFOCATION_UNTIL_TAG, this.worldObj.getTotalWorldTime() + 5L);
 
-            // 1.7.10 sets a living entity's air back to 300 every tick it is out of water, so the fog keeps its own count:
-            // drained while in the fog, regained 4 a tick (the modern rate) since the last exposure. To be checked in game.
+            // 1.7.10 sets a living entity's air back to 300 every tick it is out of water, so the fog keeps its own count,
+            // with the modern regain of 4 a tick. To be checked in game.
             var fogAir = drainFogAir(target, this.getAirDrain(), gameTime);
 
             if (this.getTremorTicks() > 0)
@@ -272,11 +272,10 @@ public class GhostlyFogEntity extends ModernEntity {
         var air = data.hasKey(FOG_AIR_TAG) ? data.getInteger(FOG_AIR_TAG) : 300;
         var last = data.getLong(FOG_AIR_TICK_TAG);
 
-        if (last == gameTime)
-            return air;
-
-        if (gameTime - last > 1)
-            air = (int) Math.min(300L, air + 4L * (gameTime - last - 1));
+        // Upstream: every cloud drains each tick, and vanilla gives 4 back each tick out of water. So the first cloud
+        // of a tick adds the 4 a tick since the last one (this tick's included), and every cloud then drains.
+        if (last != gameTime)
+            air = (int) Math.min(300L, air + 4L * Math.min(gameTime - last, 300L));
 
         air = Math.max(-20, air - Math.max(0, drain));
 

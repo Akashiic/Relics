@@ -65,13 +65,19 @@ public class PacketResearchHint implements CustomPacketPayload {
 
             ItemStack stack = DescriptionUtils.gatherRelicStack(player, slot);
 
-            if (!(stack.getItem() instanceof IRelicItem relic)) {
+            if (stack == null || !(stack.getItem() instanceof IRelicItem relic)) {
                 causeError(player);
 
                 return;
             }
 
             Random random = player.getRNG();
+
+            // The amount comes from the client: a negative or huge one made the cost negative and paid the player.
+            var schemaSize = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getTemplate().getResearchTemplate().getLinks().size();
+
+            if (amount < 1 || amount > Math.max(1, schemaSize))
+                return;
 
             int cost = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(ability).getResearchData().getHintPlayerExperienceCost() * amount;
 
@@ -100,7 +106,7 @@ public class PacketResearchHint implements CustomPacketPayload {
     }
 
     public void research(EntityLivingBase entity, ItemStack stack, int amount) {
-        if (!(stack.getItem() instanceof IRelicItem relic))
+        if (stack == null || !(stack.getItem() instanceof IRelicItem relic))
             return;
 
         var abilityData = relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData(ability);

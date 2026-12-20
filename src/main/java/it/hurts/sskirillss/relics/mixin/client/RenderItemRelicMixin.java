@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class RenderItemRelicMixin {
     @Inject(method = "renderItemAndEffectIntoGUI", at = @At("HEAD"), require = 0)
     private void relics$renderFlawlessBeams(FontRenderer font, TextureManager textures, ItemStack stack, int x, int y, CallbackInfo ci) {
-        RelicSlotDecorations.renderFlawlessBeams(stack, x, y);
+        RelicSlotDecorations.renderFlawlessBeams(stack, x, y, ((RenderItem) (Object) this).zLevel);
     }
 
     @Inject(method = "renderItemOverlayIntoGUI(Lnet/minecraft/client/gui/FontRenderer;Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/item/ItemStack;IILjava/lang/String;)V", at = @At("RETURN"), require = 0)

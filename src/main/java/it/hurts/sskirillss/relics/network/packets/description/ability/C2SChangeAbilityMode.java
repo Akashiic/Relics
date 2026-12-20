@@ -50,13 +50,17 @@ public class C2SChangeAbilityMode implements CustomPacketPayload, IRelicValidato
 
             var stack = DescriptionUtils.gatherRelicStack(player, this.getSlot());
 
-            if (!(stack.getItem() instanceof IRelicItem relic)) {
+            if (stack == null || !(stack.getItem() instanceof IRelicItem relic)) {
                 this.causeError(player);
 
                 return;
             }
 
             var abilityData = relic.getRelicData(player, stack).getAbilitiesData().getAbilityData(this.getAbility());
+
+            // The mode comes from the client: only one the ability has.
+            if (abilityData.getTemplate() == null || !abilityData.getTemplate().getModes().contains(this.getMode()))
+                return;
 
             var event = new AbilityModeSwitchEvent(player, stack, this.getAbility(), abilityData.getMode(), this.getMode());
 

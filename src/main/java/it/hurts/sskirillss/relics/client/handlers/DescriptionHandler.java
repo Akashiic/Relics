@@ -32,6 +32,8 @@ public class DescriptionHandler {
 
     private static Slot slot;
 
+    private static int slotId = -1;
+
     private static final int WIDTH = 200;
 
     @SubscribeEvent
@@ -64,7 +66,8 @@ public class DescriptionHandler {
         var hoveredSlot = slotUnderMouse(mc, screen);
         var menu = DescriptionUtils.getContainerMenu(player);
 
-        var oldId = slot == null ? -1 : slot.getSlotIndex();
+        // The slot's place in the container: an inventory index repeats across inventories (hotbar 0, Baubles 0).
+        var oldId = slotId;
         var id = -1;
 
         if (hoveredSlot != null) {
@@ -100,7 +103,9 @@ public class DescriptionHandler {
 
         var stack = slot.getStack();
 
-        if (slot.getSlotIndex() != oldId) {
+        slotId = id;
+
+        if (id != oldId) {
             ticksCount = 0;
             ticksCountOld = 0;
         }

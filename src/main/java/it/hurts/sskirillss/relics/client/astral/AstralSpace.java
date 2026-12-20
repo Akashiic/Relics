@@ -415,10 +415,46 @@ public class AstralSpace {
 
     @EventBusSubscriber(side = Side.CLIENT)
     public static class Events {
+        private static final int USE_REPEAT_TICKS = 4;
+
+        private static int useRepeat;
+
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase == TickEvent.Phase.END && AstralSpace.isEngaged())
                 AstralSpace.tick();
+
+            if (event.phase == TickEvent.Phase.END)
+                repeatUse();
+        }
+
+        /**
+         * Upstream withdraws on every use of the key, and holding it repeats that every 4 ticks (vanilla's right-click
+         * delay). The mouse event is cancelled here, so vanilla never sees the hold: it is read off the device. A key
+         * bound to the keyboard gets its first use here too.
+         */
+        private static void repeatUse() {
+            if (!AstralSpace.isLocked() || !AstralSpace.isActive() || MC.thePlayer == null || MC.currentScreen != null) {
+                useRepeat = 0;
+
+                return;
+            }
+
+            var code = MC.gameSettings.keyBindUseItem.getKeyCode();
+            var held = code < 0 ? org.lwjgl.input.Mouse.isButtonDown(code + 100) : code > 0 && org.lwjgl.input.Keyboard.isKeyDown(code);
+
+            if (!held) {
+                useRepeat = 0;
+
+                return;
+            }
+
+            if (useRepeat > 0 && --useRepeat > 0)
+                return;
+
+            AstralSpace.use();
+
+            useRepeat = USE_REPEAT_TICKS;
         }
 
         @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -452,6 +488,8 @@ public class AstralSpace {
 
             if (useItem) {
                 AstralSpace.use();
+
+                useRepeat = USE_REPEAT_TICKS;
 
                 return;
             }

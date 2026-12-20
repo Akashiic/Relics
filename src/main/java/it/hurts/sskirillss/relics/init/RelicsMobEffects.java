@@ -265,4 +265,8 @@ public class RelicsMobEffects {
             return get().id;
         }
     }
+
+    public static boolean isRelicsEffect(int id) {
+        return id >= 0 && id < Potion.potionTypes.length && Potion.potionTypes[id] instanceof it.hurts.sskirillss.relics.effects.RelicsPotion;
+    }
 }

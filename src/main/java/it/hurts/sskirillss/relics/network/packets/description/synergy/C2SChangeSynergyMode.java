@@ -50,7 +50,7 @@ public class C2SChangeSynergyMode implements CustomPacketPayload, IRelicValidato
 
             var stack = DescriptionUtils.gatherRelicStack(player, this.getSlot());
 
-            if (!(stack.getItem() instanceof IRelicItem relic)) {
+            if (stack == null || !(stack.getItem() instanceof IRelicItem relic)) {
                 this.causeError(player);
 
                 return;
