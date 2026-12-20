@@ -345,6 +345,30 @@ Left as they are:
 To be checked in game: the automatic scale on a real 1080p screen, the effect sync seen by a second player, stun on
 mobs, the astral hold.
 
+## UI audit (2026-12-20)
+
+A pass over the screens, HUD layers, tooltips and lang files:
+
+* The stun vignette (upstream's `StunEffectLayer`, a HUD layer) was never ported although its texture was: now drawn
+  while the player is stunned.
+* Seven lang values had a stray `%` (`10% of`, `%2$s% more`): 1.7.10 formats every translation with `String.format`,
+  which throws there, so those descriptions read "Format error: ..." in every language. Escaped as `%%`. Check new
+  lang lines by formatting every value with Java (a stray `%` is harmless on 1.21, which falls back to the raw text).
+* Translations that lost a placeholder: pt_BR Roller Skate (it held the flavour text instead of the description),
+  tr_TR Jellyfish charge, uk_UA Leafy disappearance, ja_JP hint cost.
+* The research hint's cost line printed the raw key `relics.description.relic.status.*` (no lang has it, upstream
+  neither): a coloured check or cross now.
+* The Discord and documentation buttons did nothing where AWT's `Desktop` is unsupported (many Linux desktops): they
+  fall back to LWJGL's `Sys.openURL`.
+* The tooltip Relics draws itself (without ChromaticTooltips) is kept inside the screen's top and left edges.
+
+Work in progress in the UI: `api/relics/wip/WipFeatures` lists features that exist but do nothing (or partly nothing)
+because a system is missing on 1.7.10. Their ability card gets a "WIP" mark (red: no effect; orange: partial) with
+the reason in its tooltip, and the ability page a line with the reason. Entries: Kinetic and Hunting Belt extra
+charm slots (Baubles Expanded's slots are fixed); partial: Midnight Mantle phase and Piglin Mask frenzy attack speed
+(no attack cooldown), greed on chest/fishing loot (no loot tables), Astral Satchel from the off hand (no off hand).
+Remove an entry once its system exists.
+
 ## Bug hunt and absent systems (2026-12-20, second pass)
 
 A read of the core and the relics' server code (the screens were audited apart) for bugs outside the upstream

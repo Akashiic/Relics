@@ -291,6 +291,13 @@ public final class RelicTooltips {
         if (y + height + 6 > screenHeight)
             y = screenHeight - height - 6;
 
+        // Kept on screen as the modern client does (1.7.10 let a tall tooltip or one near the left edge run off it).
+        if (x < 4)
+            x = 4;
+
+        if (y < 4)
+            y = 4;
+
         GL11.glPushMatrix();
         GL11.glTranslatef(0F, 0F, 300F);
 
