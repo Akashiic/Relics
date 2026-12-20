@@ -23,6 +23,10 @@ public final class MainThreadExecutor {
         (side.isClient() ? CLIENT : SERVER).add(task);
     }
 
+    public static void clearServer() {
+        SERVER.clear();
+    }
+
     private static void drain(Queue<Runnable> queue) {
         Runnable task;
 

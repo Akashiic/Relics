@@ -415,6 +415,8 @@ public class MidnightMantleItem extends WearableRelicItem {
                 var attackEffectiveness = mode.equals("full_moon") ? totalEffectiveness : 0D;
                 var healEffectiveness = mode.equals("new_moon") ? totalEffectiveness : 0D;
 
+                // WIP(attack cooldown): 1.7.10 has no attack cooldown, so the Full Moon attack speed bonus is kept on
+                // the attribute but changes nothing; the damage bonus works.
                 EntityUtils.resetAttribute(entity, RelicsAttributes.ATTACK_SPEED,
                         (float) (this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("phase").getStatData("attack_speed").getValue() * attackEffectiveness),
                         RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL,

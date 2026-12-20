@@ -112,5 +112,7 @@ public class Relics {
     public void serverStopped(FMLServerStoppedEvent event) {
         CacheHandler.clearTemplateCache();
         ServerScheduler.reset();
+        // Packets still queued for the stopped server would run in the next singleplayer world with a dead player.
+        it.hurts.sskirillss.relics.network.MainThreadExecutor.clearServer();
     }
 }

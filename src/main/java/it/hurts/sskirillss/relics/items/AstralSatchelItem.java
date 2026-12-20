@@ -66,6 +66,9 @@ import java.util.WeakHashMap;
  *
  * <p>1.7.10 adaptations: there is no off hand, so only the main inventory (36 slots) holds a satchel that can be
  * entered; the reach is the survival entity reach of 3 blocks; the chime is {@code note.pling}.
+ *
+ * <p>WIP(off hand): holding the satchel in the off hand, and quick-storing a dropped item with it there, wait for an
+ * off hand (vanilla 1.7.10 has none).
  */
 public class AstralSatchelItem extends RelicItem {
     public static final int MAX_ENTRIES = 64;

@@ -72,6 +72,8 @@ public abstract class WearableRelicItem extends RelicItem implements IBaubleExpa
     /**
      * Extra bauble slots granted while worn. Baubles Expanded slots are fixed at startup, so this is
      * informational only on 1.7.10.
+     *
+     * <p>WIP(dynamic bauble slots): nothing calls this yet (upstream's {@code CuriosApi.addSlotModifier}).
      */
     public RelicSlotModifier getSlotModifiers(EntityLivingBase entity, ItemStack stack) {
         return RelicSlotModifier.builder().build();

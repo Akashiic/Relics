@@ -36,6 +36,7 @@ public class C2SCycleFluid implements CustomPacketPayload {
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
+            // WIP(off hand): upstream also cycles a boot held in the off hand.
             var stack = player.getHeldItem();
 
             if (!(stack != null && stack.getItem() instanceof CutGlassBootItem item))

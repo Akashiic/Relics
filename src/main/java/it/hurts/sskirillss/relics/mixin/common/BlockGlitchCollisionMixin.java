@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -25,7 +26,8 @@ import java.util.WeakHashMap;
 @Mixin(Block.class)
 public abstract class BlockGlitchCollisionMixin {
     @Unique
-    private static final Map<Entity, long[]> relics$glitchCache = new WeakHashMap<>();
+    // Collisions run on the client and the integrated server's threads at once in singleplayer.
+    private static final Map<Entity, long[]> relics$glitchCache = Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * Bit 1: walks on air, bit 2: phases, as of the cached tick.

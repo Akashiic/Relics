@@ -86,7 +86,8 @@ public class SelfSacrificeProjectileEntity extends ModernThrowableProjectile imp
 
             TargetingUtils.hurtEnemy(target, source, damage, this.getStack(), "sacrifice");
 
-            if (this.getStack().getItem() instanceof SphereOfSelfSacrifice relic && this.getOwner() instanceof EntityLivingBase owner)
+            // The stack lives on the server only: the client's copy of the projectile reaches the target too.
+            if (!level.isRemote && this.getStack() != null && this.getStack().getItem() instanceof SphereOfSelfSacrifice relic && this.getOwner() instanceof EntityLivingBase owner)
                 relic.getRelicData(owner, this.getStack()).getAbilitiesData().getAbilityData("sacrifice").getStatisticData().getMetricData("blood_projectile_damage").addValue(damage);
 
             if (!level.isRemote)

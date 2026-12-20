@@ -895,6 +895,9 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem {
         /**
          * Greed's nullification (upstream's GreedLootModifier): an ore broken or a mob killed by a wearer may drop
          * nothing.
+         *
+         * <p>WIP(loot tables): upstream also empties chest and fishing loot through its global loot modifier; 1.7.10
+         * has no loot tables to hook, so only block and mob drops are nullified.
          */
         private static boolean nullifiesLoot(EntityPlayer player) {
             if (player == null || player.worldObj.isRemote)

@@ -345,6 +345,39 @@ Left as they are:
 To be checked in game: the automatic scale on a real 1080p screen, the effect sync seen by a second player, stun on
 mobs, the astral hold.
 
+## Bug hunt and absent systems (2026-12-20, second pass)
+
+A read of the core and the relics' server code (the screens were audited apart) for bugs outside the upstream
+comparison. Fixed:
+
+* Singleplayer can freeze: the step height bookkeeping (`RelicsAttributes.Events`) and the Glitchy Mantle's collision
+  cache (`BlockGlitchCollisionMixin`) were plain `WeakHashMap`s written by the client and the integrated server's
+  threads at once; a corrupted bucket loses entries or makes a lookup spin forever. Both are synchronized now.
+* The Sphere of Self Sacrifice's projectile read its stack on the client too, where it is always null: a client
+  crash whenever the client's copy reached the target before the server removed it.
+* The ability lock took the click count the client sent: one crafted packet broke the lock of an ability below the
+  required level. The server now adds one break per click, and only while the ability may be unlocked.
+* A Rider Flute mount stored in one dimension and called in another kept the old dimension (the Pet Bone had the same
+  bug, fixed in the first audit).
+* Particles "for everyone tracking the chunk" (Springy Boot, falling stars) were sent to a sphere centred at y 128:
+  players deep underground or high up missed them. They go to every player within view distance of the chunk now.
+* One scheduled task that threw (its entity gone, for example) crashed the server tick; it is logged now and the
+  other tasks run.
+* Packets queued for a stopped integrated server ran in the next world opened with a dead player; the queue is
+  cleared on server stop.
+
+Features waiting on systems 1.7.10 (or this pack) does not have, marked in the code with `// WIP(<system>):` and shown
+as WIP on the description screens (`api/relics/wip/WipFeatures`, from the UI audit):
+
+| Relic / ability | What does nothing yet | Missing system |
+|---|---|---|
+| Kinetic Belt, Hunting Belt / slots (Arsenal Expansion) | the whole ability (`getSlotModifiers` is never read) | Bauble slots added to one player at run time (Baubles Expanded fixes them at startup) |
+| Midnight Mantle / phase | the Full Moon attack speed bonus (the damage bonus works) | attack cooldown (1.9 combat) |
+| Piglin Mask / looting | the frenzy's attack speed bonus (the damage bonus works) | attack cooldown |
+| Ring of the Seven Deadly Sins / greed | emptying chest and fishing loot (block and mob drops work) | loot tables and global loot modifiers |
+| Astral Satchel / subspace | holding and quick-storing with it in the off hand | off hand |
+| Rider Flute, Cut Glass Boot | cycling the slot or fluid with it in the off hand | off hand |
+
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 
 * Relic tooltip frame drawn at full resolution (2026-12-01; it had come out at a quarter of it through the texture

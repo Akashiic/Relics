@@ -241,6 +241,8 @@ public class PiglinMaskItem extends WearableRelicItem {
 
             var modifier = stacks >= PiglinMaskItem.getMaxStacks() ? 3 : 1;
 
+            // WIP(attack cooldown): the frenzy's attack speed bonus changes nothing on 1.7.10 (no attack cooldown);
+            // its damage bonus works.
             EntityUtils.resetAttribute(slotContext, stack, RelicsAttributes.ATTACK_SPEED, (float) (stacks * this.getRelicData(entity, stack).getAbilitiesData().getAbilityData("looting").getStatData("attack_speed").getValue() * modifier), RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         }
     }

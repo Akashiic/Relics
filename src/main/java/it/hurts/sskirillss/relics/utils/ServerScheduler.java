@@ -62,8 +62,15 @@ public class ServerScheduler {
             if (cancelled)
                 return true;
 
-            if (ticks == 0)
-                task.run();
+            if (ticks == 0) {
+                // A task outlives the tick that scheduled it (its entity may be gone by now): one failure must not stop
+                // the server tick, nor the other tasks in the list.
+                try {
+                    task.run();
+                } catch (Exception e) {
+                    it.hurts.sskirillss.relics.Relics.LOGGER.error("Error in a scheduled Relics task", e);
+                }
+            }
 
             return --ticks < 0;
         }
