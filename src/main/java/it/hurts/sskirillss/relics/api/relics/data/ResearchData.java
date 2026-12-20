@@ -72,6 +72,13 @@ public class ResearchData {
 
     public void addLink(int from, int to) {
         var links = getLinks();
+        var stars = this.getAbilityData().getTemplate().getResearchTemplate().getStars();
+
+        // Links come from the client: only between two different stars of this research, once each way, and no more
+        // than the stars allow. Duplicates would count again toward completion.
+        if (from == to || stars == null || !stars.containsKey(from) || !stars.containsKey(to)
+                || links.containsEntry(from, to) || links.containsEntry(to, from) || links.size() >= stars.size() * stars.size())
+            return;
 
         links.put(from, to);
 

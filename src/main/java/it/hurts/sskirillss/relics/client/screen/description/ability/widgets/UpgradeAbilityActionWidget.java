@@ -116,9 +116,8 @@ public class UpgradeAbilityActionWidget extends AbstractAbilityActionWidget {
         var relic = (IRelicItem) stack.getItem();
         var ability = screen.getSelectedAbility();
 
-        var key = RelicsHotkeys.RESEARCH_RELIC.getKeyCode();
-
-        var hasShiftDown = key != GLFW.GLFW_KEY_UNKNOWN && Keyboard.isKeyDown(key);
+        // isDown handles unbound (0) and mouse buttons (negative codes), which Keyboard.isKeyDown would throw on.
+        var hasShiftDown = RelicsHotkeys.RESEARCH_RELIC.isDown();
 
         var newLine = Component.literal(" ");
 

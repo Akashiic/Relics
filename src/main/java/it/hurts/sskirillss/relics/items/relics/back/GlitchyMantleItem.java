@@ -578,7 +578,10 @@ public class GlitchyMantleItem extends WearableRelicItem {
                 var ability = relic.getRelicData(entity, stack).getAbilitiesData().getAbilityData("glitch");
                 var extraMultiplier = 1D + ability.getStatData("fall_damage").getValue();
 
-                event.distance = (float) (event.distance * extraMultiplier);
+                // Upstream multiplies the damage. 1.7.10 deals ceil(distance - 3), so the part past the 3 safe blocks
+                // is scaled: a short drop stays harmless, as upstream.
+                if (event.distance > 3F)
+                    event.distance = (float) (3D + (event.distance - 3D) * extraMultiplier);
 
                 relic.setForcedFall(stack, false);
 

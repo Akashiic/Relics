@@ -175,7 +175,8 @@ public class PiglinMaskItem extends WearableRelicItem {
                         .step(100)
                         .build())
                 .loot(LootTemplate.builder()
-                        .entry(LootEntries.BASTION)
+                        // 1.7.10 has no bastions: the nether fortress's chests (nether_bridge) stand in for them.
+                        .entry(LootEntries.BASTION, LootEntries.NETHER_LIKE)
                         .build())
                 .build();
     }

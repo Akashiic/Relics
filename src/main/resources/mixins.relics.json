@@ -20,7 +20,9 @@
     "common.WeightedRandomChestContentMixin",
     "common.ChestGenHooksCategoryMixin",
     "common.ContainerSlotClickMixin",
-    "common.NetHandlerPlayServerUseMixin"
+    "common.NetHandlerPlayServerUseMixin",
+    "common.ProjectileIllusionPassMixin",
+    "common.EntityLivingBaseEffectSyncMixin"
   ],
   "client": [
     "client.EntityPlayerSPMovementInputMixin",
@@ -34,7 +36,8 @@
     "client.NetHandlerPlayClientEffectMixin",
     "client.RendererLivingEntityMixin",
     "client.RenderItemRelicMixin",
-    "client.GuiScreenRelicTooltipMixin"
+    "client.GuiScreenRelicTooltipMixin",
+    "client.ScaledResolutionAutoScaleMixin"
   ],
   "server": [],
   "injectors": {

@@ -50,6 +50,8 @@ public class PetBoneItem extends ItemBase {
         tag.removeTag("Pos");
         tag.removeTag("Motion");
         tag.removeTag("Rotation");
+        // 1.7.10 saves the dimension too (upstream does not): the pet takes the one it is revived in.
+        tag.removeTag("Dimension");
 
         living.readFromNBT(tag);
         living.setLocationAndAngles(player.posX, player.boundingBox.minY, player.posZ, player.rotationYaw, player.rotationPitch);
@@ -124,6 +126,7 @@ public class PetBoneItem extends ItemBase {
             data.removeTag("Pos");
             data.removeTag("Motion");
             data.removeTag("Rotation");
+            data.removeTag("Dimension");
 
             var typeId = EntityList.getEntityString(entity);
 

@@ -210,9 +210,11 @@ public final class GuiGraphics {
 
         begin();
 
-        // Modern GuiGraphics#renderItem draws the item 150 in front of the pose; callers offset for it.
+        // Modern GuiGraphics#renderItem draws the item 150 in front of the pose; callers offset for it. 1.7.10's
+        // RenderItem adds 50 to its own zLevel first, so 100 here lands the icon on the same plane. Any other depth
+        // turns into a sideways slide on screens that turn the item about Y (the relic page's big card).
         GL11.glPushMatrix();
-        GL11.glTranslatef(0F, 0F, 150F);
+        GL11.glTranslatef(0F, 0F, 100F - ITEM_RENDERER.zLevel);
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
         RenderHelper.enableGUIStandardItemLighting();
 

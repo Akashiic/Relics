@@ -68,7 +68,7 @@ public class PacketManageLink implements CustomPacketPayload {
 
             ItemStack stack = DescriptionUtils.gatherRelicStack(player, slot);
 
-            if (!(stack.getItem() instanceof IRelicItem relic)) {
+            if (stack == null || !(stack.getItem() instanceof IRelicItem relic)) {
                 causeError(player);
 
                 return;

@@ -79,6 +79,8 @@ public class Relics {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        it.hurts.sskirillss.relics.init.RelicsRecipes.register();
+
         proxy.init(event);
     }
 

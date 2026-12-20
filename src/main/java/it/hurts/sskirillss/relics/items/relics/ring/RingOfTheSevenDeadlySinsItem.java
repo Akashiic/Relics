@@ -364,7 +364,10 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem {
                 for (var instance : allAttributes(entity)) {
                     var attribute = instance.getAttribute();
 
-                    if (blacklist.contains(attribute.getAttributeUnlocalizedName()))
+                    var name = attribute.getAttributeUnlocalizedName();
+
+                    // The config keeps upstream's modern ids; Relics' own gravity is named relics.gravity here.
+                    if (blacklist.contains(name) || (attribute == RelicsAttributes.GRAVITY && blacklist.contains("minecraft:generic.gravity")))
                         continue;
 
                     EntityUtils.resetAttribute(entity, attribute, (float) modifier, RelicAttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, EntityUtils.getAttributeId(slotContext, stack, attribute, "gluttony"));
@@ -917,12 +920,17 @@ public class RingOfTheSevenDeadlySinsItem extends WearableRelicItem {
 
         @SubscribeEvent
         public static void onHarvestDrops(BlockEvent.HarvestDropsEvent event) {
-            if (event.harvester != null && !event.isSilkTouching && isOre(event.block, event.blockMetadata) && nullifiesLoot(event.harvester))
+            if (event.harvester != null && isOre(event.block, event.blockMetadata) && nullifiesLoot(event.harvester))
                 event.drops.clear();
         }
 
         @SubscribeEvent
         public static void onLivingDrops(LivingDropsEvent event) {
+            // A player's drops are the inventory (PlayerDropsEvent is a LivingDropsEvent); upstream's loot modifier
+            // only empties loot tables, and a player's is empty.
+            if (event.entityLiving instanceof EntityPlayer)
+                return;
+
             if (event.source.getEntity() instanceof EntityPlayer player && nullifiesLoot(player))
                 event.setCanceled(true);
         }

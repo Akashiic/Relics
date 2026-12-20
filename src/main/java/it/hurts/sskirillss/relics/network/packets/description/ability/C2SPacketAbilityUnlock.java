@@ -52,7 +52,7 @@ public class C2SPacketAbilityUnlock implements CustomPacketPayload, IRelicValida
 
             var stack = DescriptionUtils.gatherRelicStack(player, slot);
 
-            if (!(stack.getItem() instanceof IRelicItem relic)) {
+            if (stack == null || !(stack.getItem() instanceof IRelicItem relic)) {
                 this.causeError(player);
 
                 return;
