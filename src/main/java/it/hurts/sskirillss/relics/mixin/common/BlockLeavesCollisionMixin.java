@@ -5,7 +5,7 @@ import it.hurts.sskirillss.relics.utils.EntityUtils;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,12 +24,16 @@ public abstract class BlockLeavesCollisionMixin {
     @Inject(method = "addCollisionBoxesToList", at = @At("HEAD"), cancellable = true)
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void relics$leavesCollision(World world, int x, int y, int z, AxisAlignedBB mask, List list, Entity entity, CallbackInfo ci) {
-        var self = (Block) (Object) this;
-
-        if (!(entity instanceof EntityLivingBase living) || self.getMaterial() != Material.leaves && !self.isLeaves(world, x, y, z))
+        // Runs for every block any entity's move touches. Only players wear the mantle (Baubles), so mobs leave first.
+        if (!(entity instanceof EntityPlayer living))
             return;
 
-        if (EntityUtils.findEquippedCurios(living, RelicsItems.LEAFY_MANTLE.get()).isEmpty())
+        var self = (Block) (Object) this;
+
+        if (self.getMaterial() != Material.leaves && !self.isLeaves(world, x, y, z))
+            return;
+
+        if (!EntityUtils.hasEquippedCurio(living, RelicsItems.LEAFY_MANTLE.get()))
             return;
 
         ci.cancel();

@@ -10,6 +10,8 @@ import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.items.relics.back.LeafyMantleItem;
 import it.hurts.sskirillss.relics.utils.EntityUtils;
 import it.hurts.sskirillss.relics.utils.RelicStacks;
+import it.hurts.sskirillss.relics.utils.TickMemo;
+import net.minecraft.entity.player.EntityPlayer;
 import it.hurts.sskirillss.relics.utils.RenderUtils;
 import it.hurts.sskirillss.relics.utils.data.GUIRenderer;
 import it.hurts.sskirillss.relics.utils.data.SpriteAnchor;
@@ -30,6 +32,10 @@ public class LeafyMantleHideLayer {
     private static final ResourceLocation TEXTURE = new ResourceLocation(Relics.MODID, "textures/hud/leafy_mantle_hide.png");
     private static final ResourceLocation VIGNETTE = new ResourceLocation("textures/misc/vignette.png");
 
+    // The worn mantle, looked up once per tick rather than every frame.
+    private final TickMemo<EntityPlayer, RelicStacks.Entry> mantle = new TickMemo<>(player ->
+            RelicStacks.lookup(player, RelicsItems.LEAFY_MANTLE.get(), "camouflage").located().withRank("disappearance").getController());
+
     @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Pre event) {
         if (event.type != RenderGameOverlayEvent.ElementType.ALL)
@@ -45,7 +51,7 @@ public class LeafyMantleHideLayer {
         if (player == null)
             return;
 
-        var mantle = RelicStacks.lookup(player, RelicsItems.LEAFY_MANTLE.get(), "camouflage").located().withRank("disappearance").getController();
+        var mantle = this.mantle.get(player);
 
         if (mantle == null)
             return;

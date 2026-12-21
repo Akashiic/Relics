@@ -3,9 +3,11 @@ package it.hurts.sskirillss.relics.client.renderer.sky;
 import it.hurts.sskirillss.relics.init.RelicsItems;
 import it.hurts.sskirillss.relics.octolib.util.OctoColor;
 import it.hurts.sskirillss.relics.utils.RelicStacks;
+import it.hurts.sskirillss.relics.utils.TickMemo;
 import it.hurts.sskirillss.relics.utils.mc.Mth;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.potion.Potion;
 import org.joml.Matrix4f;
@@ -57,8 +59,12 @@ public class MidnightMantleSkyRenderer {
         INSTANCE.render(partialTick, getMantle());
     }
 
+    // The worn mantle, looked up once per tick: both sky hooks ask for it every frame.
+    private static final TickMemo<EntityPlayer, RelicStacks.Entry> MANTLE = new TickMemo<>(player ->
+            RelicStacks.lookup(player, RelicsItems.MIDNIGHT_MANTLE.get(), "phase").located().getController());
+
     private static RelicStacks.Entry getMantle() {
-        return RelicStacks.lookup(MC.thePlayer, RelicsItems.MIDNIGHT_MANTLE.get(), "phase").located().getController();
+        return MANTLE.get(MC.thePlayer);
     }
 
     public static boolean shouldSuppressVanillaStars() {
@@ -73,8 +79,16 @@ public class MidnightMantleSkyRenderer {
     }
 
     private void render(float partialTick, RelicStacks.Entry mantle) {
-        var renderTime = MC.theWorld.getTotalWorldTime() + (double) partialTick;
         var now = System.nanoTime();
+
+        // Not worn and faded out: nothing to draw, so no GL state to push every frame.
+        if (mantle == null && currentTintAlpha <= 0.003F && currentStarAlpha == 0F) {
+            lastFrame = now;
+
+            return;
+        }
+
+        var renderTime = MC.theWorld.getTotalWorldTime() + (double) partialTick;
         // Upstream fades by the real time elapsed, in ticks.
         var realtimeTicks = lastFrame == 0L ? 1F : Math.min(20F, (now - lastFrame) / 50_000_000F);
 

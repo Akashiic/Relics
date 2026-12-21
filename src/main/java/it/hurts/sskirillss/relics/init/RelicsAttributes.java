@@ -9,7 +9,6 @@ import net.minecraft.entity.ai.attributes.RangedAttribute;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraftforge.event.entity.living.LivingEvent;
 
-import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -83,9 +82,10 @@ public final class RelicsAttributes {
     }
 
     public static class Events {
-        // Fired on the client and the integrated server's threads at once in singleplayer: an unsynchronized WeakHashMap
-        // written from both can corrupt its buckets (lost entries, or a get that never returns).
-        private final Map<EntityLivingBase, Float> appliedStep = Collections.synchronizedMap(new WeakHashMap<>());
+        // Fired for every living entity on the client and the integrated server's threads at once in singleplayer. Each
+        // side's entities are its own objects, so each thread keeps its own map: no lock shared by the two threads, and
+        // no map lookup at all while no entity of this side has a step height of its own.
+        private final ThreadLocal<Map<EntityLivingBase, Float>> appliedStep = ThreadLocal.withInitial(WeakHashMap::new);
 
         @SubscribeEvent
         public void onLivingUpdate(LivingEvent.LivingUpdateEvent event) {
@@ -93,15 +93,19 @@ public final class RelicsAttributes {
 
             // Step height: replace last tick's difference with this tick's.
             float step = (float) (value(entity, STEP_HEIGHT) - STEP_HEIGHT.getDefaultValue());
-            var previous = appliedStep.get(entity);
+            var applied = appliedStep.get();
 
-            if (previous != null || step != 0F) {
-                entity.stepHeight += step - (previous == null ? 0F : previous);
+            if (step != 0F || !applied.isEmpty()) {
+                var previous = applied.get(entity);
 
-                if (step == 0F)
-                    appliedStep.remove(entity);
-                else
-                    appliedStep.put(entity, step);
+                if (previous != null || step != 0F) {
+                    entity.stepHeight += step - (previous == null ? 0F : previous);
+
+                    if (step == 0F)
+                        applied.remove(entity);
+                    else
+                        applied.put(entity, step);
+                }
             }
 
             // Gravity, applied before 1.7.10 subtracts its own 0.08 in the movement code.

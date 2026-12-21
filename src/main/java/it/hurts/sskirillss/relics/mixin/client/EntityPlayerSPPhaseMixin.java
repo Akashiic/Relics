@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityPlayerSPPhaseMixin {
     @Inject(method = "func_145771_j", at = @At("HEAD"), cancellable = true, remap = false)
     private void relics$stayInBlocks(double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
-        if (GlitchyMantleItem.canPhase((EntityPlayerSP) (Object) this))
+        // Asked for the four corners of the player every tick: the state is looked up once per tick.
+        if ((GlitchyMantleItem.collisionState((EntityPlayerSP) (Object) this) & 2) != 0)
             cir.setReturnValue(false);
     }
 }

@@ -23,13 +23,21 @@ public abstract class WearableRelicItem extends RelicItem implements IBaubleExpa
      * Upstream Curios slot id of this relic ({@code back}, {@code belt}, {@code feet}, ...).
      */
     public String getCurioSlot() {
-        var slot = RelicSlots.curioSlotOf(it.hurts.sskirillss.relics.utils.ItemUtils.getId(this).getResourcePath());
+        // Asked every tick per worn relic; the registry name, and so the slot, never changes once registered.
+        var slot = curioSlot;
+
+        if (slot != null)
+            return slot;
+
+        slot = RelicSlots.curioSlotOf(it.hurts.sskirillss.relics.utils.ItemUtils.getId(this).getResourcePath());
 
         if (slot == null)
             throw new IllegalStateException(it.hurts.sskirillss.relics.utils.ItemUtils.getId(this) + " has no Curios slot in RelicSlots");
 
-        return slot;
+        return curioSlot = slot;
     }
+
+    private String curioSlot;
 
     @Override
     public String[] getBaubleTypes(ItemStack stack) {
@@ -86,8 +94,7 @@ public abstract class WearableRelicItem extends RelicItem implements IBaubleExpa
         var context = context(stack, entity);
 
         if (!entity.worldObj.isRemote) {
-            LegacyRelicDataMigration.migrate(this, stack, entity);
-            RelicInitializer.verify(this, stack);
+            RelicUpkeep.tick(this, stack, entity);
             applyAttributes(context, stack);
 
             if (entity.ticksExisted % 20 == 0)

@@ -45,14 +45,26 @@ public class RelicData {
     }
 
     public RelicTemplate getTemplate() {
+        // The same decoded data has the same template: skip the cache key event (see CacheHandler#getComponentTemplate).
+        var component = this.getComponent();
+        var memoized = component == RelicComponent.EMPTY ? null : CacheHandler.getComponentTemplate(component, this.getRelic());
+
+        if (memoized != null)
+            return memoized;
+
         var cacheKeyEvent = this.getTemplateCacheKeyEvent();
 
         if (!cacheKeyEvent.isCacheable())
             return this.createTemplate();
 
         var key = new CacheHandler.TemplateCacheKey(this.getRelic(), cacheKeyEvent.getEntries());
+        var template = CacheHandler.getOrCreateTemplate(key, cacheKey -> this.createTemplate());
 
-        return CacheHandler.getOrCreateTemplate(key, cacheKey -> this.createTemplate());
+        // Remembered for the data read before the event: a listener that wrote to the stack made new data anyway.
+        if (component != RelicComponent.EMPTY)
+            CacheHandler.putComponentTemplate(component, this.getRelic(), template);
+
+        return template;
     }
 
     private RelicTemplate createTemplate() {

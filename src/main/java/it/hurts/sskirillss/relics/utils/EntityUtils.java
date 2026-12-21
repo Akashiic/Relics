@@ -28,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -166,8 +167,11 @@ public class EntityUtils {
     /**
      * Stable modifier UUID derived from a modern-style modifier id (1.7.10 modifiers are keyed by UUID).
      */
+    // Worn relics check their modifiers every tick; an MD5 per check adds up. The ids are a small fixed set.
+    private static final Map<String, UUID> ATTRIBUTE_UUIDS = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static UUID getAttributeUUID(ResourceLocation id) {
-        return UUID.nameUUIDFromBytes(id.toString().getBytes(StandardCharsets.UTF_8));
+        return ATTRIBUTE_UUIDS.computeIfAbsent(id.toString(), key -> UUID.nameUUIDFromBytes(key.getBytes(StandardCharsets.UTF_8)));
     }
 
     public static ResourceLocation getAttributeId(SlotContext slotContext, ItemStack stack, IAttribute attribute) {
@@ -251,6 +255,28 @@ public class EntityUtils {
         var list = findEquippedCurios(entity, item);
 
         return list.isEmpty() ? null : list.getFirst();
+    }
+
+    /**
+     * Whether a bauble of the given item is worn, without building the list of {@link #findEquippedCurios}.
+     */
+    public static boolean hasEquippedCurio(Entity entity, Item item) {
+        if (!(entity instanceof EntityPlayer player))
+            return false;
+
+        var baubles = BaublesApi.getBaubles(player);
+
+        if (baubles == null)
+            return false;
+
+        for (var i = 0; i < baubles.getSizeInventory(); i++) {
+            var stack = baubles.getStackInSlot(i);
+
+            if (stack != null && stack.getItem() == item)
+                return true;
+        }
+
+        return false;
     }
 
     public static List<ItemStack> findEquippedCurios(Entity entity, Item item) {
