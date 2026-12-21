@@ -207,13 +207,19 @@ public abstract class BookmarkWidget extends AbstractDescriptionWidget implement
         return (phase == BookmarkTransition.Phase.ENTER ? -TRANSITION_DISTANCE : TRANSITION_DISTANCE) * (1F - eased);
     }
 
+    // Read once per widget: glGetTexLevelParameteri stalls the GPU pipeline, and this ran every frame for every bookmark.
+    private int animationSegments = -1;
+
     private int getAnimationSegments() {
+        if (animationSegments >= 0)
+            return animationSegments;
+
         Minecraft.getMinecraft().getTextureManager().bindTexture(new ResourceLocation(Relics.MODID, "textures/gui/description/general/bookmarks/" + this.getTextureId() + ".png"));
 
         var texHeight = GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT);
         var patternHeight = 21;
 
-        return (texHeight / patternHeight) - 1;
+        return animationSegments = Math.max(0, (texHeight / patternHeight) - 1);
     }
 
     private String getTextureId() {
