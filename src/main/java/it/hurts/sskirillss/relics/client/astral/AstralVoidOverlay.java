@@ -34,10 +34,16 @@ public class AstralVoidOverlay {
     }
 
     public static void render() {
-        var coverage = AstralSpace.getCoverage();
+        render(AstralSceneBuffer.getTexture(), AstralSpace.getCoverage(), (float) MC.displayWidth / Math.max(1, MC.displayHeight), AstralSpace.getPalette());
+    }
+
+    /**
+     * The sweep of {@code texture} over whatever is drawn, filling the current viewport.
+     */
+    static void render(int texture, float coverage, float aspect, AstralPalette palette) {
         var program = shader();
 
-        if (coverage <= 0.001F || program == null || AstralSceneBuffer.getTexture() == 0)
+        if (coverage <= 0.001F || program == null || texture == 0)
             return;
 
         GL11.glMatrixMode(GL11.GL_PROJECTION);
@@ -56,13 +62,15 @@ public class AstralVoidOverlay {
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glColor4f(1F, 1F, 1F, 1F);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, AstralSceneBuffer.getTexture());
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
 
         program.use();
         program.set("Sampler0", 0);
         program.set("Coverage", coverage);
         program.set("Time", AstralSpace.getTime());
-        program.set("Aspect", (float) MC.displayWidth / Math.max(1, MC.displayHeight));
+        program.set("Aspect", aspect);
+
+        palette.applyRim(program);
 
         var builder = Tessellator.instance;
 

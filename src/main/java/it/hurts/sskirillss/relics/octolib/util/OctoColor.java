@@ -7,6 +7,8 @@ public record OctoColor(float r, float g, float b, float a) {
     public static final OctoColor WHITE = new OctoColor(1F, 1F, 1F, 1F);
     public static final OctoColor BLACK = new OctoColor(0F, 0F, 0F, 1F);
     public static final OctoColor TRANSPARENT = new OctoColor(1F, 1F, 1F, 0F);
+    public static final OctoColor RED = new OctoColor(1F, 0F, 0F, 1F);
+    public static final OctoColor BLUE = new OctoColor(0F, 0F, 1F, 1F);
 
     public OctoColor(int argb) {
         this((argb >> 16 & 255) / 255F, (argb >> 8 & 255) / 255F, (argb & 255) / 255F, (argb >>> 24) / 255F);
@@ -31,6 +33,10 @@ public record OctoColor(float r, float g, float b, float a) {
 
     public static OctoColor lerp(OctoColor from, OctoColor to, float t) {
         return new OctoColor(from.r + (to.r - from.r) * t, from.g + (to.g - from.g) * t, from.b + (to.b - from.b) * t, from.a + (to.a - from.a) * t);
+    }
+
+    public OctoColor lerp(OctoColor to, float t) {
+        return lerp(this, to, t);
     }
 
     /**

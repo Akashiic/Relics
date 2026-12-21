@@ -1,5 +1,10 @@
 package it.hurts.sskirillss.relics.client.astral;
 
+import it.hurts.sskirillss.relics.client.renderer.sky.AstralSprites;
+import it.hurts.sskirillss.relics.client.renderer.sky.ConstellationRenderer;
+import it.hurts.sskirillss.relics.client.renderer.sky.ConstellationRenderer.ConstellationLine;
+import it.hurts.sskirillss.relics.client.renderer.sky.StarFieldRenderer;
+import it.hurts.sskirillss.relics.client.screen.description.relic.widgets.BigRelicCardWidget;
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
 import it.hurts.sskirillss.relics.utils.mc.Mth;
 import it.hurts.sskirillss.relics.utils.mc.Vec3;
@@ -18,9 +23,11 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.lwjgl.util.glu.Project;
 
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -28,23 +35,24 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Draws the inside of the satchel in place of the world: the nebula, the stars, the breathing wire sphere and its
- * nodes, the floating entries with their amounts, the flyers, the motes and a vignette.
+ * Draws the inside of the satchel in place of the world: the nebula dome with its grid shell, the stars and the
+ * constellations, the floating entries with their glows and merge links, the flyers, the sparks and a vignette.
  *
- * <p>1.7.10 adaptations: entries are drawn as dropped items by the vanilla item renderer (scaled to upstream's
- * 1.1-block size); they are not tinted by the distance fog, since the item renderer sets its own colors.
+ * <p>1.7.10 adaptations: the camera lives on the fixed-function matrix stack (the view is loaded there and the
+ * sprites are drawn under it); entries are drawn facing the camera by the dropped-item renderer, scaled to upstream's
+ * 1.1-block size, and are not tinted by the distance fog, since the item renderer sets its own colors.
  */
 public class AstralSpaceRenderer {
     private static final Minecraft MC = Minecraft.getMinecraft();
 
     private static final float ITEM_SIZE = 1.1F;
-    /** The size the 1.7.10 item renderer gives a dropped item (upstream divides by the ground model's scale). */
+    /** The size the 1.7.10 item renderer gives a dropped item (upstream draws the GUI model at its full size). */
     private static final float GROUND_SCALE = 0.5F;
+    private static final float GLOW_TEXTURE_SIZE = 32F;
+    private static final int GLOW_COLOR = 0x7596FF;
+    private static final int GLOW_ALPHA = 153;
     private static final float NEAR = 0.05F;
     private static final float FAR = 300F;
-    private static final int BASE_RINGS = 9;
-    private static final int BASE_MERIDIANS = 16;
-    private static final int BASE_SEGMENTS = 72;
 
     private static final Map<UUID, ItemVisual> VISUALS = new HashMap<>();
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
@@ -53,12 +61,17 @@ public class AstralSpaceRenderer {
     private static EntityItem dummy;
 
     private static class ItemVisual {
+        boolean visible;
+        Vec3 position;
         float hover;
-        float spin;
-
-        ItemVisual(float spin) {
-            this.spin = spin;
-        }
+        float matchGlow;
+        float size;
+        float glowSize;
+        int glowColor;
+        float mergeTarget;
+        float mergeGlow;
+        float yaw;
+        float roll;
     }
 
     public static void render(float partialTick, boolean buffered) {
@@ -76,7 +89,8 @@ public class AstralSpaceRenderer {
         lastFrameTime = time;
 
         var camera = AstralSpace.getCamera(partialTick);
-        var entries = AstralSpace.getEntries();
+        var palette = AstralSpace.getPalette();
+        var entries = AstralMotion.getRenderEntries();
         var zoom = 1F - Mth.clamp(AstralSpace.getSpeed(partialTick) / 0.4F, 0F, 1F) * 0.13F;
         // Upstream scales the projection's m00 and m11 by the zoom: the same as widening the field of view.
         var fov = (float) Math.toDegrees(2D * Math.atan(Math.tan(Math.toRadians(MC.gameSettings.fovSetting) / 2D) / zoom));
@@ -97,11 +111,9 @@ public class AstralSpaceRenderer {
         GL11.glPushMatrix();
         GL11.glLoadIdentity();
 
-        MATRIX.clear();
-        view.get(MATRIX);
-        GL11.glMultMatrix(MATRIX);
+        var clearColor = palette.clearColor();
 
-        GL11.glClearColor(0.015F, 0.008F, 0.05F, 1F);
+        GL11.glClearColor(clearColor.r(), clearColor.g(), clearColor.b(), clearColor.a());
         GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
 
         GL11.glDisable(GL11.GL_FOG);
@@ -114,39 +126,52 @@ public class AstralSpaceRenderer {
         GL11.glShadeModel(GL11.GL_SMOOTH);
         GL11.glColor4f(1F, 1F, 1F, 1F);
 
-        AstralStarField.renderDome(time, camera);
+        var hurtIntensity = player.hurtTime > 0 ? (player.hurtTime - partialTick) / player.maxHurtTime : 0F;
+
+        AstralDomeRenderer.render(view, time, camera, hurtIntensity, (float) AstralSpace.getRadius(), palette);
+
+        MATRIX.clear();
+        view.get(MATRIX);
+        GL11.glMultMatrix(MATRIX);
 
         var right = new Vector3f(view.m00(), view.m10(), view.m20());
         var up = new Vector3f(view.m01(), view.m11(), view.m21());
 
-        GL11.glPushMatrix();
-        GL11.glTranslated(-camera.x, -camera.y, -camera.z);
-
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-        AstralStarField.renderStars(right, up, time);
+        var stars = palette.stars();
 
+        GL11.glPushMatrix();
+        GL11.glTranslated(-camera.x, -camera.y, -camera.z);
+
+        StarFieldRenderer.renderSpace(AstralSprites.IDENTITY, right, up, time, stars.background(), stars.fog());
+
+        GL11.glPopMatrix();
+
+        // The constellations hang at the sky's distance and turn with the time of day, like the overworld's.
+        var sky = StarFieldRenderer.skyMatrix(AstralSprites.IDENTITY, MC.theWorld.getCelestialAngle(partialTick));
+
+        ConstellationRenderer.render(sky, MC.theWorld.getTotalWorldTime() + (double) partialTick, stars.constellations(), 1F, true);
+
+        GL11.glPushMatrix();
+        GL11.glTranslated(-camera.x, -camera.y, -camera.z);
+
+        GL11.glDisable(GL11.GL_CULL_FACE);
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glDepthMask(true);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-        var breath = 1F + 0.015F * Mth.sin(time * 0.9F);
+        var aimed = AstralSpace.updateAim(entries, camera, partialTick);
 
-        renderShell(time, camera, breath);
-
-        var aimed = AstralSpace.pick(entries, partialTick);
-
-        renderItems(entries, partialTick, time, delta, aimed, camera, projection, view, yaw, pitch);
+        renderItems(entries, partialTick, time, delta, aimed, camera, projection, view, right, up, yaw, pitch);
 
         GL11.glEnable(GL11.GL_TEXTURE_2D);
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glEnable(GL11.GL_DEPTH_TEST);
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glDepthMask(false);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
         GL11.glColor4f(1F, 1F, 1F, 1F);
-
-        renderNodes(right, up, time, camera, breath);
 
         AstralFX.render(right, up, partialTick, time);
 
@@ -155,7 +180,7 @@ public class AstralSpaceRenderer {
 
         GL11.glPopMatrix();
 
-        renderOverlay();
+        renderOverlay(palette);
 
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glPopMatrix();
@@ -173,127 +198,224 @@ public class AstralSpaceRenderer {
             AstralSceneBuffer.unbind();
     }
 
-    private static double density() {
-        return AstralSpace.getRadius() / AstralSatchelItem.DEFAULT_RADIUS;
-    }
+    private static void renderItems(List<AstralSatchelItem.Entry> entries, float partialTick, float time, float delta, int aimed, Vec3 camera, Matrix4f projection, Matrix4f view, Vector3f right, Vector3f up, float yaw, float pitch) {
+        var radius = (float) AstralSpace.getRadius();
+        var viewProjection = new Matrix4f(projection).mul(view);
+        var resolution = new ScaledResolution(MC, MC.displayWidth, MC.displayHeight);
+        var halfWidth = resolution.getScaledWidth() * 0.5F;
+        var halfHeight = resolution.getScaledHeight() * 0.5F;
+        var flawless = AstralSpace.isVisuallyFlawless();
+        var glowOffset = new Vector3f(right).add(up).div(GLOW_TEXTURE_SIZE);
+        var ids = new HashSet<UUID>();
 
-    private static int rings() {
-        return Mth.clamp((int) Math.round(BASE_RINGS * density()), 5, 41) | 1;
-    }
+        var target = aimed < 0 ? null : entries.get(aimed);
 
-    private static int meridians() {
-        return Mth.clamp((int) Math.round(BASE_MERIDIANS * density()), 8, 64);
-    }
+        AstralTooltip.beginFrame(target == null ? null : target.id(), time, viewProjection, camera);
 
-    private static int segments() {
-        return Mth.clamp((int) Math.round(BASE_SEGMENTS * density() / 2D) * 2, 36, 288);
-    }
+        for (var i = 0; i < entries.size(); i++) {
+            var entry = entries.get(i);
+            var id = entry.id();
+            var visual = VISUALS.computeIfAbsent(id, key -> new ItemVisual());
+            var matches = target != null && i != aimed && AstralSatchelItem.isSameItemSameComponents(entry.stack(), target.stack());
 
-    private static Vec3 spherePoint(int ring, int meridian, float rotation, float radius) {
-        var latitude = (float) Math.PI * ring / (rings() + 1) - (float) Math.PI / 2F;
-        var longitude = rotation + (float) Math.PI * 2F * meridian / meridians();
+            ids.add(id);
 
-        return new Vec3(Mth.cos(latitude) * Mth.cos(longitude) * radius, Mth.sin(latitude) * radius, Mth.cos(latitude) * Mth.sin(longitude) * radius);
-    }
+            visual.hover = Mth.lerp(Mth.clamp(delta * 14F, 0F, 1F), visual.hover, i == aimed ? 1F : 0F);
+            visual.matchGlow = approach(visual.matchGlow, matches ? 1F : 0F, delta * 5F);
 
-    private static float near(double x, double y, double z, Vec3 camera) {
-        var dx = x - camera.x;
-        var dy = y - camera.y;
-        var dz = z - camera.z;
-        var distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            var hover = visual.hover;
+            var position = AstralMotion.getPosition(entry, partialTick, hover);
+            var point = new Vector4f((float) (position.x - camera.x), (float) (position.y - camera.y), (float) (position.z - camera.z), 1F);
 
-        return Mth.clamp(1.2F - distance / (float) (AstralSpace.getRadius() * 1.3D), 0.18F, 1F);
-    }
+            viewProjection.transform(point);
 
-    private static void renderShell(float time, Vec3 camera, float breath) {
-        var radius = (float) AstralSpace.getRadius() * breath;
-        var rotation = time * 0.03F;
-        var builder = Tessellator.instance;
+            var birth = AstralMotion.getBirth(entry);
+            var size = ITEM_SIZE * birth * (1F + AstralSpace.HOVER_GROWTH * hover) * AstralMotion.getPulse(id);
 
-        GL11.glDisable(GL11.GL_TEXTURE_2D);
+            var fog = Mth.lerp(Math.max(hover, visual.matchGlow), Mth.clamp(1.15F - (float) camera.distanceTo(position) / (radius * 1.6F), 0F, 1F), 1F);
 
-        builder.startDrawingQuads();
+            visual.position = position;
+            visual.mergeTarget = 0F;
+            visual.glowSize = size * (1.85F + 0.35F * hover) * (float) Math.sqrt(fog);
+            var extent = Math.max(size, visual.glowSize);
 
-        for (var ring = 1; ring <= rings(); ring++) {
-            var latitude = (float) Math.PI * ring / (rings() + 1) - (float) Math.PI / 2F;
-            var ringRadius = Mth.cos(latitude) * radius;
-            var height = Mth.sin(latitude) * radius;
-            var base = ring == (rings() + 1) / 2 ? 120 : 62;
+            visual.visible = size > 0F && point.w > 0F && Math.abs(point.x) < point.w + extent * projection.m00() && Math.abs(point.y) < point.w + extent * projection.m11();
 
-            for (var i = 0; i < segments(); i++) {
-                var a1 = rotation + (float) Math.PI * 2F * i / segments();
-                var a2 = rotation + (float) Math.PI * 2F * (i + 1) / segments();
+            if (!visual.visible)
+                continue;
 
-                segment(builder, Mth.cos(a1) * ringRadius, height, Mth.sin(a1) * ringRadius, Mth.cos(a2) * ringRadius, height, Mth.sin(a2) * ringRadius, base, time, camera, radius);
+            var phase = (id.hashCode() & 0xFF) * 0.1F;
+            var motion = AstralMotion.getSlideEnergy(id);
+
+            visual.glowColor = flawless ? 0xFFB840 : getGlowColor(entry.stack());
+            visual.size = size;
+            visual.yaw = Mth.sin(time * 0.75F + phase) * 18F * (1F - hover) + motion * 25F;
+            visual.roll = Mth.sin(time * 1.1F + phase) * 3.5F * (1F - hover) - motion * 14F;
+
+            var x = (1F + point.x / point.w) * halfWidth;
+            var y = (1F - point.y / point.w) * halfHeight;
+            var labelRadius = size * projection.m11() * halfHeight / (2F * point.w);
+
+            AstralTooltip.add(entry, x, y, labelRadius, birth * (1F - motion));
+        }
+
+        VISUALS.keySet().retainAll(ids);
+
+        var links = new ArrayList<ConstellationLine>(AstralMotion.getAttractions().size());
+        // The links are laid out in view space (upstream: the pose's matrix).
+        var eye = new Matrix4f(view).translate((float) -camera.x, (float) -camera.y, (float) -camera.z);
+
+        for (var pair : AstralMotion.getAttractions()) {
+            if (!AstralMotion.isAttracting(pair))
+                continue;
+
+            var first = VISUALS.get(pair.first());
+            var second = VISUALS.get(pair.second());
+
+            if (first == null || second == null || first.position == null || second.position == null || !first.visible && !second.visible)
+                continue;
+
+            var distance = first.position.distanceTo(second.position);
+            var closeness = Mth.clamp((AstralSatchelItem.MERGE_RANGE - distance) / (AstralSatchelItem.MERGE_RANGE - AstralMotion.ATTRACT_CONTACT), 0D, 1D);
+
+            first.mergeTarget = second.mergeTarget = 0.5F + 0.5F * (float) closeness;
+
+            ConstellationLine.addLink(links, eye.transformPosition(first.position.toVector3f()), eye.transformPosition(second.position.toVector3f()), (pair.first().hashCode() & 0xFF) * 0.1F);
+        }
+
+        GL11.glEnable(GL11.GL_BLEND);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        GL11.glDepthMask(false);
+
+        var glow = AstralSprites.begin(AstralSprites.STAR_GLOW);
+        var matrix = AstralSprites.IDENTITY;
+
+        for (var visual : VISUALS.values()) {
+            visual.mergeGlow = approach(visual.mergeGlow, visual.mergeTarget, delta * 5F);
+
+            if (!visual.visible)
+                continue;
+
+            var position = visual.position;
+            var glowSize = visual.glowSize;
+
+            AstralSprites.quad(glow, matrix, position.x - glowOffset.x * glowSize, position.y - glowOffset.y * glowSize,
+                    position.z - glowOffset.z * glowSize, right, up, glowSize, 0F, visual.glowColor, GLOW_ALPHA);
+
+            var highlight = Mth.lerp(visual.mergeGlow, 0.6F * visual.matchGlow, 1F);
+
+            if (highlight > 0F) {
+                var boost = glowSize * (float) Math.sqrt(highlight);
+
+                AstralSprites.quad(glow, matrix, position.x - glowOffset.x * boost, position.y - glowOffset.y * boost,
+                        position.z - glowOffset.z * boost, right, up, boost, 0F, visual.glowColor, GLOW_ALPHA);
             }
         }
 
-        for (var meridian = 0; meridian < meridians(); meridian++) {
-            var longitude = rotation + (float) Math.PI * 2F * meridian / meridians();
+        AstralSprites.end(glow);
 
-            for (var i = 0; i < segments() / 2; i++) {
-                var l1 = (float) Math.PI * i / (segments() / 2F) - (float) Math.PI / 2F;
-                var l2 = (float) Math.PI * (i + 1) / (segments() / 2F) - (float) Math.PI / 2F;
+        GL11.glPushMatrix();
+        GL11.glLoadIdentity();
 
-                segment(builder,
-                        Mth.cos(l1) * Mth.cos(longitude) * radius, Mth.sin(l1) * radius, Mth.cos(l1) * Mth.sin(longitude) * radius,
-                        Mth.cos(l2) * Mth.cos(longitude) * radius, Mth.sin(l2) * radius, Mth.cos(l2) * Mth.sin(longitude) * radius, 62, time, camera, radius);
-            }
-        }
+        ConstellationRenderer.renderLinks(links, MC.theWorld.getTotalWorldTime() + (double) partialTick, AstralSpace.getPalette().stars().links());
 
-        builder.draw();
+        GL11.glPopMatrix();
+
+        GL11.glDepthMask(true);
+        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
         GL11.glEnable(GL11.GL_TEXTURE_2D);
-    }
+        GL11.glEnable(GL11.GL_ALPHA_TEST);
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glEnable(GL12.GL_RESCALE_NORMAL);
+        GL11.glColor4f(1F, 1F, 1F, 1F);
 
-    private static void segment(Tessellator builder, float x1, float y1, float z1, float x2, float y2, float z2, int base, float time, Vec3 camera, float radius) {
-        var direction = new Vector3f(x2 - x1, y2 - y1, z2 - z1);
-        var middle = new Vector3f((x1 + x2) * 0.5F - (float) camera.x, (y1 + y2) * 0.5F - (float) camera.y, (z1 + z2) * 0.5F - (float) camera.z);
-        var side = direction.cross(middle, new Vector3f());
+        RenderHelper.enableStandardItemLighting();
 
-        if (side.lengthSquared() < 1.0E-8F)
-            return;
+        for (var entry : entries) {
+            var visual = VISUALS.get(entry.id());
 
-        side.normalize(0.0026F * middle.length());
+            if (visual == null || !visual.visible)
+                continue;
 
-        var first = shade(x1, y1, z1, base, time, camera, radius);
-        var second = shade(x2, y2, z2, base, time, camera, radius);
-
-        builder.setColorRGBA(first[0] >> 16 & 255, first[0] >> 8 & 255, first[0] & 255, first[1]);
-        builder.addVertex(x1 - side.x, y1 - side.y, z1 - side.z);
-        builder.addVertex(x1 + side.x, y1 + side.y, z1 + side.z);
-        builder.setColorRGBA(second[0] >> 16 & 255, second[0] >> 8 & 255, second[0] & 255, second[1]);
-        builder.addVertex(x2 + side.x, y2 + side.y, z2 + side.z);
-        builder.addVertex(x2 - side.x, y2 - side.y, z2 - side.z);
-    }
-
-    private static int[] shade(float x, float y, float z, int base, float time, Vec3 camera, float radius) {
-        var near = near(x, y, z, camera);
-        var pulse = 0.6F + 0.4F * Mth.sin(time * 1.4F - y * 0.45F + x * 0.15F);
-        var color = AstralSprites.mix(0x966EFF, 0x5AC8FF, Mth.clamp(y / radius * 0.5F + 0.5F, 0F, 1F));
-
-        color = AstralSprites.mix(color, 0x3A1E80, (1F - near) * 0.75F);
-
-        return new int[]{color, Mth.clamp((int) (base * near * pulse * 1.6F), 0, 255)};
-    }
-
-    private static void renderNodes(Vector3f right, Vector3f up, float time, Vec3 camera, float breath) {
-        var builder = AstralSprites.begin(AstralSprites.SPARK);
-        var rotation = time * 0.03F;
-        var radius = (float) AstralSpace.getRadius() * breath;
-
-        for (var ring = 1; ring <= rings(); ring++) {
-            for (var meridian = 0; meridian < meridians(); meridian++) {
-                var point = spherePoint(ring, meridian, rotation, radius);
-                var pulse = 0.5F + 0.5F * Mth.sin(time * 1.8F + ring * 0.9F + meridian * 0.7F);
-                var near = near(point.x, point.y, point.z, camera);
-                var alpha = Mth.clamp((int) (150F * near * 1.6F * (0.5F + 0.5F * pulse)), 0, 255);
-
-                AstralSprites.quad(builder, point.x, point.y, point.z, right, up, 0.22F + 0.2F * pulse, 0F, 0x7A68FF, alpha);
-            }
+            renderItem(entry.stack(), visual.position, visual.size, visual.yaw, visual.roll, yaw, pitch);
         }
 
-        AstralSprites.end(builder);
+        for (var flyer : AstralMotion.getFlyers()) {
+            var progress = AstralMotion.getFlyerProgress(flyer);
+            var position = AstralMotion.getFlyerPosition(flyer, partialTick);
+
+            renderItem(flyer.stack(), position, ITEM_SIZE * (1F - progress), 0F, -18F * Mth.sin(progress * Mth.PI), yaw, pitch);
+        }
+
+        RenderHelper.disableStandardItemLighting();
+
+        GL11.glDisable(GL12.GL_RESCALE_NORMAL);
+        GL11.glDisable(GL11.GL_ALPHA_TEST);
+        GL11.glDisable(GL11.GL_CULL_FACE);
+    }
+
+    private static float approach(float value, float target, float step) {
+        return value < target ? Math.min(value + step, target) : Math.max(value - step, target);
+    }
+
+    static int getGlowColor(ItemStack stack) {
+        var color = multiply(BigRelicCardWidget.getItemColor(stack), stack.getItem().getColorFromItemStack(stack, 0));
+        var red = color >> 16 & 255;
+        var green = color >> 8 & 255;
+        var blue = color & 255;
+        var peak = Math.max(red, Math.max(green, blue));
+
+        if (peak == 0)
+            return GLOW_COLOR;
+
+        return AstralSprites.mix(GLOW_COLOR, (red * 255 / peak) << 16 | (green * 255 / peak) << 8 | blue * 255 / peak, 0.75F);
+    }
+
+    private static int multiply(int a, int b) {
+        var red = (a >> 16 & 255) * (b >> 16 & 255) / 255;
+        var green = (a >> 8 & 255) * (b >> 8 & 255) / 255;
+        var blue = (a & 255) * (b & 255) / 255;
+
+        return red << 16 | green << 8 | blue;
+    }
+
+    /**
+     * An entry facing the camera, swayed by its yaw and roll (upstream: the GUI model turned by the view's
+     * conjugate).
+     */
+    private static void renderItem(ItemStack stack, Vec3 position, float size, float yaw, float roll, float viewYaw, float viewPitch) {
+        if (size <= 0F)
+            return;
+
+        var scale = size / GROUND_SCALE;
+
+        GL11.glPushMatrix();
+        GL11.glTranslated(position.x, position.y, position.z);
+        // The inverse of the view rotation (upstream: the conjugate of the view quaternion).
+        GL11.glRotatef(-(viewYaw + 180F), 0F, 1F, 0F);
+        GL11.glRotatef(-viewPitch, 1F, 0F, 0F);
+        GL11.glRotatef(yaw, 0F, 1F, 0F);
+        GL11.glRotatef(roll, 0F, 0F, 1F);
+        GL11.glScalef(scale, scale, scale);
+        // The dropped-item renderer lifts the item by about its own height.
+        GL11.glTranslatef(0F, -0.25F, 0F);
+
+        drawItem(stack);
+
+        GL11.glPopMatrix();
+    }
+
+    private static void drawItem(ItemStack stack) {
+        var entity = dummy(MC.theWorld, stack);
+        Render render = RenderManager.instance.getEntityRenderObject(entity);
+
+        if (render == null)
+            return;
+
+        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
+
+        render.doRender(entity, 0D, 0D, 0D, 0F, 0F);
     }
 
     private static EntityItem dummy(World world, ItemStack stack) {
@@ -311,184 +433,7 @@ public class AstralSpaceRenderer {
         return dummy;
     }
 
-    /**
-     * One item, the way a dropped item is drawn, at the current transform, full bright.
-     */
-    private static void drawItem(ItemStack stack) {
-        var entity = dummy(MC.theWorld, stack);
-        Render render = RenderManager.instance.getEntityRenderObject(entity);
-
-        if (render == null)
-            return;
-
-        OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240F, 240F);
-
-        render.doRender(entity, 0D, 0D, 0D, 0F, 0F);
-    }
-
-    private static void renderItems(List<AstralSatchelItem.Entry> entries, float partialTick, float time, float delta, int aimed, Vec3 camera, Matrix4f projection, Matrix4f view, float yaw, float pitch) {
-        var viewProjection = new Matrix4f(projection).mul(view);
-        var cornerRight = new Vec3(view.m00(), view.m10(), view.m20()).scale(0.55D);
-        var cornerUp = new Vec3(view.m01(), view.m11(), view.m21()).scale(0.55D);
-        var ids = new HashSet<UUID>();
-        var labelPosition = Vec3.ZERO;
-        var labelRadius = 0F;
-
-        for (var entry : entries)
-            ids.add(entry.id());
-
-        VISUALS.keySet().retainAll(ids);
-
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-        GL11.glEnable(GL11.GL_ALPHA_TEST);
-        GL11.glEnable(GL11.GL_CULL_FACE);
-        GL11.glEnable(org.lwjgl.opengl.GL12.GL_RESCALE_NORMAL);
-        GL11.glColor4f(1F, 1F, 1F, 1F);
-
-        RenderHelper.enableStandardItemLighting();
-
-        for (var i = 0; i < entries.size(); i++) {
-            var entry = entries.get(i);
-            var id = entry.id();
-            var birth = AstralMotion.getBirth(entry);
-            var phase = (id.hashCode() & 0xFF) * 0.1F;
-            var visual = VISUALS.computeIfAbsent(id, created -> new ItemVisual(phase * 40F));
-
-            visual.hover += ((i == aimed ? 1F : 0F) - visual.hover) * Mth.clamp(delta * 12F, 0F, 1F);
-            visual.spin += Mth.lerp(visual.hover, 25F, 70F) * delta * (birth < 1F ? 3F - 2F * birth : 1F) * (1F + 8F * AstralMotion.getSlideEnergy(id));
-
-            var position = AstralMotion.getPosition(entry, partialTick);
-            var toCamera = camera.subtract(position);
-            var distance = (float) toCamera.length();
-
-            if (distance > 0.001F)
-                position = position.add(toCamera.scale(Math.min(0.35F * visual.hover, distance) / distance));
-
-            if (i == aimed)
-                labelPosition = position;
-
-            var scale = ITEM_SIZE / GROUND_SCALE * (1F + 0.2F * visual.hover) * birth * AstralMotion.getPulse(id);
-            var sliding = AstralMotion.getSlideFraction(id, 0F) < 1D;
-
-            for (var copy = AstralMotion.getCopies(entry.amount()) - 1; copy >= 0; copy--) {
-                var lag = copy * AstralMotion.FLY_STAGGER;
-                var shift = copy == 0 ? Vec3.ZERO : getClusterOffset(id, copy).scale(AstralMotion.getSlideFraction(id, lag));
-                var spot = sliding && copy > 0 ? position.add(AstralMotion.getPosition(entry, partialTick, lag).subtract(AstralMotion.getPosition(entry, partialTick, 0F))) : position;
-                var copyScale = copy == 0 ? scale : scale * 0.9F;
-
-                GL11.glPushMatrix();
-                GL11.glTranslated(spot.x + shift.x, spot.y + shift.y, spot.z + shift.z);
-                GL11.glRotatef(visual.spin + copy * 57F, 0F, 1F, 0F);
-                GL11.glRotatef(Mth.sin(time * 0.8F + phase + copy) * 8F, 0F, 0F, 1F);
-                GL11.glScalef(copyScale, copyScale, copyScale);
-                // The dropped-item renderer lifts the item by about its own height.
-                GL11.glTranslatef(0F, -0.25F, 0F);
-
-                drawItem(entry.stack());
-
-                GL11.glPopMatrix();
-            }
-
-            if (entry.amount() > 1)
-                renderAmount(entry.amount(), position.add(cornerRight).subtract(cornerUp), birth, yaw, pitch);
-
-            var center = project(position, camera, viewProjection);
-            var corner = project(position.add(cornerRight).subtract(cornerUp), camera, viewProjection);
-
-            if (i == aimed && center != null && corner != null)
-                labelRadius = Math.abs(corner[0] - center[0]);
-        }
-
-        for (var flyer : AstralMotion.getFlyers()) {
-            var progress = AstralMotion.getFlyerProgress(flyer);
-            var position = AstralMotion.getFlyerPosition(flyer, partialTick);
-            var scale = ITEM_SIZE / GROUND_SCALE * Mth.lerp(progress, 1.2F, 0.2F);
-
-            GL11.glPushMatrix();
-            GL11.glTranslated(position.x, position.y, position.z);
-            GL11.glRotatef(time * 420F, 0F, 1F, 0F);
-            GL11.glScalef(scale, scale, scale);
-            GL11.glTranslatef(0F, -0.25F, 0F);
-
-            drawItem(flyer.stack());
-
-            GL11.glPopMatrix();
-        }
-
-        RenderHelper.disableStandardItemLighting();
-
-        GL11.glDisable(org.lwjgl.opengl.GL12.GL_RESCALE_NORMAL);
-        GL11.glDisable(GL11.GL_ALPHA_TEST);
-        GL11.glDisable(GL11.GL_CULL_FACE);
-
-        if (aimed >= 0 && aimed < entries.size()) {
-            var point = project(labelPosition, camera, viewProjection);
-
-            if (point != null)
-                AstralSpace.setLabel(entries.get(aimed).stack(), point[0], point[1], labelRadius, VISUALS.get(entries.get(aimed).id()).hover);
-            else
-                AstralSpace.fadeLabel(delta * 7F);
-        } else {
-            AstralSpace.fadeLabel(delta * 7F);
-        }
-    }
-
-    /**
-     * The amount at the entry's lower right corner, facing the camera and seen through everything.
-     */
-    private static void renderAmount(int amount, Vec3 anchor, float birth, float yaw, float pitch) {
-        var font = MC.fontRenderer;
-        var text = AstralTooltip.format(amount);
-        var textScale = 0.035F * birth;
-
-        GL11.glPushMatrix();
-        GL11.glTranslated(anchor.x, anchor.y, anchor.z);
-        // The inverse of the view rotation (upstream: the conjugate of the view quaternion).
-        GL11.glRotatef(-(yaw + 180F), 0F, 1F, 0F);
-        GL11.glRotatef(-pitch, 1F, 0F, 0F);
-        GL11.glScalef(textScale, -textScale, textScale);
-
-        RenderHelper.disableStandardItemLighting();
-        GL11.glDisable(GL11.GL_DEPTH_TEST);
-        GL11.glDisable(GL11.GL_CULL_FACE);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-
-        var x = -font.getStringWidth(text);
-        var y = -font.FONT_HEIGHT + 1;
-
-        font.drawString(text, x + 1, y + 1, 0xFF3F3F3F);
-        font.drawString(text, x, y, 0xFFFFFFFF);
-
-        GL11.glEnable(GL11.GL_DEPTH_TEST);
-        GL11.glEnable(GL11.GL_CULL_FACE);
-        GL11.glColor4f(1F, 1F, 1F, 1F);
-        RenderHelper.enableStandardItemLighting();
-
-        GL11.glPopMatrix();
-    }
-
-    private static Vec3 getClusterOffset(UUID id, int copy) {
-        var angle = copy * 2.4F + (id.hashCode() & 0xFF) * 0.05F;
-        var radius = 0.22F + 0.05F * copy;
-
-        return new Vec3(Mth.cos(angle) * radius, copy % 2 == 0 ? 0.1D : -0.1D, Mth.sin(angle) * radius);
-    }
-
-    private static float[] project(Vec3 position, Vec3 camera, Matrix4f viewProjection) {
-        var point = new Vector4f((float) (position.x - camera.x), (float) (position.y - camera.y), (float) (position.z - camera.z), 1F);
-
-        viewProjection.transform(point);
-
-        if (point.w <= 0.01F)
-            return null;
-
-        var resolution = new ScaledResolution(MC, MC.displayWidth, MC.displayHeight);
-
-        return new float[]{(point.x / point.w * 0.5F + 0.5F) * resolution.getScaledWidth(), (1F - (point.y / point.w * 0.5F + 0.5F)) * resolution.getScaledHeight()};
-    }
-
-    private static void renderOverlay() {
+    private static void renderOverlay(AstralPalette palette) {
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glPushMatrix();
         GL11.glLoadIdentity();
@@ -505,6 +450,11 @@ public class AstralSpaceRenderer {
         var steps = 40;
         var inner = 0.62F;
         var outer = 1.6F;
+        var edge = palette.vignette().getARGB();
+        var red = edge >> 16 & 255;
+        var green = edge >> 8 & 255;
+        var blue = edge & 255;
+        var alpha = edge >>> 24;
 
         vignette.startDrawingQuads();
 
@@ -512,12 +462,12 @@ public class AstralSpaceRenderer {
             var a1 = (float) Math.PI * 2F * i / steps;
             var a2 = (float) Math.PI * 2F * (i + 1) / steps;
 
-            vignette.setColorRGBA(6, 2, 22, 0);
+            vignette.setColorRGBA(red, green, blue, 0);
             vignette.addVertex(Mth.cos(a1) * inner, Mth.sin(a1) * inner, -0.5F);
-            vignette.setColorRGBA(6, 2, 22, 185);
+            vignette.setColorRGBA(red, green, blue, alpha);
             vignette.addVertex(Mth.cos(a1) * outer, Mth.sin(a1) * outer, -0.5F);
             vignette.addVertex(Mth.cos(a2) * outer, Mth.sin(a2) * outer, -0.5F);
-            vignette.setColorRGBA(6, 2, 22, 0);
+            vignette.setColorRGBA(red, green, blue, 0);
             vignette.addVertex(Mth.cos(a2) * inner, Mth.sin(a2) * inner, -0.5F);
         }
 

@@ -122,7 +122,7 @@ registered; the server boots with them on Crucible and every mixin below is appl
 | Shield of Retaliation | `ProjectileCompat` for 1.7.10's projectile kinds; captured projectiles held by placing them each tick; cooldown on the stack |
 | Ring of the Seven Deadly Sins | cursed through Baubles `canUnequip`; greed via `EnchantmentHelperGreedMixin` and drop events; lust via `EntityAIMateLustMixin` + `EntityJoinWorldEvent` (also Crucible); the hurt timer counts down in the worn tick too (upstream's Curios calls `inventoryTick` on worn stacks) |
 | Rider Flute | horses/donkeys/mules and saddled pigs; capture through `EntityInteractEvent` |
-| Astral Satchel | main inventory only (no off hand); reach 3 blocks; `note.pling` for the chime; entering by `onItemRightClick`, use and attack read from `MouseEvent`; the world is replaced in `EntityRenderer#renderWorld` (`EntityRendererAstralMixin`); entries drawn by the dropped-item renderer, not fog-tinted; nebula and void shaders as GLSL 120 copies in `shaders/legacy` (`GlslProgram`), without them a plain background and a cut at half transition; texts translated from upstream's Russian to English and Portuguese |
+| Astral Satchel | main inventory only (no off hand); reach 3 blocks; `note.pling` for the chime; entering by `onItemRightClick`, use and attack read from `MouseEvent`; the world is replaced in `EntityRenderer#renderWorld` (`EntityRendererAstralMixin`); entries drawn by the dropped-item renderer, not fog-tinted; nebula and void shaders as GLSL 120 copies in `shaders/legacy` (`GlslProgram`), without them a plain background and a cut at half transition; storage window as described under Upstream 0.12.14 |
 | Glitchy Mantle | air and phase collision (`BlockGlitchCollisionMixin`), no push out of blocks on the client (`EntityPlayerSPPhaseMixin`); the illusion is drawn by its own renderer (owner's skin on a biped, not the copied pose) |
 
 Chest loot (`level/RelicChestLoot`): a relic may be added when a chest is filled through
@@ -399,7 +399,7 @@ as WIP on the description screens (`api/relics/wip/WipFeatures`, from the UI aud
 | Midnight Mantle / phase | the Full Moon attack speed bonus (the damage bonus works) | attack cooldown (1.9 combat) |
 | Piglin Mask / looting | the frenzy's attack speed bonus (the damage bonus works) | attack cooldown |
 | Ring of the Seven Deadly Sins / greed | emptying chest and fishing loot (block and mob drops work) | loot tables and global loot modifiers |
-| Astral Satchel / subspace | holding and quick-storing with it in the off hand | off hand |
+| Astral Satchel / subspace | entering from the off hand, and swapping entries with the off hand slot | off hand |
 | Rider Flute, Cut Glass Boot | cycling the slot or fluid with it in the off hand | off hand |
 
 ## Upstream 0.12.14 (2026-12-20)
@@ -429,8 +429,22 @@ and the obsolete leveling points, ability points and lock keys are removed. The 
 stats and research are kept. As upstream, spent leveling points and the experience paid for ability upgrades are not
 refunded.
 
-Left for a second change: the Astral Satchel rework (tier 2 storage overlay, glow), the sky renderers and the GUI
-relic aura and tooltip particles.
+The second change brought the rest of 0.12.14:
+
+* Astral Satchel rework: ranks emergency exit (1), storage management (3) and infinite stacks (5); stats radius,
+  cooldown, window scale and immortality duration; metrics for visits, time in the subspace and prevented deaths.
+  Deposits go through `ItemTossEvent` (Q, clicks outside the window, creative drops) instead of upstream's client
+  mixins. Swapping uses the hotbar only (off hand WIP).
+* Astral space visuals: shader dome with nebula and shell grid (`astral_nebula.fsh`), the new star field and
+  constellations, item glows and merge links, the void rim colours of the palette (golden when visually flawless).
+* Storage window (rank 3): right-click the satchel in an inventory. Container screens give their raw mouse and
+  keyboard events to `AstralStorageOverlay` first (`GuiScreenAstralStorageMixin`, 1.7.10 has no screen input
+  events) and the window is drawn on `DrawScreenEvent.Post`. Differences: the window grows out of the vanilla tooltip
+  box and reveals its contents as it grows (no offscreen void sweep), the pickup scale pulse on the cursor item is
+  not drawn, the creative screen works on the player's inventory menu, and the off hand swap key is absent.
+* Sky renderers (`client/renderer/sky`), the relic aura in GUIs and the tooltip particle fixes.
+* Texts: the astral keys from upstream in en_US and ru_RU, by hand in pt_BR; quick storage and immortality keys are
+  gone with those modifiers.
 
 ## Verified in game (TEOF 6.5 client + Crucible server copy, 2026-11-27)
 

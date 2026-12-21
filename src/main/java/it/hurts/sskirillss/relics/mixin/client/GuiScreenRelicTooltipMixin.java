@@ -34,6 +34,12 @@ public abstract class GuiScreenRelicTooltipMixin {
 
     @Inject(method = "renderToolTip", at = @At("HEAD"), cancellable = true, require = 0)
     private void relics$renderRelicTooltip(ItemStack stack, int mouseX, int mouseY, CallbackInfo ci) {
+        if (it.hurts.sskirillss.relics.client.astral.AstralStorageOverlay.hidesTooltip(stack)) {
+            ci.cancel();
+
+            return;
+        }
+
         if (stack == null || !(stack.getItem() instanceof IRelicItem) || cpw.mods.fml.common.Loader.isModLoaded("chromatictooltips"))
             return;
 
