@@ -171,7 +171,7 @@
     ]
   },
   "shield_of_retaliation_deflect": {
-    "category": "players",
+    "category": "player",
     "sounds": [
       {
         "name": "shield_of_retaliation/deflect1",
@@ -192,7 +192,7 @@
     ]
   },
   "shield_of_retaliation_projectile": {
-    "category": "players",
+    "category": "player",
     "sounds": [
       {
         "name": "shield_of_retaliation/projectile1",
@@ -217,7 +217,7 @@
     ]
   },
   "shield_of_retaliation_release": {
-    "category": "players",
+    "category": "player",
     "sounds": [
       {
         "name": "shield_of_retaliation/release",
