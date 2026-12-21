@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.client.compat;
 
+import it.hurts.sskirillss.relics.client.screen.base.ITickingWidget;
+import it.hurts.sskirillss.relics.client.screen.utils.ParticleStorage;
 import it.hurts.sskirillss.relics.utils.mc.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
@@ -54,6 +56,31 @@ public abstract class Screen extends GuiScreen {
     }
 
     public void tick() {
+        tickRelicsWidgets();
+    }
+
+    /**
+     * Port of upstream's {@code ScreenMixin#tick} (injected at the head of {@code Screen#tick}): ages the screen's
+     * particles and ticks every {@link ITickingWidget}. Without it the bookmark hover/transition, the scrollbars'
+     * velocity and lerp, and the plates' animations never advanced.
+     */
+    private void tickRelicsWidgets() {
+        var particles = ParticleStorage.getParticlesData().get(this.getClass());
+
+        if (particles != null) {
+            for (var data : new ArrayList<>(particles)) {
+                data.tick(this);
+
+                if (data.getLifeTime() <= 0)
+                    particles.remove(data);
+                else
+                    data.setLifeTime(data.getLifeTime() - 1);
+            }
+        }
+
+        for (var listener : new ArrayList<>(children))
+            if (listener instanceof AbstractButton && listener instanceof ITickingWidget widget)
+                widget.onTick();
     }
 
     public void onClose() {
@@ -190,6 +217,13 @@ public abstract class Screen extends GuiScreen {
 
         for (var renderable : new ArrayList<>(renderables))
             renderable.render(guiGraphics, mouseX, mouseY, partialTick);
+
+        // Upstream's ScreenMixin#render (tail of Screen#render): the screen's particles over its widgets.
+        var particles = ParticleStorage.getParticlesData().get(this.getClass());
+
+        if (particles != null)
+            for (var data : new ArrayList<>(particles))
+                data.render(this, guiGraphics, mouseX, mouseY, partialTick);
     }
 
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
