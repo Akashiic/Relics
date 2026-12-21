@@ -33,12 +33,12 @@ import java.util.Map;
  * aura colors); a visually flawless relic gets the style's flawless colors plus eight turning rays.
  * <p>
  * 1.7.10: drawn from {@code RenderItemRelicMixin} just behind the icon, with a {@code #version 130} copy of upstream's
- * shader in {@code shaders/legacy/relic_aura.*}. Without that shader no aura is drawn.
+ * shader in {@code shaders/legacy/relic_aura.*}. Without that shader no aura is drawn. The shader uses no texture and
+ * no {@code gl_VertexID}: the star glow is written into it and the layers ride on the texture coordinates, so the aura
+ * looks the same whatever texture or vertex batching the item renderer (or Angelica) left behind.
  */
 @EventBusSubscriber(side = Side.CLIENT)
 public class RelicAuraRenderer {
-    public static final ResourceLocation STAR_GLOW = new ResourceLocation(Relics.MODID, "textures/sky/star_glow.png");
-
     private static final RelicStyle DEFAULT_STYLE = new RelicStyle();
 
     private static final Map<TextureAtlasSprite, List<OctoColor>> SPRITE_COLORS = new HashMap<>();
@@ -101,22 +101,17 @@ public class RelicAuraRenderer {
                 return;
         }
 
-        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_TEXTURE_BIT | GL11.GL_CURRENT_BIT);
+        GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT | GL11.GL_CURRENT_BIT);
 
         GL11.glEnable(GL11.GL_BLEND);
         OpenGlHelper.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glDepthMask(false);
         GL11.glDisable(GL11.GL_LIGHTING);
         GL11.glDisable(GL11.GL_ALPHA_TEST);
-        GL11.glEnable(GL11.GL_TEXTURE_2D);
-
-        Minecraft.getMinecraft().getTextureManager().bindTexture(STAR_GLOW);
 
         program.use();
-        program.set("Sampler0", 0);
         program.set("Time", (player.ticksExisted + RenderUtils.getPartialTick(false)) / 20F);
         program.set("Phase", Item.getIdFromItem(stack.getItem()) * 2.4F);
-        program.set("LayerCount", colors.size());
         program.set("Flawless", flawless ? 1 : 0);
 
         if (flawless) {
@@ -128,16 +123,20 @@ public class RelicAuraRenderer {
         var cy = y + 8D;
         var tessellator = Tessellator.instance;
 
+        // The shader reads the layer and the layer count from the texture coordinates: (2 * layer + u, 2 * count + v).
+        var count = 2D * colors.size();
+
         tessellator.startDrawingQuads();
 
-        for (var color : colors) {
-            var argb = color.getARGB();
+        for (var layer = 0; layer < colors.size(); layer++) {
+            var argb = colors.get(layer).getARGB();
+            var index = 2D * layer;
 
             tessellator.setColorRGBA(argb >> 16 & 255, argb >> 8 & 255, argb & 255, argb >>> 24);
-            tessellator.addVertexWithUV(cx - 16D, cy - 16D, z, 0D, 0D);
-            tessellator.addVertexWithUV(cx - 16D, cy + 16D, z, 0D, 1D);
-            tessellator.addVertexWithUV(cx + 16D, cy + 16D, z, 1D, 1D);
-            tessellator.addVertexWithUV(cx + 16D, cy - 16D, z, 1D, 0D);
+            tessellator.addVertexWithUV(cx - 16D, cy - 16D, z, index, count);
+            tessellator.addVertexWithUV(cx - 16D, cy + 16D, z, index, count + 1D);
+            tessellator.addVertexWithUV(cx + 16D, cy + 16D, z, index + 1D, count + 1D);
+            tessellator.addVertexWithUV(cx + 16D, cy - 16D, z, index + 1D, count);
         }
 
         tessellator.draw();

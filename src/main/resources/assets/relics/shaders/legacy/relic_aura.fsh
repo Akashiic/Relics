@@ -1,11 +1,14 @@
 #version 130
 
 // 1.7.10 copy of upstream's core/relic_aura.fsh (gl_FragColor instead of an out variable).
+//
+// Unlike upstream it reads nothing from GL state but its own uniforms and vertex data: the star glow is the radial
+// alpha profile of textures/sky/star_glow.png written out below instead of a texture fetch, and the layer index and
+// count arrive with the vertices (see relic_aura.vsh). Sampling a bound texture and gl_VertexID both depend on how the
+// item renderer left the GL state, and under Angelica that gave every relic a flat pastel disc.
 
-uniform sampler2D Sampler0;
 uniform float Time;
 uniform float Phase;
-uniform int LayerCount;
 uniform vec4 StartColor;
 uniform vec4 EndColor;
 uniform int Flawless;
@@ -13,20 +16,23 @@ uniform int Flawless;
 in vec2 texCoord0;
 flat in vec4 layerColor;
 flat in int layerIndex;
+flat in int layerCount;
 flat in float layerScale;
 
 const float PI = 3.14159265;
 
+// Alpha of star_glow.png (32x32, centered on texel 16,15) at whole-texel distances from its center; zero from 13 on.
+const float GLOW[14] = float[14](255.0, 161.0, 108.0, 75.0, 55.0, 39.0, 26.0, 18.0, 12.0, 8.0, 5.0, 3.0, 2.0, 0.0);
+
 float starGlow(vec2 offset) {
-    vec2 size = vec2(textureSize(Sampler0, 0));
-    vec2 pos = clamp((vec2(16.5, 15.5) + offset) * size / 32.0 - 0.5, vec2(0.0), size - 2.0);
-    ivec2 pixel = ivec2(pos);
-    vec2 f = fract(pos);
+    float radius = length(offset);
 
-    float top = mix(texelFetch(Sampler0, pixel, 0).a, texelFetch(Sampler0, pixel + ivec2(1, 0), 0).a, f.x);
-    float bottom = mix(texelFetch(Sampler0, pixel + ivec2(0, 1), 0).a, texelFetch(Sampler0, pixel + ivec2(1, 1), 0).a, f.x);
+    if (!(radius < 13.0))
+        return 0.0;
 
-    return mix(top, bottom, f.y);
+    int index = int(radius);
+
+    return mix(GLOW[index], GLOW[index + 1], radius - float(index)) / 255.0;
 }
 
 void main() {
@@ -45,14 +51,17 @@ void main() {
     float wave = 0.064 * sin(3.0 * angle - phase + 0.18 * radius)
                + 0.042 * sin(5.0 * angle + phase * 0.73 - 0.24 * radius);
     float glow = starGlow(offset / (1.1 * layerScale * (1.0 + wave)));
-    glow /= float(LayerCount) * layerScale * layerScale;
+    glow /= float(layerCount) * layerScale * layerScale;
     float halo = (1.0 - exp(-10.5 * glow)) * (0.93 + 0.06 * sin(phase) + wave) * (1.0 - smoothstep(13.0, 16.0, radius));
     vec3 color = mix(layerColor.rgb, vec3(1.0), min(0.65, halo * halo * 0.78));
     float alpha = min(1.0, halo * layerColor.a * (Flawless == 1 ? 0.85 : 1.0));
 
+    // Never NaN, whatever the inputs: a NaN here is what turns the halo into a flat disc on some drivers.
+    alpha = alpha > 0.0 ? alpha : 0.0;
+
     gl_FragColor = vec4(color * alpha, alpha);
 
-    if (Flawless == 0 || layerIndex != LayerCount - 1)
+    if (Flawless == 0 || layerIndex != layerCount - 1)
         return;
 
     float rotation = angle - Time * 0.37;

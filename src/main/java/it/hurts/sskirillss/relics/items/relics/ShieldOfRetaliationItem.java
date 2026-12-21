@@ -770,12 +770,12 @@ public class ShieldOfRetaliationItem extends RelicItem {
         if (ticks > 0)
             return (int) Math.ceil(13F * ticks / Math.max(1, getActiveDuration(stack)));
 
-        return (int) Math.ceil(13F * getCooldownTicks(Minecraft.getMinecraft().theWorld, stack) / RelicsDataComponents.SHIELD_OF_RETALIATION_COOLDOWN_DURATION.getOrDefault(stack, 1));
+        return (int) Math.ceil(13F * getCooldownTicks(Relics.proxy.getClientWorld(), stack) / RelicsDataComponents.SHIELD_OF_RETALIATION_COOLDOWN_DURATION.getOrDefault(stack, 1));
     }
 
     @Override
     public boolean isBarVisible(ItemStack stack) {
-        return getActiveTicks(stack) > 0 || getCooldownTicks(Minecraft.getMinecraft().theWorld, stack) > 0;
+        return getActiveTicks(stack) > 0 || getCooldownTicks(Relics.proxy.getClientWorld(), stack) > 0;
     }
 
     @EventBusSubscriber

@@ -24,6 +24,7 @@ import it.hurts.sskirillss.relics.init.RelicsParticles;
 import it.hurts.sskirillss.relics.utils.mc.Particles;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.EntityFX;
+import net.minecraft.world.World;
 
 public class ClientProxy extends CommonProxy {
     @Override
@@ -81,5 +82,10 @@ public class ClientProxy extends CommonProxy {
         super.postInit(event);
 
         RelicsRelicRenderers.init();
+    }
+
+    @Override
+    public World getClientWorld() {
+        return Minecraft.getMinecraft().theWorld;
     }
 }
