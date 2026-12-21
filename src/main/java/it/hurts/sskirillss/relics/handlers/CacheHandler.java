@@ -1,5 +1,9 @@
 package it.hurts.sskirillss.relics.handlers;
 
+import com.google.common.collect.MapMaker;
+import javax.annotation.Nullable;
+import it.hurts.sskirillss.relics.api.relics.RelicComponent;
+
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
 import it.hurts.sskirillss.relics.api.relics.RelicTemplate;
 import cpw.mods.fml.relauncher.Side;
@@ -42,8 +46,33 @@ public class CacheHandler {
         }
     }
 
+    /**
+     * The template last built for a relic's decoded data, by identity. Decoded data is cached per NBT tag and every write
+     * installs a new tag, so while a stack's data is unchanged it is the same object, and its template is too: the
+     * cache key comes from that data (the rank, see {@code RankHandler}). Templates are asked for many times a tick (every
+     * stat and ability read), and this skips posting the cache key event for each of them. Weak keys: dropped with the
+     * data.
+     */
+    private static final Map<RelicComponent, ComponentTemplate> COMPONENT_TEMPLATES = new MapMaker().weakKeys().concurrencyLevel(2).makeMap();
+
+    @Nullable
+    public static RelicTemplate getComponentTemplate(RelicComponent component, IRelicItem relic) {
+        var memo = COMPONENT_TEMPLATES.get(component);
+
+        return memo != null && memo.relic() == relic ? memo.template() : null;
+    }
+
+    public static void putComponentTemplate(RelicComponent component, IRelicItem relic, RelicTemplate template) {
+        COMPONENT_TEMPLATES.put(component, new ComponentTemplate(relic, template));
+    }
+
+    private record ComponentTemplate(IRelicItem relic, RelicTemplate template) {
+    }
+
     public static void clearTemplateCache() {
         TEMPLATE_CACHE.clear();
+        COMPONENT_TEMPLATES.clear();
+        it.hurts.sskirillss.relics.items.relics.base.RelicUpkeep.clear();
     }
 
     public record TemplateCacheKey(IRelicItem relic, Object state) {

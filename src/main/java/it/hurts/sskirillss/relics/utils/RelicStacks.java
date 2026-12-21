@@ -6,7 +6,11 @@ import it.hurts.sskirillss.relics.api.relics.abilities.stats.StatStacking;
 import it.hurts.sskirillss.relics.api.relics.data.AbilityData;
 import it.hurts.sskirillss.relics.api.relics.data.RelicData;
 import it.hurts.sskirillss.relics.init.RelicsRegistries;
+import it.hurts.sskirillss.relics.relic_containers.BaublesRelicContainer;
+import it.hurts.sskirillss.relics.relic_containers.HandRelicContainer;
+import it.hurts.sskirillss.relics.relic_containers.InventoryRelicContainer;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 
@@ -39,7 +43,50 @@ public final class RelicStacks implements Iterable<RelicStacks.Entry> {
     }
 
     public static Lookup lookup(EntityLivingBase entity, Item item, String ability) {
+        // Most lookups are for mobs, which carry nothing: skip visiting the containers for them.
+        if (!mayCarry(entity, item))
+            return new Lookup(entity, List.of());
+
         return lookup(entity, stack -> stack != null && stack.getItem() == item, ability);
+    }
+
+    /**
+     * Whether the entity can carry the item in any relic container. Players carry relics in Baubles, the inventory and
+     * the hand; other entities only in the hand (the Baubles and inventory containers visit players only). False means
+     * a lookup of the item would find nothing, so per-tick and per-block hooks can return early for mobs. True when
+     * another mod registered a container of its own, as its rules are not known here.
+     */
+    public static boolean mayCarry(EntityLivingBase entity, Item item) {
+        if (entity == null)
+            return false;
+
+        if (entity instanceof EntityPlayer || !knownContainersOnly())
+            return true;
+
+        var held = entity.getHeldItem();
+
+        return held != null && held.getItem() == item;
+    }
+
+    private static volatile Boolean knownContainersOnly;
+
+    private static boolean knownContainersOnly() {
+        var known = knownContainersOnly;
+
+        if (known == null) {
+            var all = true;
+
+            for (var container : RelicsRegistries.RELIC_CONTAINER_REGISTRY)
+                all &= container instanceof BaublesRelicContainer || container instanceof InventoryRelicContainer || container instanceof HandRelicContainer;
+
+            // The registry is filled at init; asked earlier, answer without remembering.
+            if (!RelicsRegistries.RELIC_CONTAINER_REGISTRY.iterator().hasNext())
+                return false;
+
+            knownContainersOnly = known = all;
+        }
+
+        return known;
     }
 
     public static Lookup lookup(EntityLivingBase entity, Predicate<ItemStack> filter, String ability) {

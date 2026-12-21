@@ -22,9 +22,17 @@ public abstract class SlottedRelicContainer<R extends RelicStackReference> exten
 
     protected abstract void visitSlots(EntityLivingBase entity, BiConsumer<R, ItemStack> consumer);
 
+    /**
+     * The stacks of {@link #visitSlots} without their references. Relic lookups run many times a tick and only need the
+     * stacks, so containers override this to skip building a reference for every slot.
+     */
+    protected void visitStacks(EntityLivingBase entity, Consumer<ItemStack> consumer) {
+        visitSlots(entity, (slot, stack) -> consumer.accept(stack));
+    }
+
     @Override
     protected void visitRelics(EntityLivingBase entity, Consumer<ItemStack> consumer) {
-        visitSlots(entity, (slot, stack) -> {
+        visitStacks(entity, stack -> {
             if (stack != null && stack.getItem() instanceof IRelicItem)
                 consumer.accept(stack);
         });

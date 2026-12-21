@@ -341,6 +341,38 @@ public class GlitchyMantleItem extends WearableRelicItem {
         return knownMovement > 1.0E-4D;
     }
 
+    /**
+     * The last entity asked on this thread, the tick it was asked at and its collision state. Block collisions run on
+     * the client and the integrated server's threads at once in singleplayer, and every block one entity's move touches
+     * comes in a row: a memo per thread answers those without a lock or a map lookup.
+     */
+    private static final ThreadLocal<CollisionMemo> COLLISION_MEMO = ThreadLocal.withInitial(CollisionMemo::new);
+
+    /**
+     * For block collisions: bit 1 walks on air, bit 2 phases through solid blocks, looked up once per entity and tick.
+     */
+    public static int collisionState(EntityLivingBase entity) {
+        var time = entity.worldObj.getTotalWorldTime();
+        var memo = COLLISION_MEMO.get();
+
+        if (memo.time == time && memo.entity.get() == entity)
+            return memo.state;
+
+        var state = (canWalkOnAir(entity) ? 1 : 0) | (canPhase(entity) ? 2 : 0);
+
+        memo.entity = new java.lang.ref.WeakReference<>(entity);
+        memo.time = time;
+        memo.state = state;
+
+        return state;
+    }
+
+    private static final class CollisionMemo {
+        java.lang.ref.WeakReference<EntityLivingBase> entity = new java.lang.ref.WeakReference<>(null);
+        long time = Long.MIN_VALUE;
+        int state;
+    }
+
     public static boolean canWalkOnAir(EntityLivingBase entity) {
         return RelicStacks.lookup(entity, RelicsItems.GLITCHY_MANTLE.get(), "glitch").located().getEntries().stream()
                 .anyMatch(entry -> ((GlitchyMantleItem) entry.relic()).canCollideWithAirLike(entity, entry.stack()));

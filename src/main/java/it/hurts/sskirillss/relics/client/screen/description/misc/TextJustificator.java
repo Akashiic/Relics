@@ -1,5 +1,7 @@
 package it.hurts.sskirillss.relics.client.screen.description.misc;
 
+import it.hurts.sskirillss.relics.utils.data.GUIScissors;
+
 import net.minecraft.client.Minecraft;
 import it.hurts.sskirillss.relics.client.compat.Font;
 import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
@@ -385,10 +387,13 @@ public class TextJustificator {
         var y = startY;
         var lineHeight = font.lineHeight;
 
+        var pose = graphics.pose().last().pose();
+
         for (var line : layoutLines) {
             var words = line.words();
 
-            if (words.isEmpty()) {
+            // Empty, or scrolled out of the open scissor (stat boxes reach a pixel above and below the line).
+            if (words.isEmpty() || !GUIScissors.isRowVisible(pose, startX, y - 1, y + lineHeight + 1)) {
                 y += lineHeight + 1;
 
                 continue;

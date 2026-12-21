@@ -94,8 +94,14 @@ public class RelicIntroContainerWidget extends AbstractDescriptionWidget impleme
                 .orElse(null);
     }
 
+    // Fixed text: laid out once, not twice a frame (drawing and the scrollbar's content height).
+    private List<TextJustificator.LayoutLine> lines;
+
     private List<TextJustificator.LayoutLine> getLines() {
-        return TextJustificator.layoutJustifiedLines(Font.get(), this.getRawLines(), List.of(), TEXT_WIDTH);
+        if (this.lines == null)
+            this.lines = TextJustificator.layoutJustifiedLines(Font.get(), this.getRawLines(), List.of(), TEXT_WIDTH);
+
+        return this.lines;
     }
 
     private List<TextJustificator.LineEntry> getRawLines() {
