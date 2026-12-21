@@ -103,7 +103,7 @@ public class SynergyCardWidget extends AbstractDescriptionWidget implements IHov
     }
 
     public void rebuildActionButtons() {
-        this.screen.children().removeIf(entry -> entry instanceof SynergyModeWidget);
+        this.screen.removeWidgetsIf(entry -> entry instanceof SynergyModeWidget);
         this.screen.initModeButtons();
     }
 

@@ -132,6 +132,28 @@ public abstract class Screen extends GuiScreen {
         children.remove(widget);
     }
 
+    /**
+     * Removes every widget matching the filter from the children and the renderables. {@link #children()} is an
+     * unmodifiable view (as upstream's), so callers must not {@code removeIf} on it: that threw from the client tick.
+     */
+    public void removeWidgetsIf(java.util.function.Predicate<? super GuiEventListener> filter) {
+        children.removeIf(child -> {
+            if (!filter.test(child))
+                return false;
+
+            if (child instanceof Renderable renderable)
+                renderables.remove(renderable);
+
+            if (focused == child)
+                focused = null;
+
+            if (dragging == child)
+                dragging = null;
+
+            return true;
+        });
+    }
+
     protected void clearWidgets() {
         renderables.clear();
         children.clear();
