@@ -5,6 +5,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.Side;
 import it.hurts.sskirillss.relics.api.relics.IRelicItem;
+import it.hurts.sskirillss.relics.client.astral.AstralStorageOverlay;
 import it.hurts.sskirillss.relics.client.screen.description.misc.DescriptionUtils;
 import it.hurts.sskirillss.relics.client.screen.description.relic.RelicDescriptionScreen;
 import it.hurts.sskirillss.relics.init.RelicsHotkeys;
@@ -58,34 +59,23 @@ public class DescriptionHandler {
             return;
 
         // Upstream: the Astral Satchel storage window covers the slots under it.
-        var hoveredSlot = it.hurts.sskirillss.relics.client.astral.AstralStorageOverlay.isMouseOver() ? null : slotUnderMouse(mc, screen);
+        var hoveredSlot = AstralStorageOverlay.isMouseOver() ? null : slotUnderMouse(mc, screen);
         var menu = DescriptionUtils.getContainerMenu(player);
 
         // The slot's place in the container: an inventory index repeats across inventories (hotbar 0, Baubles 0).
         var oldId = slotId;
         var id = -1;
 
-        if (hoveredSlot != null) {
-            if (screen.inventorySlots == menu) {
-                // The slot's place in the list, not its slotNumber: mods that add slots (Backhand) can leave them apart.
-                var index = menu.inventorySlots.indexOf(hoveredSlot);
+        // The creative screen shows wrappers of the player's slots.
+        var target = AstralStorageOverlay.resolveSlot(screen, hoveredSlot);
 
-                if (index >= 0) {
-                    slot = hoveredSlot;
-                    id = index;
-                }
-            } else {
-                // The creative screen shows wrappers of the player's slots: the same inventory and index.
-                for (int i = 0; i < menu.inventorySlots.size(); i++) {
-                    var entry = (Slot) menu.inventorySlots.get(i);
+        if (target != null) {
+            // The slot's place in the list, not its slotNumber: mods that add slots (Backhand) can leave them apart.
+            var index = menu.inventorySlots.indexOf(target);
 
-                    if (entry.inventory == hoveredSlot.inventory && entry.getSlotIndex() == hoveredSlot.getSlotIndex()) {
-                        slot = entry;
-                        id = i;
-
-                        break;
-                    }
-                }
+            if (index >= 0) {
+                slot = target;
+                id = index;
             }
         }
 

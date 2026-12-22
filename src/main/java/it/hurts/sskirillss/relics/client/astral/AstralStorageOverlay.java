@@ -16,6 +16,7 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
@@ -88,9 +89,17 @@ public class AstralStorageOverlay {
     /**
      * The slot of {@link #menuOf} that a slot of the screen shows (the creative screen shows wrappers and its own copies).
      */
-    static Slot resolveSlot(GuiContainer screen, Slot slot) {
-        if (slot == null || !(screen instanceof GuiContainerCreative))
+    public static Slot resolveSlot(GuiContainer screen, Slot slot) {
+        if (slot == null || !(screen instanceof GuiContainerCreative creative))
             return slot;
+
+        // On the inventory tab a wrapper's index is its place in the player's container, not in the inventory.
+        if (creative.func_147056_g() == CreativeTabs.tabInventory.getTabIndex()) {
+            var slots = MC.thePlayer.inventoryContainer.inventorySlots;
+            var entry = slot.getSlotIndex() < slots.size() ? (Slot) slots.get(slot.getSlotIndex()) : null;
+
+            return entry != null && entry.inventory == slot.inventory ? entry : null;
+        }
 
         for (var object : MC.thePlayer.inventoryContainer.inventorySlots) {
             var entry = (Slot) object;

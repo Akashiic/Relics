@@ -235,8 +235,14 @@ public class DescriptionUtils {
         pose.popPose();
     }
 
+    /**
+     * The container the server works on. The creative screen opens one of its own that only the client has, under the id
+     * of the player's inventory (0), so its slot numbers mean nothing to the server.
+     */
     public static Container getContainerMenu(EntityPlayer player) {
-        return player.openContainer != null ? player.openContainer : player.inventoryContainer;
+        var open = player.openContainer;
+
+        return open == null || open.windowId == player.inventoryContainer.windowId ? player.inventoryContainer : open;
     }
 
     public static ItemStack gatherRelicStack(EntityPlayer player, int slot) {
