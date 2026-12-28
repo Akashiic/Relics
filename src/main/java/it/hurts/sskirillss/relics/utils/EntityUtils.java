@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.utils;
 
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.init.RelicsAttributes;
 
 import baubles.api.BaublesApi;
@@ -81,6 +82,11 @@ public class EntityUtils {
             if (stack != null && stack.getItem() == item)
                 list.add(stack);
         }
+
+        var offHand = OffHand.getIdleStack(player);
+
+        if (offHand != null && offHand.getItem() == item)
+            list.add(offHand);
 
         return list;
     }
@@ -505,12 +511,10 @@ public class EntityUtils {
     }
 
     /**
-     * Modern {@code getHandSlots()}: 1.7.10 has one held item.
+     * Modern {@code getHandSlots()}.
      */
     public static List<ItemStack> getHandSlots(EntityLivingBase entity) {
-        var held = entity.getHeldItem();
-
-        return held == null ? java.util.Collections.emptyList() : java.util.Collections.singletonList(held);
+        return OffHand.getHandStacks(entity);
     }
 
     /**

@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.items.relics;
 
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.utils.WorldUtils;
 import it.hurts.sskirillss.relics.utils.mc.Effects;
 import it.hurts.sskirillss.relics.utils.mc.BlockPos;
@@ -890,7 +891,8 @@ public class ShieldOfRetaliationItem extends RelicItem {
 
         /**
          * The server writes the parry into the stack each tick, which 1.7.10's client takes for another item and stops
-         * using: the use is put back while the key is held, and the release is sent when it is let go.
+         * using: the use is put back while the key is held, and the release is sent when it is let go. In the off hand
+         * Et Futurum does that itself.
          */
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -905,7 +907,7 @@ public class ShieldOfRetaliationItem extends RelicItem {
 
             var useDown = minecraft.gameSettings.keyBindUseItem.getIsKeyPressed() && minecraft.currentScreen == null;
             var held = player.getHeldItem();
-            var holdsShield = held != null && held.getItem() instanceof ShieldOfRetaliationItem;
+            var holdsShield = !OffHand.isUsing(player) && held != null && held.getItem() instanceof ShieldOfRetaliationItem;
 
             if (holdsShield && player.isUsingItem()) {
                 parrying = true;
@@ -942,14 +944,15 @@ public class ShieldOfRetaliationItem extends RelicItem {
             if (player == null || minecraft.isGamePaused())
                 return;
 
-            for (int i = 0; i < player.inventory.mainInventory.length; i++) {
-                var stack = player.inventory.mainInventory[i];
+            for (var stack : player.inventory.mainInventory)
+                renderCapturedProjectiles(player, stack, event.renderTickTime);
 
-                if (!(stack != null && stack.getItem() instanceof ShieldOfRetaliationItem) || getCapturedProjectiles(stack).isEmpty())
-                    continue;
+            renderCapturedProjectiles(player, OffHand.getStack(player), event.renderTickTime);
+        }
 
-                positionCapturedProjectiles(player, stack, false, Mth.clamp(event.renderTickTime, 0F, 1F));
-            }
+        private static void renderCapturedProjectiles(EntityPlayer player, ItemStack stack, float partialTick) {
+            if (stack != null && stack.getItem() instanceof ShieldOfRetaliationItem && !getCapturedProjectiles(stack).isEmpty())
+                positionCapturedProjectiles(player, stack, false, Mth.clamp(partialTick, 0F, 1F));
         }
     }
 

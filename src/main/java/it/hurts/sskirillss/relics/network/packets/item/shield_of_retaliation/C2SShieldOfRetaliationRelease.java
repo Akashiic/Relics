@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.network.packets.item.shield_of_retaliation;
 
 import io.netty.buffer.ByteBuf;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.items.relics.ShieldOfRetaliationItem;
 import lombok.AllArgsConstructor;
@@ -8,6 +9,7 @@ import lombok.Data;
 import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
 import it.hurts.sskirillss.relics.misc.codec.StreamCodec;
 import it.hurts.sskirillss.relics.network.CustomPacketPayload;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import it.hurts.sskirillss.relics.network.IPayloadContext;
 
@@ -33,14 +35,17 @@ public class C2SShieldOfRetaliationRelease implements CustomPacketPayload {
             return;
 
         ctx.enqueueWork(() -> {
-            var inventory = ctx.player().inventory;
+            var player = ctx.player();
 
-            for (int i = 0; i < inventory.mainInventory.length; i++) {
-                var stack = inventory.mainInventory[i];
+            for (var stack : player.inventory.mainInventory)
+                release(stack);
 
-                if (stack != null && stack.getItem() instanceof ShieldOfRetaliationItem)
-                    ShieldOfRetaliationItem.setReleaseLocked(stack, false);
-            }
+            release(OffHand.getStack(player));
         });
+    }
+
+    private static void release(ItemStack stack) {
+        if (stack != null && stack.getItem() instanceof ShieldOfRetaliationItem)
+            ShieldOfRetaliationItem.setReleaseLocked(stack, false);
     }
 }

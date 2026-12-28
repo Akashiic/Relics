@@ -5,6 +5,7 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import cpw.mods.fml.relauncher.Side;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.api.events.client.MovementInputUpdateEvent;
 import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
 import it.hurts.sskirillss.relics.dev.chromatic_aberration.ChromaticAberration;
@@ -397,12 +398,11 @@ public class AstralSpace {
 
     /**
      * The use key inside the space: withdraw the aimed entry, or leave when aiming at nothing with the satchel in
-     * hand. Answers whether the click was taken.
+     * either hand. Answers whether the click was taken.
      */
     private static boolean use() {
         var player = MC.thePlayer;
-        var held = player.getHeldItem();
-        var holdsSatchel = held != null && held.getItem() instanceof AstralSatchelItem;
+        var holdsSatchel = OffHand.getHandStacks(player).stream().anyMatch(stack -> stack.getItem() instanceof AstralSatchelItem);
 
         if (aimedId == null && !holdsSatchel)
             return false;
@@ -411,7 +411,7 @@ public class AstralSpace {
             markUse();
 
             NetworkHandler.sendToServer(new C2SWithdrawAstralSatchelItem(aimedId, getWithdrawAmount()));
-        } else if (canExit() && AstralSatchelItem.isLocked(player, AstralSatchelItem.getSelectedSlot(player))) {
+        } else if (canExit() && (AstralSatchelItem.isLocked(player, player.inventory.currentItem) || AstralSatchelItem.isLocked(player, OffHand.SLOT))) {
             exit();
         }
 

@@ -2,6 +2,7 @@ package it.hurts.sskirillss.relics.items.relics;
 
 import net.minecraft.entity.EntityList;
 import java.util.UUID;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.utils.KnownMovement;
 import it.hurts.sskirillss.relics.utils.WorldUtils;
 import it.hurts.sskirillss.relics.utils.mc.BlockPos;
@@ -688,8 +689,13 @@ public class RiderFluteItem extends RelicItem implements TooltipImages.Provider 
             if (!(stack != null && stack.getItem() instanceof RiderFluteItem item) || !(event.target instanceof EntityLivingBase living))
                 return;
 
-            if (item.interactLivingEntity(stack, player, living, InteractionHand.MAIN_HAND) != InteractionResult.PASS)
+            var hand = OffHand.isActing(player) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+
+            if (item.interactLivingEntity(stack, player, living, hand) != InteractionResult.PASS) {
+                OffHand.markActed(player);
+
                 event.setCanceled(true);
+            }
         }
 
         @SubscribeEvent
@@ -742,7 +748,7 @@ public class RiderFluteItem extends RelicItem implements TooltipImages.Provider 
     @EventBusSubscriber(side = Side.CLIENT)
     public static class ClientEvents {
         /**
-         * Sneak and scroll with the flute in hand to pick the mount.
+         * Sneak and scroll with the flute in either hand to pick the mount.
          */
         @SubscribeEvent
         public static void onMouseScroll(MouseEvent event) {
@@ -752,14 +758,16 @@ public class RiderFluteItem extends RelicItem implements TooltipImages.Provider 
             if (event.dwheel == 0 || player == null || mc.currentScreen != null || !player.isSneaking())
                 return;
 
-            var stack = player.getHeldItem();
+            for (var stack : OffHand.getHandStacks(player)) {
+                if (!(stack.getItem() instanceof RiderFluteItem item) || item.getHorseSlots(stack).isEmpty())
+                    continue;
 
-            if (!(stack != null && stack.getItem() instanceof RiderFluteItem item) || item.getHorseSlots(stack).isEmpty())
-                return;
+                NetworkHandler.sendToServer(new C2SCycleRiderFluteSlot(event.dwheel > 0 ? 1 : -1));
 
-            NetworkHandler.sendToServer(new C2SCycleRiderFluteSlot(event.dwheel > 0 ? 1 : -1));
+                event.setCanceled(true);
 
-            event.setCanceled(true);
+                break;
+            }
         }
     }
 

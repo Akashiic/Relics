@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.relic_containers;
 
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.api.relic_containers.SlottedRelicContainer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -22,6 +23,11 @@ public class InventoryRelicContainer extends SlottedRelicContainer<InventoryReli
 
         for (var slot = 0; slot < inventory.getSizeInventory(); slot++)
             consumer.accept(new InventoryRelicStackReference(slot), inventory.getStackInSlot(slot));
+
+        var offHand = OffHand.getIdleStack(player);
+
+        if (offHand != null)
+            consumer.accept(new InventoryRelicStackReference(OffHand.SLOT), offHand);
     }
 
     @Override
@@ -33,5 +39,7 @@ public class InventoryRelicContainer extends SlottedRelicContainer<InventoryReli
 
         for (var slot = 0; slot < inventory.getSizeInventory(); slot++)
             consumer.accept(inventory.getStackInSlot(slot));
+
+        consumer.accept(OffHand.getIdleStack(player));
     }
 }

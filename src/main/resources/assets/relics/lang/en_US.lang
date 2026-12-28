@@ -558,7 +558,7 @@ relics.wip.reason.dynamic_slots=needs extra Baubles slots added at runtime, whic
 relics.wip.tooltip.partial=Partly in progress: %s
 relics.wip.reason.attack_cooldown=attack speed has no effect: 1.7.10 has no attack cooldown.
 relics.wip.reason.loot_tables=chest and fishing loot is not affected: 1.7.10 has no loot tables.
-relics.wip.reason.off_hand=no off hand in 1.7.10: the satchel is only used and filled from the main hand.
+relics.wip.reason.off_hand=needs an off hand, which Et Futurum Chrono adds: without it the satchel is only used and filled from the main hand.
 # Added in upstream 0.12.14
 relics.description.researching.general.rank_point.title=Rank Points:
 relics.description.researching.general.rank_point.extra_info=Obtained by shattering a relic of the same type and used to increase this relic's rank.

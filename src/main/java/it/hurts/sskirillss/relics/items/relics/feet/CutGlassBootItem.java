@@ -5,6 +5,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import net.minecraft.util.ResourceLocation;
 import cpw.mods.fml.relauncher.SideOnly;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.api.events.utility.FluidCollisionEvent;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
@@ -686,7 +687,7 @@ public class CutGlassBootItem extends WearableRelicItem implements IFluidContain
     @EventBusSubscriber(side = Side.CLIENT)
     public static class ClientEvents {
         /**
-         * Sneak and scroll with the boot in hand to pick the fluid to place.
+         * Sneak and scroll with the boot in either hand to pick the fluid to place.
          */
         @SubscribeEvent
         public static void onMouseScroll(MouseEvent event) {
@@ -699,9 +700,7 @@ public class CutGlassBootItem extends WearableRelicItem implements IFluidContain
             if (player == null || mc.currentScreen != null || !player.isSneaking())
                 return;
 
-            var stack = player.getHeldItem();
-
-            if (stack == null || !(stack.getItem() instanceof CutGlassBootItem))
+            if (OffHand.getHandStacks(player).stream().noneMatch(stack -> stack.getItem() instanceof CutGlassBootItem))
                 return;
 
             NetworkHandler.sendToServer(new C2SCycleFluid(event.dwheel > 0 ? 1 : -1));

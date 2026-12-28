@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.relic_containers;
 
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.api.relic_containers.SlottedRelicContainer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
@@ -9,7 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Relics held in hand. 1.7.10 has no off hand: only the main hand is visited (upstream also visits the off hand).
+ * Relics held in either hand. The off hand is Et Futurum Chrono's, see {@link OffHand}.
  */
 public class HandRelicContainer extends SlottedRelicContainer<HandRelicStackReference> {
     public HandRelicContainer() {
@@ -18,11 +19,25 @@ public class HandRelicContainer extends SlottedRelicContainer<HandRelicStackRefe
 
     @Override
     protected void visitSlots(EntityLivingBase entity, BiConsumer<HandRelicStackReference, ItemStack> consumer) {
-        consumer.accept(new HandRelicStackReference(entity instanceof EntityPlayer player ? player.inventory.currentItem : 0), entity.getHeldItem());
+        if (!(entity instanceof EntityPlayer player)) {
+            consumer.accept(new HandRelicStackReference(0), entity.getHeldItem());
+
+            return;
+        }
+
+        consumer.accept(new HandRelicStackReference(OffHand.getActingSlot(player)), player.getHeldItem());
+
+        var other = OffHand.getIdleStack(player);
+
+        if (other != null)
+            consumer.accept(new HandRelicStackReference(OffHand.SLOT), other);
     }
 
     @Override
     protected void visitStacks(EntityLivingBase entity, Consumer<ItemStack> consumer) {
         consumer.accept(entity.getHeldItem());
+
+        if (entity instanceof EntityPlayer player)
+            consumer.accept(OffHand.getIdleStack(player));
     }
 }
