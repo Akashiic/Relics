@@ -2,6 +2,7 @@ package it.hurts.sskirillss.relics.items;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.init.RelicsCreativeTabs;
 import it.hurts.sskirillss.relics.items.compat.InteractionHand;
 import it.hurts.sskirillss.relics.items.compat.InteractionResultHolder;
@@ -51,7 +52,10 @@ public class ItemBase extends Item {
 
     @Override
     public ItemStack onItemRightClick(ItemStack stack, World world, EntityPlayer player) {
-        var result = use(world, player, InteractionHand.MAIN_HAND);
+        var result = use(world, player, OffHand.isActing(player) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+
+        if (result.getResult().consumesAction())
+            OffHand.markActed(player);
 
         return result.getObject();
     }

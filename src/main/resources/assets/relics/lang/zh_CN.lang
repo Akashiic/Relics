@@ -535,4 +535,4 @@ relics.wip.reason.dynamic_slots=需要在运行时添加额外的饰品栏位，
 relics.wip.tooltip.partial=部分开发中：%s
 relics.wip.reason.attack_cooldown=攻击速度无效：1.7.10 没有攻击冷却。
 relics.wip.reason.loot_tables=不影响箱子和钓鱼的战利品：1.7.10 没有战利品表。
-relics.wip.reason.off_hand=1.7.10 没有副手：只能用主手使用和放入挎包。
+relics.wip.reason.off_hand=需要 Et Futurum Chrono 提供的副手：没有它时只能用主手使用和放入挎包。

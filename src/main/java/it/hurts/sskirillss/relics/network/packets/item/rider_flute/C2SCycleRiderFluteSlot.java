@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.network.packets.item.rider_flute;
 
 import io.netty.buffer.ByteBuf;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.Relics;
 import it.hurts.sskirillss.relics.items.relics.RiderFluteItem;
 import lombok.AllArgsConstructor;
@@ -34,9 +35,8 @@ public class C2SCycleRiderFluteSlot implements CustomPacketPayload {
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
-            // WIP(off hand): upstream also cycles a flute held in the off hand.
-            for (var stack : java.util.Collections.singletonList(player.getHeldItem())) {
-                if (!(stack != null && stack.getItem() instanceof RiderFluteItem item))
+            for (var stack : OffHand.getHandStacks(player)) {
+                if (!(stack.getItem() instanceof RiderFluteItem item))
                     continue;
 
                 if (!item.cycleSelectedHorseSlot(stack, this.getDelta()))

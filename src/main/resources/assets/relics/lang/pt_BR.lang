@@ -557,7 +557,7 @@ relics.wip.reason.dynamic_slots=precisa de slots extras do Baubles criados em te
 relics.wip.tooltip.partial=Parcialmente em desenvolvimento: %s
 relics.wip.reason.attack_cooldown=a velocidade de ataque não tem efeito: o 1.7.10 não tem recarga de ataque.
 relics.wip.reason.loot_tables=o loot de baús e de pesca não é afetado: o 1.7.10 não tem loot tables.
-relics.wip.reason.off_hand=o 1.7.10 não tem segunda mão: a bolsa só é usada e abastecida pela mão principal.
+relics.wip.reason.off_hand=precisa da segunda mão, que o Et Futurum Chrono adiciona: sem ele, a bolsa só é usada e abastecida pela mão principal.
 
 # Adicionado no upstream 0.12.14
 relics.description.researching.general.rank_point.title=Pontos de Grau:

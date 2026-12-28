@@ -10,6 +10,7 @@ import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerStartingEvent;
 import cpw.mods.fml.common.event.FMLServerStoppedEvent;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.commands.RelicsCommand;
 import it.hurts.sskirillss.relics.compat.gtnhlib.GTNHLibTeamsTargetingProvider;
 import it.hurts.sskirillss.relics.compat.minecraft.MinecraftTargetingProvider;
@@ -27,6 +28,9 @@ import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
 import it.hurts.sskirillss.relics.init.RelicsScalingModels;
 import it.hurts.sskirillss.relics.items.relics.base.RelicSlots;
 import it.hurts.sskirillss.relics.network.MainThreadExecutor;
+import it.hurts.sskirillss.relics.items.AstralSatchelItem;
+import it.hurts.sskirillss.relics.items.relics.ClotOfTimeItem;
+import it.hurts.sskirillss.relics.items.relics.ShieldOfRetaliationItem;
 import it.hurts.sskirillss.relics.network.NetworkHandler;
 import it.hurts.sskirillss.relics.octolib.config.ConfigManager;
 import it.hurts.sskirillss.relics.proxy.CommonProxy;
@@ -93,6 +97,11 @@ public class Relics {
 
         if (Loader.isModLoaded("gtnhlib"))
             GTNHLibTeamsTargetingProvider.register();
+
+        OffHand.addNotSword(ShieldOfRetaliationItem.class);
+        OffHand.addNotSword(ClotOfTimeItem.class);
+        // Upstream: AstralSatchelItem.CommonEvents#onSwapHands.
+        OffHand.addSwapCondition(player -> !AstralSatchelItem.isLocked(player, player.inventory.currentItem) && !AstralSatchelItem.isLocked(player, OffHand.SLOT));
 
         proxy.postInit(event);
     }

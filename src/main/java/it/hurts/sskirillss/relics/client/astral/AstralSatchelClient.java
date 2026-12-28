@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.client.astral;
 
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
@@ -18,5 +19,7 @@ public final class AstralSatchelClient {
             return;
 
         AstralSpace.enter(AstralSatchelItem.getSelectedSlot(player));
+
+        OffHand.markActed(player);
     }
 }

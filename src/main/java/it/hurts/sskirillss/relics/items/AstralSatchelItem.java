@@ -5,6 +5,7 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.api.events.utility.ClickType;
 import it.hurts.sskirillss.relics.api.events.utility.ContainerSlotClickEvent;
 import it.hurts.sskirillss.relics.api.relics.AbilityMetricTemplate;
@@ -69,14 +70,11 @@ import java.util.*;
  * click hides the world and lets the player fly among the entries, push, merge and withdraw them. From rank 3 the
  * stored stacks can also be managed from an inventory screen (the storage overlay).
  *
- * <p>1.7.10 adaptations: there is no off hand, so only the main inventory (36 slots) holds a satchel that can be
- * entered, and only the hotbar takes a number key swap; the reach is the survival entity reach of 3 blocks; the
+ * <p>1.7.10 adaptations: a satchel is entered from the main inventory (36 slots) or from Et Futurum Chrono's off hand
+ * ({@link OffHand}); the reach is the survival entity reach of 3 blocks; the
  * chime is {@code note.pling}; every drop while inside goes through {@link ItemTossEvent} (Forge routes the drop key,
  * a click outside a screen, a throw click and a creative drop through it), so upstream's client drop hooks are not
  * needed.
- *
- * <p>WIP(off hand): holding the satchel in the off hand, and a number key swap with the off hand, wait for an off hand
- * (vanilla 1.7.10 has none).
  */
 public class AstralSatchelItem extends RelicItem {
     public static final int MAX_AMOUNT = 1_000_000_000;
@@ -194,17 +192,11 @@ public class AstralSatchelItem extends RelicItem {
         return (int) relic.getAbility(player, satchel).getStatData("window_scale").getValue();
     }
 
-    // Inventory: the 36 main slots.
-
-    private static int inventorySize(EntityPlayer player) {
-        return player.inventory.mainInventory.length;
-    }
-
     public static ItemStack find(EntityPlayer player) {
         var slot = getState(player).slot;
 
         if (slot >= 0) {
-            var stack = slot < inventorySize(player) ? player.inventory.mainInventory[slot] : null;
+            var stack = OffHand.getCarried(player, slot);
 
             return stack != null && stack.getItem() instanceof AstralSatchelItem ? stack : null;
         }
@@ -262,11 +254,10 @@ public class AstralSatchelItem extends RelicItem {
     }
 
     /**
-     * The inventory slot a use of the satchel starts from (upstream {@code getSlot(player, hand)}); 1.7.10 has only
-     * the main hand.
+     * The inventory slot a use of the satchel starts from (upstream {@code getSlot(player, hand)}).
      */
     public static int getSelectedSlot(EntityPlayer player) {
-        return player.inventory.currentItem;
+        return OffHand.getActingSlot(player);
     }
 
     public static void setSlot(EntityPlayer player, int slot) {
@@ -306,8 +297,8 @@ public class AstralSatchelItem extends RelicItem {
 
         var now = player.worldObj.getTotalWorldTime();
 
-        if (state.openSlot >= 0 && state.openSlot < inventorySize(player)) {
-            var satchel = player.inventory.mainInventory[state.openSlot];
+        if (state.openSlot >= 0) {
+            var satchel = OffHand.getCarried(player, state.openSlot);
             var withdrawals = satchel == null ? null : RelicsDataComponents.ASTRAL_SATCHEL_WITHDRAWALS.get(satchel);
 
             if (withdrawals != null) {
@@ -356,10 +347,10 @@ public class AstralSatchelItem extends RelicItem {
             return;
         }
 
-        if (slot < 0 || slot >= inventorySize(player))
+        if (!OffHand.isCarrySlot(player, slot))
             return;
 
-        var satchel = player.inventory.mainInventory[slot];
+        var satchel = OffHand.getCarried(player, slot);
 
         if (!canUse(player, satchel)) {
             if (player instanceof EntityPlayerMP serverPlayer)
@@ -1019,12 +1010,10 @@ public class AstralSatchelItem extends RelicItem {
     }
 
     public static void swap(EntityPlayer player, ItemStack satchel, UUID id, int button, float x, float y) {
-        // WIP(off hand): upstream also swaps with the off hand slot.
-        if (button < 0 || button >= 9)
+        if ((button < 0 || button >= 9) && !(button == OffHand.SLOT && OffHand.exists(player)))
             return;
 
-        var inventory = player.inventory;
-        var other = inventory.mainInventory[button];
+        var other = OffHand.getCarried(player, button);
 
         if (other == satchel || other != null && other.stackSize > other.getMaxStackSize())
             return;
@@ -1056,7 +1045,7 @@ public class AstralSatchelItem extends RelicItem {
             }
         }
 
-        inventory.setInventorySlotContents(button, copyWithCount(entry.stack(), count));
+        OffHand.setCarried(player, button, copyWithCount(entry.stack(), count));
 
         setEntries(satchel, entries);
         recordTransfer(player, satchel, entry.stack().getItem(), 0, count);
@@ -1470,8 +1459,8 @@ public class AstralSatchelItem extends RelicItem {
             if (stack.getItem() instanceof AstralSatchelItem) {
                 var slot = getState(player).slot;
 
-                if (slot >= 0 && slot < inventorySize(player) && player.inventory.mainInventory[slot] == null) {
-                    player.inventory.mainInventory[slot] = stack.copy();
+                if (OffHand.isCarrySlot(player, slot) && OffHand.getCarried(player, slot) == null) {
+                    OffHand.setCarried(player, slot, stack.copy());
 
                     return;
                 }

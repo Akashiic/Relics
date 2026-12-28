@@ -1,7 +1,7 @@
 package it.hurts.sskirillss.relics.items.compat;
 
 /**
- * Modern {@code InteractionHand}; 1.7.10 has only the main hand.
+ * Modern {@code InteractionHand}; the off hand is Et Futurum Chrono's.
  */
 public enum InteractionHand {
     MAIN_HAND,

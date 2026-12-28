@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.network.packets.item.cut_glass_boot;
 
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.utils.mc.ChatUtils;
 import io.netty.buffer.ByteBuf;
 import it.hurts.sskirillss.relics.Relics;
@@ -36,25 +37,24 @@ public class C2SCycleFluid implements CustomPacketPayload {
         ctx.enqueueWork(() -> {
             var player = ctx.player();
 
-            // WIP(off hand): upstream also cycles a boot held in the off hand.
-            var stack = player.getHeldItem();
+            for (var stack : OffHand.getHandStacks(player)) {
+                if (!(stack.getItem() instanceof CutGlassBootItem item))
+                    continue;
 
-            if (!(stack != null && stack.getItem() instanceof CutGlassBootItem item))
-                return;
+                var entries = item.getFluidEntries(player, stack);
 
-            var entries = item.getFluidEntries(player, stack);
+                if (entries.isEmpty())
+                    continue;
 
-            if (entries.isEmpty())
-                return;
+                item.setSelectedFluidIndex(player, stack, Math.floorMod(item.getSelectedFluidIndex(player, stack) + Integer.signum(this.getDelta()), entries.size()));
 
-            item.setSelectedFluidIndex(player, stack, Math.floorMod(item.getSelectedFluidIndex(player, stack) + Integer.signum(this.getDelta()), entries.size()));
+                var fluid = item.getSelectedFluid(player, stack);
 
-            var fluid = item.getSelectedFluid(player, stack);
+                if (fluid != Fluids.EMPTY)
+                    ChatUtils.send(player, Component.literal(CutGlassBootItem.fluidName(fluid)), true);
 
-            if (fluid == Fluids.EMPTY)
-                return;
-
-            ChatUtils.send(player, Component.literal(CutGlassBootItem.fluidName(fluid)), true);
+                break;
+            }
         });
     }
 }

@@ -3,6 +3,7 @@ package it.hurts.sskirillss.relics.client.astral;
 import com.gtnewhorizon.gtnhlib.eventbus.EventBusSubscriber;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.client.compat.GuiGraphics;
 import it.hurts.sskirillss.relics.init.RelicsHotkeys;
 import it.hurts.sskirillss.relics.items.AstralSatchelItem;
@@ -438,9 +439,19 @@ public class AstralStorageOverlay {
         return binding.getKeyCode() != 0 && binding.getKeyCode() == key;
     }
 
+    /** Et Futurum Chrono's key binding, found by its name. */
+    private static boolean isOffHandKey(KeyBinding[] bindings, int key) {
+        for (var binding : bindings) {
+            if (binding.getKeyDescription().equals("key.etfuturum.swapOffhand"))
+                return matches(binding, key);
+        }
+
+        return false;
+    }
+
     /**
-     * The inventory shortcuts over an entry: pick block clones, drop throws, the hotbar keys swap. The key is a
-     * keyboard code, or a mouse button minus 100 as in 1.7.10 key bindings.
+     * The inventory shortcuts over an entry: pick block clones, drop throws, the hotbar and off hand keys swap. The
+     * key is a keyboard code, or a mouse button minus 100 as in 1.7.10 key bindings.
      */
     private boolean shortcut(int key, AstralStorageView.Icon icon) {
         var settings = MC.gameSettings;
@@ -452,7 +463,6 @@ public class AstralStorageOverlay {
         else if (matches(settings.keyBindDrop, key))
             action = GuiScreen.isCtrlKeyDown() ? Action.THROW_STACK : Action.THROW_ONE;
         else {
-            // WIP(off hand): upstream also swaps with the off hand key.
             for (var i = 0; i < settings.keyBindsHotbar.length; i++) {
                 if (matches(settings.keyBindsHotbar[i], key)) {
                     target = i;
@@ -460,6 +470,9 @@ public class AstralStorageOverlay {
                     break;
                 }
             }
+
+            if (target == -1 && isOffHandKey(settings.keyBindings, key) && OffHand.exists(MC.thePlayer))
+                target = OffHand.SLOT;
 
             if (target == -1)
                 return false;
@@ -471,7 +484,7 @@ public class AstralStorageOverlay {
         var entry = icon.entry();
 
         if (action == Action.SWAP) {
-            if (entry.amount() > entry.stack().getMaxStackSize() && MC.thePlayer.inventory.getStackInSlot(target) != null) {
+            if (entry.amount() > entry.stack().getMaxStackSize() && OffHand.getCarried(MC.thePlayer, target) != null) {
                 var point = view.freePosition();
 
                 send(action, entry.id(), point.x, point.y, target);

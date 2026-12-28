@@ -1,6 +1,7 @@
 package it.hurts.sskirillss.relics.relic_containers;
 
 import io.netty.buffer.ByteBuf;
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.api.relic_containers.RelicStackReference;
 import it.hurts.sskirillss.relics.init.RelicsRelicContainers;
 import it.hurts.sskirillss.relics.misc.codec.ByteBufCodecs;
@@ -21,6 +22,9 @@ public record HandRelicStackReference(int slot) implements RelicStackReference {
     @Nullable
     @Override
     public ItemStack getStack(EntityPlayer player) {
+        if (slot == OffHand.SLOT)
+            return OffHand.getStack(player);
+
         return slot == player.inventory.currentItem ? player.getHeldItem() : null;
     }
 }

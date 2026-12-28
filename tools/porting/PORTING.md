@@ -122,7 +122,7 @@ registered; the server boots with them on Crucible and every mixin below is appl
 | Shield of Retaliation | `ProjectileCompat` for 1.7.10's projectile kinds; captured projectiles held by placing them each tick; cooldown on the stack |
 | Ring of the Seven Deadly Sins | cursed through Baubles `canUnequip`; greed via `EnchantmentHelperGreedMixin` and drop events; lust via `EntityAIMateLustMixin` + `EntityJoinWorldEvent` (also Crucible); the hurt timer counts down in the worn tick too (upstream's Curios calls `inventoryTick` on worn stacks) |
 | Rider Flute | horses/donkeys/mules and saddled pigs; capture through `EntityInteractEvent` |
-| Astral Satchel | main inventory only (no off hand); reach 3 blocks; `note.pling` for the chime; entering by `onItemRightClick`, use and attack read from `MouseEvent`; the world is replaced in `EntityRenderer#renderWorld` (`EntityRendererAstralMixin`); entries drawn by the dropped-item renderer, not fog-tinted; nebula and void shaders as GLSL 120 copies in `shaders/legacy` (`GlslProgram`), without them a plain background and a cut at half transition; storage window as described under Upstream 0.12.14 |
+| Astral Satchel | main inventory or Et Futurum Chrono's off hand; reach 3 blocks; `note.pling` for the chime; entering by `onItemRightClick`, use and attack read from `MouseEvent`; the world is replaced in `EntityRenderer#renderWorld` (`EntityRendererAstralMixin`); entries drawn by the dropped-item renderer, not fog-tinted; nebula and void shaders as GLSL 120 copies in `shaders/legacy` (`GlslProgram`), without them a plain background and a cut at half transition; storage window as described under Upstream 0.12.14 |
 | Glitchy Mantle | air and phase collision (`BlockGlitchCollisionMixin`), no push out of blocks on the client (`EntityPlayerSPPhaseMixin`); the illusion is drawn by its own renderer (owner's skin on a biped, not the copied pose) |
 
 Chest loot (`level/RelicChestLoot`): a relic may be added when a chest is filled through
@@ -366,7 +366,8 @@ Work in progress in the UI: `api/relics/wip/WipFeatures` lists features that exi
 because a system is missing on 1.7.10. Their ability card gets a "WIP" mark (red: no effect; orange: partial) with
 the reason in its tooltip, and the ability page a line with the reason. Entries: Kinetic and Hunting Belt extra
 charm slots (Baubles Expanded's slots are fixed); partial: Midnight Mantle phase and Piglin Mask frenzy attack speed
-(no attack cooldown), greed on chest/fishing loot (no loot tables), Astral Satchel from the off hand (no off hand).
+(no attack cooldown), greed on chest/fishing loot (no loot tables), and, only without Et Futurum Chrono, Astral
+Satchel from the off hand.
 Remove an entry once its system exists.
 
 ## Bug hunt and absent systems (2026-12-20, second pass)
@@ -399,8 +400,24 @@ as WIP on the description screens (`api/relics/wip/WipFeatures`, from the UI aud
 | Midnight Mantle / phase | the Full Moon attack speed bonus (the damage bonus works) | attack cooldown (1.9 combat) |
 | Piglin Mask / looting | the frenzy's attack speed bonus (the damage bonus works) | attack cooldown |
 | Ring of the Seven Deadly Sins / greed | emptying chest and fishing loot (block and mob drops work) | loot tables and global loot modifiers |
-| Astral Satchel / subspace | entering from the off hand, and swapping entries with the off hand slot | off hand |
-| Rider Flute, Cut Glass Boot | cycling the slot or fluid with it in the off hand | off hand |
+
+## Off hand (2026-12-27)
+
+1.7.10 has no off hand; the one relics use is Et Futurum Chrono's, through `compat/etfuturum/OffHand` (its
+`OffhandAPI`, looked up by name: no dependency, and without that mod everything stays in the main hand). While the off
+hand's item is used or ticked, Chrono puts it in the selected slot, so `use` and `onUpdate` need nothing. What does:
+
+* Lookups: the hand and inventory containers also visit the off hand, as slot 40 (modern `SLOT_OFFHAND`). Without it
+  the Shield of Retaliation did not block, and the Clot of Time did not remember, from the off hand.
+* Slots that are remembered (Astral Satchel): `getActingSlot`, not `inventory.currentItem`, which is the main hand's
+  slot while the off hand acts. The satchel the player is inside cannot be swapped to the other hand
+  (`OffhandAPI#addSwapCondition`).
+* Item use answers with a stack only in 1.7.10, so a use that changes nothing on that side (Rider Flute, Astral
+  Satchel) looks like nothing happened and the click goes on to the other hand: `ItemBase` reports every consumed
+  result with `OffhandAPI#markHandActed`.
+* `EnumAction.block` is taken for a sword, which lets the off hand go first: `OffhandAPI#addItemNotSword` for the shield
+  and the clot.
+* The client keeps the use of the shield and the clot by itself only in the main hand; Chrono does it in the off hand.
 
 ## Upstream 0.12.14 (2026-12-20)
 
@@ -434,14 +451,14 @@ The second change brought the rest of 0.12.14:
 * Astral Satchel rework: ranks emergency exit (1), storage management (3) and infinite stacks (5); stats radius,
   cooldown, window scale and immortality duration; metrics for visits, time in the subspace and prevented deaths.
   Deposits go through `ItemTossEvent` (Q, clicks outside the window, creative drops) instead of upstream's client
-  mixins. Swapping uses the hotbar only (off hand WIP).
+  mixins. Swapping uses the hotbar and the off hand.
 * Astral space visuals: shader dome with nebula and shell grid (`astral_nebula.fsh`), the new star field and
   constellations, item glows and merge links, the void rim colours of the palette (golden when visually flawless).
 * Storage window (rank 3): right-click the satchel in an inventory. Container screens give their raw mouse and
   keyboard events to `AstralStorageOverlay` first (`GuiScreenAstralStorageMixin`, 1.7.10 has no screen input
   events) and the window is drawn on `DrawScreenEvent.Post`. Differences: the window grows out of the vanilla tooltip
   box and reveals its contents as it grows (no offscreen void sweep), the pickup scale pulse on the cursor item is
-  not drawn, the creative screen works on the player's inventory menu, and the off hand swap key is absent.
+  not drawn, the creative screen works on the player's inventory menu.
 * Sky renderers (`client/renderer/sky`), the relic aura in GUIs and the tooltip particle fixes.
 * Texts: the astral keys from upstream in en_US and ru_RU, by hand in pt_BR; quick storage and immortality keys are
   gone with those modifiers.

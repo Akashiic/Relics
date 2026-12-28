@@ -409,4 +409,4 @@ relics.wip.reason.dynamic_slots=потрібні додаткові слоти B
 relics.wip.tooltip.partial=Частково в розробці: %s
 relics.wip.reason.attack_cooldown=швидкість атаки не діє: у 1.7.10 немає перезарядки атаки.
 relics.wip.reason.loot_tables=здобич зі скринь і риболовлі не змінюється: у 1.7.10 немає таблиць здобичі.
-relics.wip.reason.off_hand=у 1.7.10 немає другої руки: сумка використовується й поповнюється лише з основної руки.
+relics.wip.reason.off_hand=потрібна друга рука з Et Futurum Chrono: без неї сумка використовується й поповнюється лише з основної руки.

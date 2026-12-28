@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.api.relics.wip;
 
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.utils.ItemUtils;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -42,8 +43,9 @@ public final class WipFeatures {
         registerPartial("piglin_mask", "looting", "relics.wip.reason.attack_cooldown");
         // 1.7.10 has no loot tables: chest and fishing loot is not emptied, as upstream's loot modifier does.
         registerPartial("ring_of_the_seven_deadly_sins", "greed", "relics.wip.reason.loot_tables");
-        // 1.7.10 has no off hand: the satchel is only used and filled from the main hand.
-        registerPartial("astral_satchel", "subspace", "relics.wip.reason.off_hand");
+        // The off hand is Et Futurum Chrono's: without it the satchel is only used and filled from the main hand.
+        if (!OffHand.isInstalled())
+            registerPartial("astral_satchel", "subspace", "relics.wip.reason.off_hand");
     }
 
     private WipFeatures() {

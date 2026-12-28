@@ -1,5 +1,6 @@
 package it.hurts.sskirillss.relics.items.relics;
 
+import it.hurts.sskirillss.relics.compat.etfuturum.OffHand;
 import it.hurts.sskirillss.relics.utils.WorldUtils;
 import it.hurts.sskirillss.relics.misc.codec.Codec;
 import it.hurts.sskirillss.relics.misc.codec.RecordCodecBuilder;
@@ -569,7 +570,8 @@ public class ClotOfTimeItem extends RelicItem {
         /**
          * The server writes the path into the stack every tick of a rewind, and each change is a new stack on the
          * client, which 1.7.10 takes for another item and stops using. The client's use is put back while the use key
-         * is held, and a release is sent when it is let go (else the server would rewind to the end).
+         * is held, and a release is sent when it is let go (else the server would rewind to the end). In the off hand
+         * Et Futurum does that itself.
          */
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -586,7 +588,7 @@ public class ClotOfTimeItem extends RelicItem {
             }
 
             var held = player.getHeldItem();
-            var holdsClot = held != null && held.getItem() instanceof ClotOfTimeItem;
+            var holdsClot = !OffHand.isUsing(player) && held != null && held.getItem() instanceof ClotOfTimeItem;
 
             if (!holdsClot) {
                 rewinding = false;
